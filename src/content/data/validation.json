@@ -1,0 +1,199 @@
+{
+ "generatedAt": "2026-12-06T05:24:29.170Z",
+ "engine": "Stockfish 19 Lite (WASM)",
+ "depth": 14,
+ "lessons": {
+  "b1-m1-values": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "b1-m1-activity": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
+  },
+  "b1-m1-minor": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b1-m1-coordination": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b1-m1-worst-piece": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b1-m2-hanging": {
+   "errors": 0,
+   "warnings": 2,
+   "checks": 20
+  },
+  "b1-m2-what-changed": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 33
+  },
+  "b1-m2-forcing": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 27
+  },
+  "b1-m2-blunder-check": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 30
+  },
+  "b1-m3-forks": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b1-m3-pins": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b1-m3-skewers": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b1-m3-discovered": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b1-m3-back-rank": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 16
+  },
+  "b1-m3-defender": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 9
+  },
+  "b1-m3-trapped": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b1-m3-combinations": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 9
+  },
+  "b1-m4-development": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 32
+  },
+  "b1-m4-king-safety": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b1-m4-tempo": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 22
+  },
+  "b1-m4-exceptions": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b1-m4-transition": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b1-m5-mating-patterns": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
+  },
+  "b1-m5-kqk": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b1-m5-krk": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b1-m5-king-pawn-race": {
+   "errors": 0,
+   "warnings": 1,
+   "checks": 21
+  },
+  "b1-m5-opposition": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 26
+  },
+  "b1-m6-routine": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 34
+  }
+ },
+ "other": {
+  "opening:italian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "opening:qgd": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "opening:london": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 16
+  },
+  "opening:scholars-mate": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 5
+  },
+  "opening:legal": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 7
+  },
+  "opening:fried-liver": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "game:opera": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "game:reti-tartakower": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "game:greco": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "diagnostic": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 5
+  }
+ }
+}

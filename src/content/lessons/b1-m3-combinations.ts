@@ -1,0 +1,152 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m3-combinations', band: 1, module: 'b1-m3', order: 8,
+  title: 'Elementary combinations',
+  summary: 'A combination is two tactical ideas joined by a forcing move, often a sacrifice. Learn to see the second move before you play the first.',
+  objectives: [
+    'Explain what makes a sequence forcing, and why forcing sequences can be calculated',
+    'Combine a decoy or a sacrifice with a fork, a discovered attack or a mate',
+    'Calculate a three-move line to the end and count the result before playing it',
+    'Start the search for a combination from the signs: loose pieces, an exposed king, pieces on one line',
+  ],
+  concepts: ['tactics.combination'],
+  prerequisites: ['b1-m3-forks', 'b1-m3-pins', 'b1-m3-discovered', 'b1-m3-back-rank', 'b1-m3-defender'],
+  minutes: 25, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'Two ideas, one sequence',
+      fen: '5rk1/ppq3pp/8/8/3N4/8/PP3QPP/7K w - - 0 1',
+      beats: [
+        b('White’s queen is attacked by the rook on f8, and White is behind in material: a queen and a knight against a queen and a rook.', 'R:f8>f2'),
+        b('The single tactics you have learned do not work here on their own. There is no fork: the knight has no square from which it attacks two things.', 'ctrl:d4'),
+        b('But imagine the black king on **f8** instead of g8. Then the knight could jump to e6 with check and attack the queen on c7 at the same time.', 'Y:f8', 'P:d4>e6', 'R:e6>c7'),
+        b('A **combination** is how you turn “if only” into reality. A forcing move, often a sacrifice, drags an enemy piece onto the square where your tactic works.'),
+      ],
+    },
+    {
+      kind: 'demo', title: 'Decoy, then fork',
+      beats: [b('The king can be made to go to f8.')],
+      move: 'Qxf8+',
+      after: [
+        b('The queen takes the rook with check. The only legal reply is to take her: the king has no other square.', 'R:f8>g8'),
+        b('White has given a queen for a rook. Taken by itself that is a terrible trade. But the king is being forced onto f8.'),
+      ],
+      ex: {
+        quick: 'A queen sacrifice that drags the king onto the square where the knight fork works.',
+        purpose: 'Force the king to f8 so that Ne6+ becomes a fork of king and queen.',
+        tactics: 'Qxf8+ Kxf8 Ne6+ and Nxc7. White gives a queen and gets a rook and a queen: a clear piece ahead at the end.',
+        opponent: 'Black has no choice at any point: the only answer to the first check is to capture, and the only answer to the second is to move the king. That is what makes the line safe to calculate.',
+        alternatives: [{ san: 'Qe1', verdict: 'mistake', text: 'Saving the queen leaves White simply behind in material, with nothing to show for it.' }],
+        pattern: 'A fork that would work if one enemy piece stood one square away. Look for a check or capture that forces it there.',
+        exceptions: 'A sacrifice is only sound if every reply is forced or loses. If the opponent has a choice, calculate each branch.',
+        thinking: 'Work backwards. First see the picture you want (knight on e6, king on f8). Then ask which forcing move produces it.',
+        deep: { lines: [{ name: 'The whole line', moves: 'Qxf8+ Kxf8 Ne6+ Ke7 Nxc7', verdict: 'Count: White gave a queen (9) and took a rook and a queen (14).' }] },
+      },
+      reply: { move: 'Kxf8', beats: [b('Forced. And now the square e6 is a knight’s move from both the king and the queen.', 'Y:f8,c7')] },
+    },
+    {
+      kind: 'move', title: 'The second half',
+      prompt: 'White to play. Finish the combination.',
+      accept: [{ san: 'Ne6+', text: 'Check, and the queen on c7 is attacked. The king must move and the knight takes the queen. White has come out a piece ahead.', grade: 'best' }],
+      otherwise: 'You have given up the queen to get the king to f8. Which knight move attacks the king and the queen together?',
+      hints: ['You are a queen down right now. It only makes sense if the next move wins her back.', 'Look for a knight check.', 'From e6 the knight attacks f8 and c7.'],
+      check: 'unique',
+      ex: {
+        quick: 'The fork that the sacrifice prepared.',
+        thinking: 'Never play the first move of a combination until you have seen the last. You saw this move before you gave up the queen.',
+      },
+    },
+    {
+      kind: 'explain', title: 'Why forcing moves',
+      beats: [
+        b('In a normal position your opponent has thirty possible replies, and you cannot calculate them all. After a **check** there are usually one to three. After a **capture**, usually a recapture or two.'),
+        b('That is why combinations are built from checks, captures and direct threats. Each one shrinks the opponent’s choices until the line can be followed to its end.'),
+        b('So the method is always the same. **Notice** a sign: a loose piece, a king short of squares, two pieces on one line. **List** your checks and captures. **Follow** each to the end. **Count** what you have given and what you have got.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'From a practice game', transfer: true,
+      fen: 'r1bqkb1r/ppp2ppp/8/2npP3/1Q3B1P/4PN2/PPP2PP1/RN2KB1R b KQkq - 0 9',
+      prompt: 'You are Black, a piece down: White’s queen has just captured a knight on b4. Find the forcing move that wins it back with interest.',
+      accept: [{ san: 'Nd3+', text: 'The knight gives check and, by leaving c5, uncovers your bishop’s attack on the queen. White must answer the check, and then the bishop takes the queen.', grade: 'best' }],
+      otherwise: 'Look at the line from your bishop on f8 to the white queen. What stands on it?',
+      hints: ['Your bishop on f8 and the white queen on b4 are on the same diagonal.', 'Your knight on c5 is the only thing between them.', 'Where can that knight move with check?'],
+      check: 'unique',
+      ex: {
+        quick: 'A knight check that sacrifices the knight and uncovers an attack on the queen.',
+        tactics: 'Nd3+ Bxd3 Bxb4+: Black gives a knight and takes a queen.',
+        pattern: 'A discovered attack in which the moving piece can be captured. It does not matter, because it moved with check.',
+        thinking: 'The sign was two pieces on one line. The forcing move was the only check on the board.',
+      },
+    },
+    {
+      kind: 'calc', title: 'See three moves',
+      fen: 'r2r2k1/5ppp/3b4/8/8/5N1P/5PP1/R2R2K1 w - - 0 1',
+      prompt: 'Picture this without moving the pieces: White takes the rook on a8, and the rook from d8 takes back.',
+      line: 'Rxa8 Rxa8',
+      question: { type: 'move', prompt: 'Black’s rooks have been replaced by a single rook on a8. What does White play now?', accept: ['Rxd6'], why: 'The rook that guarded the bishop has been pulled to a8, so the bishop on d6 is undefended and Rxd6 wins it.' },
+      reveal: [
+        b('The bishop on d6 has lost its defender.', 'R:d1>d6', 'Y:d6'),
+        b('A combination does not have to start with a sacrifice. Here an even exchange was the forcing move, and it pulled a defender out of position.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Mate in two', transfer: true, bare: true,
+      fen: 'r1b1k2r/p1p2pp1/7p/3p4/2BP3q/4B1b1/PP4KP/RN1Q1R2 b kq - 1 16',
+      prompt: 'From a practice game. You are Black, and White’s king has just stepped up to g2. Find the mate in two.',
+      accept: [{ san: 'Qh3+', text: 'The queen checks from h3, protected by the bishop on c8. If the king retreats to g1 or h1, the queen takes on h2 with mate. If it comes forward to f3, the bishop mates on g4.', grade: 'best' }],
+      wrong: [{ san: 'Qxh2+', text: 'This check wins a pawn and keeps a strong attack, but the king escapes to f3 and there is no mate. The quieter-looking check on h3 was stronger.', tag: 'calculation', line: 'Qxh2+ Kf3' }],
+      otherwise: 'Look at all your checks, not only the one that captures.',
+      hints: ['You have four checks. List them.', 'One check keeps the king away from f3, or punishes it for going there.', 'After Qh3+, look at each king move in turn.'],
+      check: 'top', mateIn: 2,
+      ex: {
+        quick: 'A queen check that leaves the king a choice between two mates.',
+        tactics: 'Qh3+ Kg1 Qxh2 mate, or Qh3+ Kf3 Bg4 mate.',
+        thinking: 'The most obvious check, the one that takes a pawn, lets the king out. Compare all the checks before choosing.',
+        deep: { lines: [
+          { name: 'The king goes back', moves: 'Qh3+ Kg1 Qxh2#', verdict: 'The bishop on g3 protects the queen.' },
+          { name: 'The king comes forward', moves: 'Qh3+ Kf3 Bg4#', verdict: 'Both bishops are protected by the queen, and every square around the king is covered.' },
+        ] },
+      },
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: '5rk1/ppq3pp/8/8/3N4/8/PP3QPP/7K w - - 0 1',
+      prompt: 'Why was it safe for White to give up the queen in this position? What did you have to see first?',
+      ideas: [
+        { label: 'Black’s replies were forced (only one legal or sensible move each time)', keywords: ['forced', 'only move', 'no choice', 'had to', 'must'] },
+        { label: 'The fork on e6 wins the queen back', keywords: ['fork', 'e6', 'wins the queen', 'queen back'] },
+        { label: 'The final count favours White', keywords: ['count', 'piece up', 'ahead', 'material', 'rook and'] },
+        { label: 'You have to see the end of the line before playing the first move', keywords: ['before', 'end', 'last move', 'whole line', 'calculate'] },
+      ],
+      model: 'It was safe because every black reply was forced. After Qxf8+ the king can only capture, and then Ne6+ is a fork of king and queen that wins the queen back. Counting the whole line, White gives a queen and takes a rook and a queen, and ends a knight ahead. The sacrifice only made sense because I had seen the knight fork before I played the first move.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'See the picture you want, then find the forcing move that produces it. Calculate to the end and count before you play the first move.',
+      points: [
+        'A combination joins two ideas with a **forcing move**: a check, a capture or a direct threat.',
+        'Forcing moves can be calculated because they leave the opponent **few replies**.',
+        'Start from the **signs**: loose pieces, a king with few squares, pieces on one line, an overloaded defender.',
+        'A sacrifice is an investment. **Count** what goes out and what comes back at the end of the line.',
+      ],
+      exceptions: [
+        'If the opponent has a reply you did not consider, the combination may simply lose material. Look for their checks and captures in every position of your line.',
+        'The most obvious forcing move is not always the right one. Compare all the checks.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'Combinations are inspiration.', reality: 'They are method: notice the sign, list the forcing moves, calculate, count.' },
+    { myth: 'A sacrifice is a gamble.', reality: 'A sound sacrifice is the first move of a line whose end you have already seen.' },
+  ],
+  takeaways: [
+    'Checks, captures, threats: in that order.',
+    'Work backwards from the picture you want.',
+    'Never play move one without seeing the last move.',
+    'Count at the end of the line.',
+  ],
+  practice: { themes: ['mate-in-2', 'fork', 'discovered-attack', 'deflection'], count: 10, note: 'A mixed set of two-move tactics, without being told the theme.' },
+  related: ['b1-m2-forcing', 'b1-m6-routine'],
+});

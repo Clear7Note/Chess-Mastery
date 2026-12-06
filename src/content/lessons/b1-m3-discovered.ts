@@ -1,0 +1,183 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m3-discovered', band: 1, module: 'b1-m3', order: 4,
+  title: 'Discovered attacks and double check',
+  summary: 'One piece steps aside and the piece behind it attacks. The piece that moved gets a free turn, and when both give check at once, only the king can answer.',
+  objectives: [
+    'See a piece standing in front of one of your own long-range pieces as a loaded weapon',
+    'Use the free move of the front piece to attack or capture something else',
+    'Understand why a double check can only be answered by a king move',
+    'Ask, when an enemy piece moves, what it has uncovered',
+  ],
+  concepts: ['tactics.discovered', 'tactics.double-check'],
+  prerequisites: ['b1-m3-forks', 'b1-m3-pins'],
+  minutes: 25, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'A queen that looks safe',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Nxd4 8.Nxd4 Qxd4', orient: 'w',
+      beats: [
+        b('A well-known opening trap. Black has just won a pawn, and the queen on d4 seems safe: the only white piece that looks at her, the queen on d1, has a bishop in the way.', 'Y:d4', 'R@d3'),
+        b('Think of the bishop on d3 as a door. Behind it the white queen is pointing straight at the black queen.', 'P:d1>d4'),
+        b('If the bishop moves, the door opens and the queen attacks. That is a **discovered attack**. The question is only where the bishop should go, and the best answer is: somewhere Black has to respond to.'),
+      ],
+    },
+    {
+      kind: 'demo', title: 'Open the door with check',
+      beats: [b('The bishop has many squares. One of them is a check.')],
+      move: 'Bb5+',
+      after: [
+        b('The bishop gives check, so Black must deal with that first.', 'R:b5>e8'),
+        b('And behind it, the white queen now attacks the black queen. Black cannot save the king and the queen in one move.', 'R:d1>d4'),
+        b('This is a fork made by two pieces: the one that moved and the one that was uncovered. The moving piece got a **free move**, and used it to give check.'),
+      ],
+      ex: {
+        quick: 'The bishop moves away with check and uncovers the queen’s attack on d4. Black loses the queen.',
+        purpose: 'Create two threats with one move: check from the bishop, attack on the queen from behind.',
+        tactics: 'Whatever Black does about the check, Qxd4 follows.',
+        opponent: 'Black would like to move the queen, but check comes first. Blocking with the bishop on d7 does not help: the queen on d4 is still attacked.',
+        alternatives: [
+          { san: 'O-O', verdict: 'inferior', text: 'A sensible developing move that lets the queen escape. Tactics come before routine: the chance is gone after one move.' },
+          { san: 'Bxh7', verdict: 'inferior', text: 'This also uncovers the queen, and wins a pawn, but without check: Black simply trades queens on d1.', line: 'Bxh7 Qxd1+' },
+        ],
+        pattern: 'One of your pieces standing between your queen, rook or bishop and an enemy piece. The front piece is the door; look for a square where it can go with check or with a threat.',
+        exceptions: 'Without a check or a strong threat from the moving piece, the opponent just moves the uncovered target away, or exchanges it.',
+        thinking: 'Scan your own long-range pieces. For each one, ask: if the piece in front were not there, what would this piece attack?',
+        deep: { lines: [
+          { name: 'Black blocks', moves: 'Bb5+ Bd7 Bxd7+ Kxd7 Qxd4', verdict: 'White has won the queen for a bishop.' },
+          { name: 'The king moves', moves: 'Bb5+ Ke7 Qxd4', verdict: 'The queen is lost at once.' },
+        ] },
+      },
+      reply: { move: 'Bd7', beats: [b('Black blocks the check. It makes no difference: the queen on d4 is still attacked, and White takes it next move.', 'R:d1>d4')] },
+    },
+    {
+      kind: 'explain', title: 'Discovered check',
+      fen: 'r3k3/ppp2ppp/8/2q5/4N3/8/PPP2PPP/4R1K1 w - - 0 1',
+      beats: [
+        b('Now the piece behind the door points at the **king**. The rook on e1 would give check if the knight were not on e4.', 'P:e1>e8', 'R@e4'),
+        b('So any knight move is a check, from the rook. This is a **discovered check**, and it is even stronger: the knight can go anywhere at all, even to a square where it could be captured, because Black must answer the check first.'),
+        b('The knight has a completely free move. Look at what it can reach.', 'ctrl:e4'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Use the free move',
+      prompt: 'White to play. Every knight move gives check from the rook. Choose the best one.',
+      accept: [
+        { san: 'Nxc5+', text: 'The knight takes the queen, and the rook behind it gives check. Black has to answer the check and never gets the queen back.', grade: 'best' },
+        { san: 'Nf6+', text: 'A double check that also wins: the king must move, and next move the knight forks king and queen from d7. Taking the queen at once is simpler.', grade: 'good' },
+      ],
+      wrong: [{ san: 'Nd6+', text: 'A double check, but here it throws the chance away: the king steps to d7 and attacks the knight, and the queen is still on the board.', tag: 'tactical-oversight', line: 'Nd6+ Kd7' }],
+      otherwise: 'That is check, but look at what else the knight could have done with its free move.',
+      hints: ['The knight may go anywhere, because the rook’s check has to be answered first.', 'What is the most valuable thing the knight can capture?', 'The black queen stands a knight’s move away from e4.'],
+      check: 'top',
+      ex: {
+        quick: 'In a discovered check the moving piece is free to capture the most valuable thing in reach.',
+        tactics: 'Nxc5+ wins the queen outright. White ends a knight ahead.',
+        pattern: 'Your rook or queen on the same file as the enemy king, with exactly one of your own pieces between them.',
+        thinking: 'List every square the front piece can reach and what stands on each. With a discovered check, even squares that look unsafe are available.',
+      },
+    },
+    {
+      kind: 'explain', title: 'Double check',
+      fen: 'r1bqkbnr/ppp2p2/7p/6p1/3nNp2/5N1P/PPP1Q1P1/R1B1KB1R w KQkq - 0 9', orient: 'w',
+      beats: [
+        b('Sometimes the piece that moves away gives check as well. Then the king is in check from **two** pieces at the same time: a **double check**.'),
+        b('Think about the three ways to answer a check: capture the checking piece, block the line, or move the king. Against two checks at once, capturing one attacker leaves the other, and blocking one line leaves the other. **Only a king move helps.**'),
+        b('Here the white queen stands behind the knight on the e-file, opposite the black king. Black has just taken a pawn on d4 and attacks the queen.', 'P:e2>e8', 'R@e4', 'R:d4>e2'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Mate by double check',
+      prompt: 'White to play. Your queen is attacked. Find a knight move that gives check with two pieces at once, and look at where the king could go.',
+      accept: [{ san: 'Nf6#', text: 'Check from the knight and check from the queen. Black may not capture the knight or block the file, because the other check would remain. The king has no square: it is checkmate.', grade: 'best' }],
+      wrong: [{ san: 'Nd6+', text: 'Also a double check, but from d6 the knight does not cover d7, and the king escapes there.', tag: 'calculation', line: 'Nd6+ Kd7' }],
+      otherwise: 'Your queen is attacked, but a double check comes before everything. Which knight move checks the king?',
+      hints: ['The knight can give check from two squares. Either way the queen checks too.', 'Against a double check the king must move. Which squares does it have?', 'The knight must take away d7 as well. From which square does it do that?'],
+      check: 'top', mateIn: 1,
+      ex: {
+        quick: 'Double check and mate: the king cannot move, and nothing else is allowed.',
+        tactics: 'The knight on f6 could be captured by the queen or the knight, and the e-file could be blocked, but neither answers both checks.',
+        pattern: 'Queen on e2 behind a knight on e4, enemy king still on e8. It arises after careless pawn-grabbing in many openings.',
+      },
+    },
+    {
+      kind: 'move', title: 'From a practice game', transfer: true, bare: true,
+      fen: 'r1b1kb1r/1pp3pp/1n3pn1/8/p3N3/1B3N2/PPPP1PPP/R1B1R1K1 w kq - 0 14',
+      prompt: 'Black has just pushed the a-pawn to attack your bishop. White to play and win.',
+      accept: [{ san: 'Nxf6+', text: 'Double check: the knight from f6, the rook along the e-file. The pawn may not take the knight, because the rook’s check would remain. The king has only one square, d8, and then the rook mates on e8.', grade: 'best' }],
+      otherwise: 'Your bishop is attacked, but look at the e-file first. What stands on it?',
+      hints: ['Your rook and the black king are on the same file with one piece between them.', 'Look for a knight move that gives check itself.', 'After the double check the king must move. What does the rook do then?'],
+      check: 'top', mateIn: 2,
+      ex: {
+        quick: 'A double check that leads to mate in two.',
+        tactics: 'The bishop on b3 covers f7, so d8 is the king’s only square. After …Kd8 the rook mates on e8, protected by the knight.',
+        thinking: 'An attacked piece is not always the most urgent thing on the board. Checks first.',
+        deep: { lines: [{ name: 'The king goes to d8', moves: 'Nxf6+ Kd8 Re8#', verdict: 'The rook is protected by the knight on f6.' }] },
+      },
+    },
+    {
+      kind: 'move', title: 'Uncover the queen', transfer: true, bare: true,
+      fen: '4rk2/5p1r/ppn1p3/5pqn/2pP1N1p/1P2Q2P/P3NRP1/2R4K w - - 2 31',
+      prompt: 'Black has just put the queen on g5. White to play.',
+      accept: [{ san: 'Nxe6+', text: 'The knight takes a pawn with check. Behind it, the white queen now attacks the black queen on g5. Black must deal with the check, and the queen is lost.', grade: 'best' }],
+      otherwise: 'Look at the line between your queen and the black queen. What stands on it?',
+      hints: ['Your queen on e3 and the black queen on g5 are on the same diagonal.', 'The knight on f4 is the door. Where can it go with check?', 'There are two knight checks. One of them lets the black queen take the knight. Choose the other.'],
+      check: 'top',
+      ex: {
+        quick: 'The knight moves away with check and uncovers the queen’s attack on the enemy queen.',
+        tactics: 'However Black takes the knight, Qxg5 follows and White has won the queen for a knight.',
+        pattern: 'Your queen and the enemy queen on one line with only your own piece between them.',
+      },
+    },
+    {
+      kind: 'move', title: 'As Black', transfer: true, bare: true,
+      fen: '1rb1r1k1/p2p1ppp/1p2pn2/q1b1Q3/2P4P/P1N3P1/1P1BPPB1/R3K1NR b KQ - 0 14',
+      prompt: 'You are Black. White’s queen has just captured on e5. Find the move that wins it.',
+      accept: [{ san: 'Bxf2+', text: 'The bishop takes a pawn with check, and by leaving c5 it opens the fifth rank: your queen on a5 now attacks the white queen. After the king moves, you take her.', grade: 'best' }],
+      otherwise: 'Look along the fifth rank from your queen. What is in the way?',
+      hints: ['Your queen on a5 and the white queen on e5 stand on the same rank.', 'Your own bishop on c5 is the only piece between them.', 'Where can the bishop move with check?'],
+      check: 'unique',
+      ex: {
+        quick: 'A discovered attack along the rank, with the bishop giving check.',
+        pattern: 'Discovered attacks work along ranks as well as files and diagonals. Any of your long-range pieces can be the one behind the door.',
+      },
+    },
+    {
+      kind: 'choice', title: 'On the receiving end',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Nxd4 8.Nxd4', orient: 'b',
+      prompt: 'You are Black, one move before the trap from the start of this lesson. Before taking back on d4 with the queen, which question would have saved her?',
+      options: [
+        { text: 'Is the knight on d4 defended?', why: 'A good question, and the answer is no. But that is exactly what makes the capture tempting. It does not reveal the danger.' },
+        { text: 'After I capture, what will my queen be lined up with, and what stands in between?', correct: true, why: 'Yes. The queen on d4 would stand on the same file as the white queen, with only a white bishop between them. A piece that can move away with check is not a shield.' },
+        { text: 'Can White give a check?', why: 'Useful, but incomplete. The check on b5 is harmless on its own. It becomes deadly only because of what the bishop uncovers when it leaves d3.' },
+      ],
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'A piece standing in front of your own queen, rook or bishop is a loaded door. Open it with check or with a threat.',
+      points: [
+        'In a **discovered attack** the moving piece gets a free move: use it to give check, capture or threaten.',
+        'In a **discovered check** the moving piece can go anywhere, even to a square where it can be taken.',
+        'A **double check** can only be answered by moving the king. If the king has no square, it is mate.',
+        'In defence: when your piece lands opposite an enemy queen, rook or bishop with only an enemy piece between, assume that piece can move with tempo.',
+      ],
+      exceptions: [
+        'Without a check or a real threat from the moving piece, the opponent simply moves or trades the uncovered target.',
+        'A double check is not automatically the best move: taking the queen with a plain discovered check can be worth more.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'My queen is safe because there is a piece between her and the attacker.', reality: 'If that piece belongs to the opponent and can move with check, it is not a shield but a trigger.' },
+    { myth: 'A double check can be answered by taking one of the checking pieces.', reality: 'The other check remains. Only a king move is legal.' },
+  ],
+  takeaways: [
+    'Look behind your own pieces: what would the back piece attack if the front one moved?',
+    'Move the front piece with check and the target behind is usually lost.',
+    'Double check forces a king move.',
+    'Before capturing, see what your piece will be lined up with afterwards.',
+  ],
+  practice: { themes: ['discovered-attack', 'discovered-check', 'double-check'], count: 8, note: 'Discovered attacks and double checks from the practice bank.' },
+  related: ['b1-m3-forks', 'b1-m3-combinations', 'b1-m4-tempo'],
+});

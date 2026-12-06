@@ -1,0 +1,66 @@
+import type { CategoryId, Concept } from './schema';
+
+const c = (id: string, name: string, category: CategoryId, blurb: string, band: Concept['band'] = 1): Concept => ({ id, name, category, band, blurb });
+
+/** Concept catalogue. Mastery is tracked per concept; concepts recur in higher bands with more depth (spiral curriculum). */
+export const CONCEPTS: Concept[] = [
+  // Module 1 — piece activity
+  c('activity.values', 'Relative piece values', 'evaluation', 'Point values are a starting estimate; what a piece is worth depends on what it can do in this position.'),
+  c('activity.mobility', 'Active and passive pieces', 'coordination', 'Judging a piece by the squares it influences and the work it does.'),
+  c('activity.centralization', 'Centralisation', 'coordination', 'Why pieces usually gain power as they approach the centre.'),
+  c('activity.minor-pieces', 'Knight and bishop placement', 'coordination', 'Outposts, open diagonals and pieces blocked by their own pawns.'),
+  c('activity.coordination', 'Piece coordination', 'coordination', 'Pieces that protect each other and aim at the same targets.'),
+  c('activity.worst-piece', 'Improving the worst piece', 'planning', 'When nothing is forced, find your least useful piece and give it a job.'),
+  c('activity.material-vs-position', 'Material versus activity', 'evaluation', 'Why extra material does not always mean the better position.'),
+  // Module 2 — board awareness
+  c('awareness.hanging', 'Hanging pieces', 'awareness', 'Seeing every piece that can be taken for free — yours and theirs.'),
+  c('awareness.counting', 'Counting attackers and defenders', 'awareness', 'Working out who wins an exchange on a square before starting it.'),
+  c('awareness.threats', 'Recognising threats', 'defense', "Reading the opponent's last move for what it attacks and what it prepares."),
+  c('awareness.what-changed', 'What changed?', 'awareness', 'What a move newly attacks, newly opens, and what it stopped defending.'),
+  c('awareness.forcing-moves', 'Checks, captures and threats', 'calculation', 'Looking at forcing moves first, because they limit the replies.'),
+  c('awareness.blunder-check', 'The blunder check', 'decisions', 'A short safety routine before every move.'),
+  // Module 3 — tactics
+  c('tactics.fork', 'Forks and double attacks', 'tactics', 'One move, two targets.'),
+  c('tactics.pin', 'Pins', 'tactics', 'A piece that cannot or should not move because of what stands behind it.'),
+  c('tactics.skewer', 'Skewers', 'tactics', 'Attacking a valuable piece to win the one behind it.'),
+  c('tactics.discovered', 'Discovered attacks and checks', 'tactics', 'Moving one piece to unleash another.'),
+  c('tactics.double-check', 'Double check', 'tactics', 'Two checks at once: only the king can answer.'),
+  c('tactics.back-rank', 'Back-rank mate', 'tactics', 'A king trapped behind its own pawns.'),
+  c('tactics.remove-defender', 'Removing the defender', 'tactics', 'Capturing or driving away the piece that holds things together.'),
+  c('tactics.overload', 'Overload and deflection', 'tactics', 'A defender with two jobs can be made to fail at one.'),
+  c('tactics.trapped', 'Trapped pieces', 'tactics', 'A piece with no safe square can be won by simply attacking it.'),
+  c('tactics.combination', 'Elementary combinations', 'tactics', 'Chaining motifs: a forcing move that sets up the real blow.'),
+  // Module 4 — openings
+  c('opening.center', 'Controlling the centre', 'openings', 'Why the four central squares shape the whole game.'),
+  c('opening.development', 'Development', 'openings', 'Getting pieces into play faster than the opponent.'),
+  c('opening.king-safety', 'King safety and castling', 'openings', 'Tucking the king away and connecting the rooks.'),
+  c('opening.tempo', 'Tempo', 'openings', 'Every move is a unit of time: early queen raids and repeated piece moves waste it.'),
+  c('opening.exceptions', 'When to break opening principles', 'openings', 'Principles are defaults; concrete threats and gains justify exceptions.'),
+  c('opening.danger', 'Recognising opening danger', 'openings', 'The weak f-pawn, an uncastled king and open central lines.'),
+  c('opening.transition', 'From opening to middlegame', 'planning', 'What to do once the pieces are out.'),
+  // Module 5 — mates and endgames
+  c('endgame.mating-patterns', 'Basic mating patterns', 'endgames', 'The standard pictures of checkmate.'),
+  c('endgame.kqk', 'King and queen versus king', 'endgames', 'Boxing the king in without stalemating it.'),
+  c('endgame.krk', 'King and rook versus king', 'endgames', 'Cutting off the king and using the waiting move.'),
+  c('endgame.king-activity', 'King activity', 'endgames', 'In the endgame the king is a fighting piece.'),
+  c('endgame.square', 'Rule of the square', 'endgames', 'Can the king catch the pawn? Count without calculating.'),
+  c('endgame.opposition', 'Opposition', 'endgames', 'Kings facing each other: who must give way?'),
+  c('endgame.key-squares', 'Key squares', 'endgames', 'The squares a king must reach for the pawn to promote.'),
+  c('endgame.stalemate', 'Stalemate', 'endgames', 'Avoiding it when winning; aiming for it when lost.'),
+  // Module 6 — thinking
+  c('thinking.routine', 'The thinking routine', 'decisions', 'Six questions asked in the same order on every move.'),
+  c('calc.visualise', 'Seeing a line in your head', 'calculation', 'Following two or three moves without moving the pieces.'),
+  c('calc.ghosts', 'Knowing when there is no tactic', 'calculation', 'Not every position holds a combination; recognising a quiet position saves pieces and time.'),
+  c('thinking.opponent-plan', "Predicting the opponent's reply", 'defense', 'Finishing your analysis by asking what they will do next.'),
+];
+
+export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));
+
+/** Practice-bank theme → concept credited when a practice position with that theme is solved. */
+export const THEME_CONCEPT: Record<string, string> = {
+  fork: 'tactics.fork', 'knight-fork': 'tactics.fork', pin: 'tactics.pin', skewer: 'tactics.skewer',
+  'discovered-attack': 'tactics.discovered', 'discovered-check': 'tactics.discovered', 'double-check': 'tactics.double-check',
+  'back-rank-mate': 'tactics.back-rank', 'remove-defender': 'tactics.remove-defender', deflection: 'tactics.overload',
+  'trapped-piece': 'tactics.trapped', 'hanging-piece': 'awareness.hanging', 'mate-in-1': 'endgame.mating-patterns',
+  'mate-in-2': 'tactics.combination', mate: 'tactics.combination', material: 'tactics.combination', promotion: 'endgame.king-activity',
+};

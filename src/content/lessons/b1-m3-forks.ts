@@ -1,0 +1,197 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m3-forks', band: 1, module: 'b1-m3', order: 1,
+  title: 'Forks and double attacks',
+  summary: 'One move that attacks two things. Why it works, how to spot the squares where it can happen, and the three checks that tell you whether a fork really wins.',
+  objectives: [
+    'Explain why a double attack wins material: the opponent has one move and two problems',
+    'Find forking squares for knights, pawns and queens',
+    'Test a fork before playing it: is the square safe, can a target escape with a threat?',
+    'Choose the bigger prize when two forks are available',
+  ],
+  concepts: ['tactics.fork'],
+  prerequisites: ['b1-m2-hanging'],
+  minutes: 25, difficulty: 1,
+  steps: [
+    {
+      kind: 'explain', title: 'One move, two targets',
+      fen: '3q3k/pp4pp/8/4N3/8/8/PP4PP/6K1 w - - 0 1',
+      beats: [
+        b('White is a queen for a knight behind. On material alone the game is lost.'),
+        b('But look at where Black’s two most valuable pieces stand: the **king on h8** and the **queen on d8**.', 'Y:h8,d8'),
+        b('A chess player gets one move per turn. If you attack **two** things with one move, your opponent can save only one of them. That is a **fork**, and it is the most common way material is won at every level.'),
+      ],
+    },
+    {
+      kind: 'squares', title: 'Find the forking square', what: 'squares',
+      prompt: 'There is one square from which the white knight would attack the king and the queen at the same time. Tap it.',
+      answer: ['f7'],
+      right: 'From f7 the knight attacks h8 and d8 together. A knight on f7 reaches eight squares; two of them hold Black’s king and queen.',
+      wrongText: 'Picture the knight’s L-shaped jump from each square it could move to. You need the square that is a knight’s move away from both h8 and d8.',
+      revealAnn: ['G:e5>f7', 'R:f7>h8,f7>d8'],
+      hints: ['The knight can move to g6 or f7 with check. Which of the two also touches d8?', 'f7 is a knight’s move from h8 and from d8.'],
+    },
+    {
+      kind: 'demo', title: 'The fork',
+      beats: [b('Watch what happens when the knight lands there.')],
+      move: 'Nf7+',
+      after: [
+        b('Check. And the queen on d8 is attacked as well.', 'R:f7>h8,f7>d8'),
+        b('Black has to deal with the check first: that is the rule. Nothing can capture the knight, so the king must step away.', 'Y:g8'),
+        b('Whatever the king does, the queen is still attacked on the next move. Black had two problems and one move.'),
+      ],
+      ex: {
+        quick: 'A knight check that also attacks the queen. Black must answer the check, so the queen falls.',
+        purpose: 'Attack king and queen at once from a square where the knight cannot be taken.',
+        tactics: 'After the king moves, Nxd8 wins the queen for nothing and White is a piece ahead.',
+        opponent: 'Black would like to capture the knight or move the queen. A check allows neither: only king moves, blocks and captures of the checking piece are legal, and a knight’s check cannot be blocked.',
+        alternatives: [
+          { san: 'Ng6+', verdict: 'mistake', text: 'Also a check, but from g6 the knight attacks nothing else, and the h-pawn simply takes it.', line: 'Ng6+ hxg6' },
+          { san: 'Nf3', verdict: 'mistake', text: 'Retreating keeps the knight but leaves White a queen for a knight down with no compensation.' },
+        ],
+        pattern: 'Two valuable enemy pieces a knight’s jump apart, on squares of the same colour. Knights fork squares of one colour: the colour they are not standing on.',
+        exceptions: 'A fork fails if the forking piece can be captured safely, or if one target can move away while creating a bigger threat of its own.',
+        thinking: 'Do not wait for forks to appear. Each move, ask where your knight could go with check, and what else it would touch from there.',
+        deep: {
+          text: 'A fork that includes the king is the most reliable kind, because a check must be answered. Without check the opponent has more freedom: a forked piece may move away with a threat.',
+          lines: [
+            { name: 'The king steps to g8', moves: 'Nf7+ Kg8 Nxd8', verdict: 'White has won the queen and is a knight up.' },
+          ],
+        },
+      },
+      reply: { move: 'Kg8', beats: [b('The king had to move, and the knight now takes the queen. From a queen down to a piece up, in two moves.', 'G:f7>d8')] },
+    },
+    {
+      kind: 'explain', title: 'Every piece can fork',
+      fen: 'r2qkbnr/ppp2ppp/2n1b3/4p3/2PPP3/5N2/PP3PPP/RNBQKB1R w KQkq - 0 1',
+      beats: [
+        b('Knights are the famous forkers because their attack cannot be blocked. But **any** piece that attacks two things at once is making a fork: queens, bishops, rooks, kings, and above all pawns.'),
+        b('A pawn fork is especially strong. A pawn is worth so little that even if both targets are defended, the opponent still loses a piece for a pawn.'),
+        b('Look at the black knight on c6 and bishop on e6. They stand on the same rank with exactly one square between them.', 'Y:c6,e6'),
+      ],
+    },
+    {
+      kind: 'move', title: 'The pawn fork',
+      prompt: 'White to play. Use a pawn to attack two black pieces at once.',
+      accept: [{ san: 'd5', text: 'The pawn attacks the knight and the bishop together. It is protected by two pawns, so capturing it only loses a piece in a different way. One of the two black pieces is lost.', grade: 'best' }],
+      wrong: [
+        { san: 'dxe5', text: 'This wins a pawn for a moment, but it lets Black exchange queens and castle with check. The pawn on d4 could do something much stronger.', tag: 'tactical-oversight', line: 'dxe5 Qxd1+ Kxd1 O-O-O+' },
+      ],
+      otherwise: 'That move leaves both black pieces in peace. Look for a pawn advance that attacks two pieces at the same time.',
+      hints: ['Pawns capture diagonally. Which white pawn could advance to a square that attacks two pieces?', 'A pawn on d5 would attack c6 and e6.', 'Check that the pawn would be safe on d5: it is guarded by the pawns on c4 and e4.'],
+      check: 'unique',
+      ex: {
+        quick: 'A protected pawn attacks two minor pieces. One of them must be lost.',
+        purpose: 'Win a piece for a pawn.',
+        tactics: 'If the bishop takes on d5, a pawn recaptures and the knight is still attacked. If the knight moves away, the pawn takes the bishop.',
+        alternatives: [{ san: 'Nc3', verdict: 'inferior', text: 'A fine developing move in general. Here it misses a free piece: tactics come before routine.' }],
+        pattern: 'Two enemy pieces on the same rank with one empty square between them, and one of your pawns able to step in front of that gap.',
+        exceptions: 'If the pawn is not supported, or one of the forked pieces can capture it for free, the fork does not work.',
+      },
+    },
+    {
+      kind: 'choice', title: 'A fork that fails',
+      fen: 'r2qk2r/pp3ppp/2n1bn2/1N1pp3/8/3P1N2/PPP1BPPP/R2QK2R w KQkq - 0 1',
+      prompt: 'White can play **Nc7+**, a check that also attacks the rook on a8. Does it win the rook?',
+      options: [
+        { text: 'Yes. The king must move and the knight takes the rook.', why: 'A check must be answered, but moving the king is only one of the ways. Look at what guards c7.' },
+        { text: 'No. The black queen on d8 guards c7 and simply takes the knight.', correct: true, why: 'Right. Capturing the checking piece is a perfectly good answer to a check. The fork loses a knight for nothing.' },
+        { text: 'No. The rook can move away from a8.', why: 'The rook may not move while the king is in check. The real problem is simpler: the forking square is guarded.' },
+      ],
+      hints: ['Before any fork, ask whether the forking piece can be captured where it lands.'],
+    },
+    {
+      kind: 'explain', title: 'Three checks before you fork',
+      beats: [
+        b('Every fork deserves the same short test before you play it.'),
+        b('**One: is the square safe?** Here the queen guards c7, so the answer is no and the idea is dead.', 'R:d8>c7'),
+        b('**Two: can a target escape with a threat?** A forked piece that moves away with check, or with an attack on something bigger, leaves you no time to take the other one.'),
+        b('**Three: what do I get, and what do I give?** A knight that takes a rook in the corner and is then trapped there has won only two points, not five.'),
+      ],
+    },
+    {
+      kind: 'calc', title: 'Which fork?',
+      fen: 'r1b1k2r/1pp2p2/p1np3p/2bNp3/4P2q/1B2B1Pp/PPP2P2/R2Q1RK1 b kq - 0 13',
+      prompt: 'Black is about to take the pawn on e4 with the queen. Picture the position after that capture without moving anything.',
+      line: 'Qxe4',
+      question: { type: 'move', prompt: 'Black’s queen now stands on e4. White has two knight checks that are forks. Play the stronger one.', accept: ['Nf6+'], why: 'Nf6+ forks the king and the queen. Nxc7+ forks the king and the rook on a8, which is a smaller prize, and the queen would stay on the board. When two forks are on offer, count what each one wins.' },
+      reveal: [
+        b('From f6 the knight checks the king and attacks the queen on e4. The queen is lost.', 'R:d5>f6', 'Y:e8,e4'),
+        b('The other fork, on c7, would have won only a rook for the knight. Taking the first tactic you see is a habit worth breaking: look for a second and compare.', 'P:d5>c7', 'Y:a8'),
+      ],
+    },
+    {
+      kind: 'move', title: 'From a practice game', transfer: true, bare: true,
+      fen: 'r6r/p1p1kpp1/2pbbn1p/3pN3/1q6/1P1P2B1/P1P2PPP/RN1Q1RK1 w - - 1 14',
+      prompt: 'Black has just moved the king to e7. White to play.',
+      accept: [{ san: 'Nxc6+', text: 'The knight takes a pawn with check and attacks the queen on b4 at the same time. The king must move, and the queen is lost for a knight’s move.', grade: 'best' }],
+      wrong: [
+        { san: 'Ng6+', text: 'It is a check and it attacks the rook, but the f-pawn takes the knight. Check one: is the square safe?', tag: 'tactical-oversight', line: 'Ng6+ fxg6' },
+      ],
+      otherwise: 'There is something much stronger. Look at every knight check and ask what else the knight would attack.',
+      hints: ['The black king has just stepped onto a dark square. Where is the black queen?', 'Your knight has two checks. One of the landing squares is guarded by a pawn.', 'From c6 the knight would attack e7 and b4.'],
+      check: 'unique',
+      ex: {
+        quick: 'A capture with check that also attacks the queen.',
+        tactics: 'Nxc6+ Kd7 Nxb4 wins the queen. Nothing can take the knight on c6.',
+        pattern: 'King and queen on squares of the same colour, a knight’s jump from one square. Black’s last move, …Ke7, created the pattern.',
+        thinking: 'When the opponent’s king moves, look again at the knight checks. A fork that did not exist one move ago may exist now.',
+      },
+    },
+    {
+      kind: 'move', title: 'As Black', transfer: true, bare: true,
+      fen: '2r1r1k1/p4pp1/2nq1n2/P3p3/1p1p3P/1N1P4/1P1QBP1P/2R2R1K b - - 1 24',
+      prompt: 'You are Black. White has just moved the king into the corner. Find the double attack.',
+      accept: [{ san: 'Qd5+', text: 'The queen gives check along the long diagonal and attacks the undefended knight on b3. White must deal with the check, and the knight falls.', grade: 'best' }],
+      otherwise: 'Look for a queen move that gives check and attacks an undefended piece at the same time.',
+      hints: ['Which white piece has no defender?', 'The white king stands on h1, at the end of a long diagonal.', 'A queen on d5 would look at h1 and at b3.'],
+      check: 'unique',
+      ex: {
+        quick: 'A queen fork: check on the long diagonal plus an attack on a loose knight.',
+        tactics: 'After Qd5+ White has to spend a move on the check, by blocking with f3 or stepping aside with the king, and then Qxb3 wins a piece.',
+        pattern: 'A loose piece and an exposed king that a queen can reach in one move. Queens fork along lines, so look for a square where two of her lines end on targets.',
+      },
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: '3q3k/pp4pp/8/4N3/8/8/PP4PP/6K1 w - - 0 1',
+      prompt: 'Explain why a fork wins material, and what you would check before playing one.',
+      ideas: [
+        { label: 'The opponent has one move but two things are attacked', keywords: ['one move', 'two', 'both', 'only save one', 'cannot save'] },
+        { label: 'A fork with check is strongest because check must be answered', keywords: ['check'] },
+        { label: 'The forking square must be safe', keywords: ['safe', 'captured', 'guard', 'defended', 'taken'] },
+        { label: 'A target might escape with a threat of its own', keywords: ['escape', 'counter', 'threat', 'move away'] },
+      ],
+      model: 'A fork attacks two things with one move, and the opponent can only make one move in reply, so one of the targets is lost. It is strongest when one target is the king, because a check has to be answered first. Before playing a fork I check that the forking piece cannot simply be captured on its new square, that neither target can move away with a check or a bigger threat, and that what I win is worth more than what I risk.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Attack two things with one move and your opponent can save only one. Before you play it, check the square, the escapes and the price.',
+      points: [
+        'Any piece can fork. Knights and pawns do it most often; queens do it from a distance.',
+        'A fork that includes a **check** is the most reliable, because the check must be answered first.',
+        'Look for the pattern, not the move: two valuable pieces a knight’s jump from one square, or two pieces with a gap a pawn can step in front of.',
+        'When the enemy king or queen moves, look at your knight checks again.',
+      ],
+      exceptions: [
+        'A fork on a guarded square just loses the forking piece.',
+        'If a forked piece can move away with check or with a bigger threat, there is no time to collect.',
+        'When two forks are possible, count what each wins and take the bigger prize.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'Only knights fork.', reality: 'Pawns fork more cheaply and queens fork more often. Any piece attacking two targets at once is forking.' },
+    { myth: 'If I can give a forking check, I should.', reality: 'Only after checking that the square is safe and the prize is real. A fork on a guarded square loses a piece.' },
+    { myth: 'Forks are luck: they appear or they do not.', reality: 'They appear when pieces are undefended or lined up. Players who look for those conditions find far more of them.' },
+  ],
+  takeaways: [
+    'One move, two targets: the opponent can answer only one.',
+    'Forks with check are the most forcing.',
+    'Test every fork: safe square, no escape with a threat, worth the price.',
+    'After every king or queen move by the opponent, scan your knight checks.',
+  ],
+  practice: { themes: ['fork', 'knight-fork'], count: 8, note: 'Forks from the practice bank, in positions you have not seen.' },
+  related: ['b1-m3-pins', 'b1-m3-discovered', 'b1-m2-hanging'],
+});

@@ -1,0 +1,172 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m1-worst-piece', band: 1, module: 'b1-m1', order: 5,
+  title: 'Improve your worst piece',
+  summary: 'Most positions contain no tactic, and you still have to move. The most reliable plan in quiet positions is also the simplest: find the piece that is doing least and make it do more.',
+  objectives: [
+    'Use “improve the worst piece” as a default plan when nothing is forced',
+    'Identify the worst piece by comparing what each piece can do',
+    'Choose a target square for it, and a route if it takes more than one move',
+    'Avoid exchanging your good pieces for the opponent’s bad ones',
+  ],
+  concepts: ['activity.worst-piece'],
+  prerequisites: ['b1-m1-activity', 'b1-m1-minor'],
+  minutes: 22, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'What to do when there is nothing to do',
+      fen: 'r2r2k1/1pbb3p/1np2pp1/p7/P2P3R/1P1B2P1/1BPK1P2/5RN1 b - - 1 19', orient: 'b',
+      beats: [
+        b('You are Black. You have looked for checks, captures and threats, and nothing works. Nothing of yours is hanging. This is the usual state of a chess game, and it is where many players start to drift.'),
+        b('There is a plan that works in almost every quiet position. Ask three questions. **Which of my pieces is doing the least? Where would it do more? How does it get there?**'),
+        b('Go through your pieces. The bishop on d7 has open diagonals. The rooks stand on files where they have room.', 'G:d7', 'G:a8,d8'),
+        b('The knight on b6 has two safe moves, attacks nothing that matters and stands on the edge of the action.', 'mob:b6', 'R:b6'),
+        b('Where would it do more? In the centre, on d5, protected by a pawn, from where it reaches b4, c3, e3 and f4. If White pushes the c-pawn to chase it, the knight hops on to b4, deeper still.', 'Y:d5', 'G:b6>d5'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Improve it',
+      prompt: 'Black to play. Give the knight a better square.',
+      accept: [{ san: 'Nd5', text: 'The knight moves from the side to the centre. It is protected by the c-pawn and now eyes four squares in White’s half.', grade: 'best' }],
+      otherwise: 'The knight on b6 is the piece to improve. Where can it go in one move?',
+      hints: ['Which black piece has the fewest useful moves?', 'A knight wants a protected central square.', 'Play the knight to d5.'],
+      check: 'top',
+      ex: {
+        quick: 'The least active piece goes to the best square available to it.',
+        purpose: 'Centralise the knight on a protected square.',
+        strategic: 'From d5 the knight can drop into b4, attacking the bishop and the c-pawn, or support …f5. The position has not changed sharply, but Black’s pieces now work together.',
+        thinking: 'You found this without calculating a single variation: compare the pieces, pick the worst, find its square.',
+      },
+    },
+    {
+      kind: 'sequence', title: 'A journey of three moves',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6 8.Bb3 Ba7',
+      beats: [
+        b('A piece cannot always reach a good square in one move. Knights in particular need a route. Here is one of the oldest in chess, from a quiet line of the Italian Game.'),
+        b('White’s knight on b1 has not moved. Its natural square, c3, is taken by a pawn. It needs another destination.', 'R:b1', 'Y:c3'),
+        b('A good square for it is g3, near the black king, from where it can jump to f5. The route is d2, then f1, then g3. Watch.', 'P:b1>d2>f1>g3'),
+      ],
+      moves: [
+        { san: 'Nbd2', text: 'The first step. On d2 the knight blocks the bishop on c1, so this cannot be its final square.', ann: ['Y:b1>d2'] },
+        { san: 'Be6', text: 'Black develops the last minor piece and challenges your bishop.' },
+        { san: 'Nf1', text: 'The second step. The rook moved to e1 earlier precisely to leave f1 free for this.', ann: ['Y:d2>f1'] },
+        { san: 'h6', text: 'Black makes a useful waiting move.' },
+        { san: 'Ng3', text: 'Arrived. The knight covers f5 and h5, protects e4, and the bishop on c1 is free again. Three moves, and the worst piece has become a good one.', ann: ['G:f1>g3', 'G:g3>f5'] },
+      ],
+    },
+    {
+      kind: 'choice', title: 'Spending three moves on one piece',
+      prompt: 'White spent three moves bringing one knight from b1 to g3. Why was that not a waste of time?',
+      options: [
+        { text: 'Because knights are the most valuable minor piece.', why: 'They are worth about the same as bishops. The reason lies in the position.' },
+        { text: 'Because the position is closed and quiet: there was nothing Black could do in three moves to punish it, and the knight is now far better placed.', correct: true, why: 'Yes. In a quiet position with a stable centre, time matters less and the quality of each piece matters more. In an open position with threats in the air, three slow moves could be fatal.' },
+        { text: 'Because moving the same piece several times is always fine.', why: 'In the opening it usually costs you. It is acceptable here because development is otherwise complete and nothing is happening.' },
+      ],
+    },
+    {
+      kind: 'move', title: 'The last piece to develop',
+      fen: 'r1b2rk1/2p2pbp/p2p1qp1/PpnP4/5N2/2PB3P/1P3PP1/R1BQR1K1 b - - 0 16', orient: 'b',
+      prompt: 'Black to play. One of your pieces has not moved all game, and it is in the way of another. Improve it.',
+      accept: [
+        { san: 'Bb7', text: 'The bishop is developed, it attacks the pawn on d5, and your rooks can now see each other.', grade: 'best' },
+        { san: 'Bf5', text: 'The bishop comes out to an active diagonal and offers to exchange White’s good bishop. The rooks are connected.', grade: 'best' },
+        { san: 'Bd7', text: 'Modest, but the bishop is off the back rank and the rooks are connected.', grade: 'best' },
+      ],
+      otherwise: 'Look at the bishop on c8. While it stays there, the rook on a8 is shut in behind it.',
+      hints: ['Which black piece is still on its starting square?', 'Until it moves, the rooks cannot protect each other.', 'Develop the bishop: b7, f5 or d7.'],
+      check: 'top',
+      ex: {
+        quick: 'An undeveloped piece is almost always the worst piece. Moving it often improves a second piece too.',
+        purpose: 'Develop the bishop and connect the rooks.',
+        thinking: 'When choosing which piece is worst, look for one that harms a neighbour. The bishop on c8 was passive and it was also boxing in the rook.',
+      },
+    },
+    {
+      kind: 'choice', title: 'Their worst piece',
+      prompt: 'Your opponent has a bishop shut in behind its own pawns. You have an active knight that could capture it. Nothing else is gained by the capture. Should you take?',
+      options: [
+        { text: 'Yes. Three points for three points is an even trade.', why: 'On the scale. But you would be giving a piece that works for one that does not, and solving your opponent’s biggest problem for them.' },
+        { text: 'No. Exchanging my good piece for their bad one helps them. I would rather keep it shut in.', correct: true, why: 'Right. The same idea in reverse: try to exchange your own bad pieces for their good ones, and keep the pieces that make the difference between the positions.' },
+        { text: 'Yes, because bishops are better than knights.', why: 'Not this bishop. A piece’s value is what it can do in the position.' },
+      ],
+    },
+    {
+      kind: 'squares', title: 'From a practice game', transfer: true,
+      fen: 'r2qkb2/2pb1pp1/p3p1n1/3n2P1/Pp1PN2r/2PQ1B1p/1P3P1P/R1B1R1KN w q - 5 19',
+      prompt: 'White to move. The position is tense but nothing is immediately winning. Tap White’s worst-placed piece.',
+      what: 'pieces', answer: ['h1'],
+      right: 'The knight on h1. In the corner it has a single safe move and takes no part in the game.',
+      wrongText: 'Compare how many useful moves each white piece has. One of them is in a corner.',
+      revealAnn: ['mob:h1', 'R:h1'],
+      hints: ['A knight in the corner has at most two moves.'],
+    },
+    {
+      kind: 'move', title: 'Bring it back', transfer: true, bare: true,
+      prompt: 'White to play. Improve the knight.',
+      accept: [{ san: 'Nhg3', text: 'The knight comes out of the corner. On g3 it supports the knight on e4, covers f5 and h5, and helps to shield the king.', grade: 'best' }],
+      otherwise: 'The knight on h1 is the piece that needs a move.',
+      hints: ['The corner knight has only one sensible square.', 'Play it to g3.', 'Use the knight from h1, not the one on e4.'],
+      check: 'top',
+      ex: {
+        quick: 'A cornered knight returns to the game.',
+        purpose: 'Activate the worst piece and add a defender near the king.',
+        thinking: 'Even in a sharp position, if no forcing move works, the worst-piece question gives you a useful move.',
+      },
+    },
+    {
+      kind: 'move', title: 'From a practice game', transfer: true, bare: true,
+      fen: 'r3kb1r/1pqn1p2/p1p1pn1p/8/2BP4/2N1PP2/PPQB1P1p/2R2K1R b kq - 1 16', orient: 'b',
+      prompt: 'Black to play. There is no tactic. Find a useful improving move.',
+      accept: [
+        { san: 'Nb6', text: 'The knight on d7 had only two safe moves and blocked the queen’s view of the d-file. On b6 it attacks the bishop and gains time.', grade: 'best' },
+        { san: 'O-O-O', text: 'The king reaches safety and the rook comes to the d-file in one move. An improvement of two pieces at once.', grade: 'best' },
+        { san: 'Rg8', text: 'The rook takes the open g-file, where it supports the pawn on h2 and looks at the white king’s side.', grade: 'best' },
+      ],
+      otherwise: 'Look for the black piece with the least to do: the knight on d7, the rooks, or the king still in the centre.',
+      hints: ['Which pieces have not found a good square yet?', 'The knight on d7 is cramped. The king is still in the middle. The rooks are not on open lines.', 'Any one of these can be improved in a single move.'],
+      check: 'top',
+      ex: {
+        quick: 'Several pieces need improving, and several moves are equally good. The method matters more than the particular choice.',
+        thinking: 'When more than one piece is poorly placed, prefer the improvement that also makes a threat or helps a second piece.',
+      },
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      prompt: 'You are in a quiet position with no tactics. Describe how you choose a move.',
+      ideas: [
+        { label: 'Find the piece doing least', keywords: ['worst', 'least', 'passive', 'inactive', 'doing nothing', 'undeveloped'] },
+        { label: 'Find its best square', keywords: ['square', 'where', 'better', 'outpost', 'open file', 'diagonal', 'centre', 'center'] },
+        { label: 'Find the route', keywords: ['route', 'path', 'how', 'get there', 'moves', 'manoeuvre', 'maneuver'] },
+      ],
+      model: 'First I make sure nothing is hanging and no forcing move works. Then I compare my pieces and pick the one doing least. I ask where it would do more: an open file for a rook, an open diagonal for a bishop, a protected central square for a knight. If it cannot get there in one move, I work out the route and begin.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'When nothing is forced, improve your worst piece.',
+      points: [
+        'Three questions: **which** piece does least, **where** would it do more, **how** does it get there?',
+        'An undeveloped piece, or one that blocks a neighbour, is usually the worst.',
+        'A piece may need a **route** of several moves. In a quiet position that is time well spent.',
+        'Do not exchange your good pieces for their bad ones.',
+      ],
+      exceptions: [
+        'Tactics come first. Run the forcing-move scan and the blunder check before any improving move.',
+        'In an open position with threats pending, a slow manoeuvre may be too slow. Judge how much time the position gives you.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'A plan has to be a grand attacking idea.', reality: 'At this level a plan is usually one sentence: this piece is bad, it belongs there, it goes this way.' },
+    { myth: 'If I cannot see a threat to make, any move will do.', reality: 'Aimless moves are how positions go downhill. A small improvement each move adds up.' },
+    { myth: 'Moving the same piece three times is always a mistake.', reality: 'In the opening it usually is. In a quiet middlegame, a three-move journey to a strong square is good chess.' },
+  ],
+  takeaways: [
+    'Which piece is doing least?',
+    'Where would it do more?',
+    'How does it get there?',
+    'Keep your good pieces; trade your bad ones.',
+  ],
+  practice: { themes: ['quiet'], count: 6, note: 'Quiet positions with no tactic. Find the worst piece and improve it; the engine judges your move.' },
+  related: ['b1-m1-activity', 'b1-m1-minor', 'b1-m6-routine'],
+});

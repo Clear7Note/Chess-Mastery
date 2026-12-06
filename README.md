@@ -1,1 +1,80 @@
-# Chess-Mastery
+# Chess Mastery — The Intuitive Chess Academy
+
+An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The architecture for the six higher stages (1200 up to 2400+) is in place, with their module outlines shown in the app as planned content.
+
+Rating ranges are teaching milestones, not promises. Nothing in the app claims a rating gain.
+
+**What is finished, what is partial and what is not built is listed honestly in [docs/STATUS.md](docs/STATUS.md). Read that first.**
+
+## Run it
+
+You need Node.js 20.12 or newer (built and tested on Node 22).
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The first visit goes through a short onboarding and an optional ten-minute starting assessment.
+
+`npm run dev` starts two processes: the web app (Vite, port 5173) and the API server (Express, port 8787). Everything except the AI coach runs entirely in the browser, including the Stockfish engine.
+
+Production build, served by the app's own server on one port:
+
+```bash
+npm run build
+npm start          # http://127.0.0.1:8787
+```
+
+## Configure the AI coach (optional)
+
+The coach is Claude, called from the server. The browser never sees a credential. Without credentials the rest of the app works normally and the coach page says "Not configured"; it never shows made-up answers.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+```
+
+- `ant auth login` is a browser sign-in with a Claude Console account. Nothing to copy or store.
+- Or copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. The `.env` file is ignored by git.
+- If you use Claude Code and it warns that its own `/login` is expiring or has ended, run `/login` there first. Otherwise Claude Code can switch to the `ant` sign-in without asking, which bills that Console organization.
+
+Restart the server, open **AI Coach**, and press **Test the connection**. Details, cost controls and the safety design are in [docs/AI-COACH.md](docs/AI-COACH.md).
+
+## Test it
+
+```bash
+npm test                  # 101 unit tests: rules, PGN, annotations, mastery, content, coach guard rails
+npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 2.5 minutes)
+npm run build && npm run test:e2e   # 22 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run typecheck
+```
+
+`npm run test:e2e` looks for Chrome in the usual places. Set `CHROME_PATH` if yours is elsewhere. `E2E_ONLY="practice"` runs only the tests whose name contains that text.
+
+## Where things are
+
+```
+src/
+  chess/        rules wrapper (chess.js), variation tree, position facts, motif detection
+  board/        the board, and the annotation language (arrows, squares, computed overlays)
+  engine/       Stockfish (WASM) in a Web Worker for the browser and in Node for scripts and the server
+  content/      the curriculum: schema, bands and modules, 28 lessons, openings, model games, practice bank
+  learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
+  features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
+                play, analysis, coach, model games, progress, notebook, settings, content studio
+server/         Express API: health, AI coach, written-answer assessment. Holds the credentials.
+scripts/        content validator, practice-bank generator, Lichess puzzle importer
+tests/          unit tests (vitest) and browser tests (playwright-core)
+docs/           status, architecture, content guide, AI coach, licences
+```
+
+## Extend it
+
+- **Write a lesson:** [docs/CONTENT-GUIDE.md](docs/CONTENT-GUIDE.md). A lesson is one TypeScript file. The validator tells you if any move is illegal, any "best move" is not, or any "mistake" is actually fine.
+- **Add a rating band:** the outlines for bands 2 to 7 are in `src/content/bands.ts`. A chapter becomes playable when a lesson file with its id exists. Nothing else needs to change.
+- **Add real-game puzzles:** `npm run import:lichess -- path/to/lichess_db_puzzle.csv` imports from the free Lichess puzzle database. See the header of `scripts/import-lichess-puzzles.ts`.
+- **How the parts fit:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Licences
+
+The app bundles Stockfish (GPL-3.0) as a separate WebAssembly engine and the cburnett piece set (GPL-2.0-or-later). If you distribute a build, read [docs/LICENSES.md](docs/LICENSES.md).

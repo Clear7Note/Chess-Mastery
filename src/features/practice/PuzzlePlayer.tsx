@@ -1,0 +1,180 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnnBoard } from '../../board/AnnBoard';
+import type { BoardMove } from '../../board/Board';
+import { Chess, formatLine, tryChess, tryMove, uciLineToSan, uciOf, type Square } from '../../chess/core';
+import { describeChange, whatChanged } from '../../chess/insight';
+import { CONCEPT_BY_ID } from '../../content/concepts';
+import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
+import { getEngine } from '../../engine/browser';
+import { judgeMove } from '../../engine/judge';
+import { formatScore, scoreFor } from '../../engine/uci';
+import { useLearner } from '../../learning/store';
+import { Icon, Rich } from '../../ui/kit';
+import { ExplorePanel, useExplorer } from '../explore/Explore';
+import { HintBar } from '../lesson/common';
+
+export interface ItemResult { ok: boolean; firstTry: boolean; hints: number; ms: number }
+
+const sideName = (fen: string) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White');
+
+/**
+ * Solve one practice position. The solution comes from engine search; a different move that the
+ * engine rates as equally good is accepted rather than marked wrong.
+ */
+export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, nextLabel = 'Next position' }: {
+  puzzle: Puzzle; showTheme: boolean; prompt?: string; onResult: (r: ItemResult) => void; onNext: () => void; nextLabel?: string;
+}) {
+  const engineOn = useLearner((s) => s.settings.engineInLessons);
+  const addNote = useLearner((s) => s.addNote);
+  const [fen, setFen] = useState(puzzle.pre ? puzzle.pre.fen : puzzle.fen);
+  const [last, setLast] = useState<{ from: Square; to: Square } | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [status, setStatus] = useState<'intro' | 'solving' | 'solved' | 'shown'>(puzzle.pre ? 'intro' : 'solving');
+  const [attempts, setAttempts] = useState(0);
+  const [hints, setHints] = useState(0);
+  const [fb, setFb] = useState<{ type: 'ok' | 'no' | 'alt' | 'info'; title: string; text: string; line?: string[]; lineFen?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const ex = useExplorer();
+  const t0 = useRef(Date.now());
+  const reported = useRef(false);
+  const ticket = useRef(0);
+  const solver = puzzle.fen.split(' ')[1] === 'b' ? 'b' : 'w';
+  const theme = mainTheme(puzzle);
+  const concept = CONCEPT_BY_ID[conceptOf(puzzle)];
+  const solutionSan = useMemo(() => uciLineToSan(puzzle.fen, puzzle.solution), [puzzle]);
+  const firstMove = puzzle.solution[0];
+
+  // show the opponent's last move first: "what changed?" is the first question of every position
+  useEffect(() => {
+    if (!puzzle.pre) return;
+    const t = setTimeout(() => {
+      setFen(puzzle.fen);
+      setLast({ from: puzzle.pre!.blunder.slice(0, 2) as Square, to: puzzle.pre!.blunder.slice(2, 4) as Square });
+      setStatus('solving'); t0.current = Date.now();
+    }, 900);
+    return () => clearTimeout(t);
+  }, [puzzle]);
+
+  const report = (ok: boolean) => {
+    if (reported.current) return;
+    reported.current = true;
+    onResult({ ok, firstTry: attempts === 0, hints, ms: Date.now() - t0.current });
+  };
+  const finishSolved = (title: string, text: string, type: 'ok' | 'alt' = 'ok') => { setStatus('solved'); setFb({ type, title, text }); report(true); };
+
+  const apply = (from: string, uci: string): string => {
+    const c = new Chess(from);
+    const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    setFen(c.fen()); setLast({ from: m.from, to: m.to });
+    return c.fen();
+  };
+
+  const onMove = (bm: BoardMove) => {
+    if (ex.active) { ex.play(bm); return; }
+    if (status !== 'solving' || busy) return;
+    const c = tryChess(fen)!;
+    const m = tryMove(c, bm);
+    if (!m) return;
+    const uci = uciOf(m);
+    const expected = puzzle.solution[idx];
+    const sameMove = uci === expected || (uci.slice(0, 4) === expected.slice(0, 4) && !expected[4]);
+    if (sameMove || c.isCheckmate()) {
+      const after = apply(fen, uci);
+      const done = idx + 1 >= puzzle.solution.length || c.isCheckmate();
+      if (done) { finishSolved(c.isCheckmate() ? `${m.san}: checkmate` : `${m.san}: solved`, attempts === 0 && hints === 0 ? 'Found unaided on the first attempt.' : 'Solved. Try to find the next one without help.'); return; }
+      setBusy(true); setFb({ type: 'ok', title: `${m.san}: right so far`, text: 'Keep going. The line is not finished.' });
+      setTimeout(() => { apply(after, puzzle.solution[idx + 1]); setIdx(idx + 2); setBusy(false); }, 550);
+      return;
+    }
+    setAttempts((a) => a + 1);
+    if (!engineOn) { setFb({ type: 'no', title: `${m.san} is not the solution`, text: 'Engine checks are off, so this move could not be examined further. Try again or take a hint.' }); return; }
+    const my = ++ticket.current;
+    setBusy(true); setFb({ type: 'info', title: `Checking ${m.san}…`, text: 'That is not the expected move, so the engine is checking whether it is just as good.' });
+    getEngine().then((e) => judgeMove(e, fen, uci, 13)).then((j) => {
+      if (my !== ticket.current) return;
+      setBusy(false);
+      const bothWin = scoreFor(j.best, solver) > 50000 && scoreFor(j.played, solver) > 50000;
+      if (j.loss <= 40 || bothWin) {
+        setAttempts((a) => Math.max(0, a - 1));
+        apply(fen, uci);
+        finishSolved(`${m.san} also works`, `The engine rates your move as good as the expected ${solutionSan[idx]} (${formatScore(j.played)} against ${formatScore(j.best)}). It counts as solved.`, 'alt');
+        return;
+      }
+      const line = uciLineToSan(fen, j.played.pv.slice(0, 5));
+      setFb({ type: 'no', title: `${m.san} is not it`, text: `After ${formatLine(fen, line)} the evaluation is ${formatScore(j.played)}; the best move keeps ${formatScore(j.best)}. Look again.`, line, lineFen: fen });
+    }).catch(() => { if (my === ticket.current) { setBusy(false); setFb({ type: 'no', title: `${m.san} is not the solution`, text: 'The engine was unavailable, so the move could not be checked further.' }); } });
+  };
+
+  const reveal = () => {
+    // play the remaining solution on the board
+    let f = fen;
+    for (let i = idx; i < puzzle.solution.length; i++) f = apply(f, puzzle.solution[i]);
+    setStatus('shown');
+    setFb({ type: 'info', title: `The solution was ${formatLine(puzzle.fen, solutionSan)}`, text: 'Step through it with “Explore the solution” and ask yourself which feature of the position should have pointed you to it.' });
+    report(false);
+  };
+
+  const fromSq = firstMove.slice(0, 2);
+  const hintTexts = [
+    `Look at forcing moves first: every check, every capture, every direct threat. Which of ${solver === 'w' ? "Black's" : "White's"} pieces are undefended, or lined up with the king?`,
+    `The idea is **${themeLabel(theme).toLowerCase()}**${concept ? `: ${concept.blurb}` : '.'}`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ];
+  const ann = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : undefined;
+  const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
+  const done = status === 'solved' || status === 'shown';
+
+  return (
+    <div className="trainer" data-testid="puzzle">
+      <div className="trainer-board">
+        <div className="board-box">
+          <AnnBoard fen={ex.active && ex.fen ? ex.fen : fen} orientation={solver} interactive={ex.active || (status === 'solving' && !busy)} onMove={onMove}
+            lastMove={ex.active ? (ex.lastMove as { from: Square; to: Square } | null) : last} ann={ex.active ? undefined : ann} allowDraw ariaLabel="Practice board" />
+        </div>
+      </div>
+      <div className="trainer-side">
+        {ex.active ? (
+          <ExplorePanel ex={ex} engine={engineOn} onExit={ex.exit} exitLabel="Back to the puzzle"
+            onSave={(f, line) => { addNote({ section: 'tactics', title: `${themeLabel(theme)}: explored line`, note: line, fen: f, line, tags: [theme], source: `practice:${puzzle.id}` }); }} />
+        ) : (
+          <div className="card">
+            <div className="step-kind">
+              <span className="chip accent">{sideName(puzzle.fen)} to move</span>
+              <span className="row" style={{ gap: 6 }}>
+                {(showTheme || done) && puzzle.themes.slice(0, 3).map((t) => <span key={t} className="chip">{themeLabel(t)}</span>)}
+                {!showTheme && !done && <span className="chip">Theme hidden</span>}
+              </span>
+            </div>
+            <div className="prompt" data-testid="prompt">
+              {status === 'intro' ? 'Watch the last move…' : prompt ?? (puzzle.pre ? `Your opponent just played ${uciLineToSan(puzzle.pre.fen, [puzzle.pre.blunder])[0] ?? 'a move'}. What changed, and how do you take advantage?` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
+            </div>
+            {fb && (
+              <div className={`feedback ${fb.type} fade-in`} role="status" data-testid="feedback">
+                <b className="tag">{fb.title}</b><Rich text={fb.text} />
+                {fb.line && fb.lineFen && !done && <div style={{ marginTop: 6 }}><button className="btn sm" onClick={() => ex.startLine(fb.lineFen!, fb.line!)}>See it on the board</button></div>}
+              </div>
+            )}
+            {status === 'solving' && <div style={{ marginTop: 10 }}><HintBar hints={hintTexts} shown={hints} onHint={() => setHints((h) => h + 1)} onReveal={reveal} canReveal={attempts >= 2} /></div>}
+            {done && (
+              <div className="stack fade-in" style={{ marginTop: 10 }}>
+                <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
+                {facts.length > 0 && <div><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What the first move did (computed from the board)</div><ul className="bullets small">{facts.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
+                <div className="row">
+                  <button className="btn primary" onClick={onNext} data-testid="next-item">{nextLabel} <Icon name="right" size={16} /></button>
+                  <button className="btn sm" onClick={() => ex.startLine(puzzle.fen, solutionSan)}><Icon name="branch" size={14} /> Explore the solution</button>
+                  <button className="btn sm" disabled={saved} onClick={() => { addNote({ section: 'tactics', title: `${themeLabel(theme)} (${sideName(puzzle.fen)} to move)`, note: `Solution: ${formatLine(puzzle.fen, solutionSan)}`, fen: puzzle.fen, line: solutionSan.join(' '), tags: puzzle.themes, source: `practice:${puzzle.id}` }); setSaved(true); }}><Icon name="save" size={14} /> {saved ? 'Saved' : 'Save'}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        <p className="tiny faint" style={{ margin: 0 }}>
+          {puzzle.source === 'lichess'
+            ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : `${puzzle.source === 'composed' ? 'Composed training position built around one pattern.' : 'Position from a game simulated by the engine.'} Solution verified by Stockfish search; not hand-reviewed. Estimated difficulty ${puzzle.rating}.`}
+        </p>
+      </div>
+    </div>
+  );
+}

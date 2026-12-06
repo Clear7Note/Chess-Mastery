@@ -1,0 +1,146 @@
+/**
+ * Adaptive recommendations. Pure functions over the learner's stored evidence.
+ * Every recommendation carries the reason it was made, in words, so the learner can see why.
+ */
+import { BANDS, CONCEPTS, CONCEPT_BY_ID, LESSONS, MODULES, conceptName, lessonsForConcept } from '../content/index';
+import type { CategoryId, Lesson } from '../content/schema';
+import { CATEGORIES } from '../content/schema';
+import { conceptMastery, type ConceptMastery, type Evidence } from './mastery';
+import type { LearnerState } from './store';
+
+type S = Pick<LearnerState, 'evidence' | 'concepts' | 'lessons' | 'profile' | 'diagnostic' | 'settings' | 'games' | 'mistakes' | 'time' | 'skill'>;
+const DAY = 86400000;
+
+export function masteryMap(evidence: Evidence[], now = Date.now()): Record<string, ConceptMastery> {
+  const out: Record<string, ConceptMastery> = {};
+  for (const c of CONCEPTS) out[c.id] = conceptMastery(c.id, evidence, now);
+  return out;
+}
+
+export interface DueItem { concept: string; name: string; overdueDays: number; lapses: number }
+export function dueConcepts(s: Pick<S, 'concepts'>, now = Date.now()): DueItem[] {
+  return Object.values(s.concepts)
+    .filter((c) => c.due <= now && CONCEPT_BY_ID[c.concept])
+    .map((c) => ({ concept: c.concept, name: conceptName(c.concept), overdueDays: (now - c.due) / DAY, lapses: c.lapses }))
+    .sort((a, b) => b.overdueDays + b.lapses - (a.overdueDays + a.lapses));
+}
+
+export function weakConcepts(evidence: Evidence[], now = Date.now()): ConceptMastery[] {
+  return Object.values(masteryMap(evidence, now))
+    .filter((m) => m.attempts >= 3 && (m.recentMisses >= 2 || (m.level === 'learning' && m.attempts >= 4) || m.hintRate > 0.5))
+    .sort((a, b) => b.recentMisses - a.recentMisses || a.score - b.score);
+}
+
+export function lessonUnlocked(l: Lesson, s: Pick<S, 'lessons'>): boolean {
+  return l.prerequisites.every((p) => s.lessons[p]?.done || !LESSONS.some((x) => x.id === p));
+}
+export function nextLesson(s: Pick<S, 'lessons'>): Lesson | null {
+  const inProgress = LESSONS.find((l) => !s.lessons[l.id]?.done && (s.lessons[l.id]?.step ?? 0) > 0);
+  if (inProgress) return inProgress;
+  return LESSONS.find((l) => !s.lessons[l.id]?.done && lessonUnlocked(l, s)) ?? LESSONS.find((l) => !s.lessons[l.id]?.done) ?? null;
+}
+
+export interface Recommendation {
+  id: string;
+  kind: 'lesson' | 'review' | 'practice' | 'analysis' | 'diagnostic' | 'endgame' | 'calc' | 'play';
+  title: string;
+  why: string;
+  to: string;
+  minutes: number;
+  priority: number;
+}
+
+const practiceLink = (concept: string, n = 6) => {
+  const themes = Object.entries(CONCEPT_THEMES).filter(([c]) => c === concept).flatMap(([, t]) => t);
+  return themes.length ? `/practice/drill?themes=${themes.join(',')}&concept=${concept}&n=${n}` : `/practice/drill?mode=mixed&n=${n}`;
+};
+/** which practice themes exercise a concept */
+export const CONCEPT_THEMES: Record<string, string[]> = {
+  'tactics.fork': ['fork', 'knight-fork'], 'tactics.pin': ['pin'], 'tactics.skewer': ['skewer'], 'tactics.discovered': ['discovered-attack', 'discovered-check'],
+  'tactics.double-check': ['double-check', 'discovered-check'], 'tactics.back-rank': ['back-rank-mate'], 'tactics.remove-defender': ['remove-defender'],
+  'tactics.overload': ['deflection'], 'tactics.trapped': ['trapped-piece'], 'tactics.combination': ['mate-in-2', 'material'],
+  'awareness.hanging': ['hanging-piece'], 'awareness.counting': ['hanging-piece', 'material'], 'awareness.threats': ['hanging-piece'],
+  'awareness.forcing-moves': ['mate-in-1', 'mate-in-2', 'fork'], 'endgame.mating-patterns': ['mate-in-1', 'back-rank-mate'],
+  'opening.development': ['opening-principles'], 'opening.center': ['opening-principles'], 'opening.king-safety': ['opening-principles'], 'opening.tempo': ['opening-principles'],
+};
+
+export function recommendations(s: S, now = Date.now()): Recommendation[] {
+  const out: Recommendation[] = [];
+  if (!s.diagnostic) out.push({ id: 'diag', kind: 'diagnostic', title: 'Take the starting assessment', why: 'It takes about ten minutes and lets the course start from what you already know instead of from the beginning.', to: '/welcome?step=diagnostic', minutes: 10, priority: 60 });
+
+  const due = dueConcepts(s, now);
+  if (due.length) {
+    const names = due.slice(0, 3).map((d) => d.name).join(', ');
+    out.push({ id: 'review', kind: 'review', title: `Review ${due.length} idea${due.length > 1 ? 's' : ''} that ${due.length > 1 ? 'are' : 'is'} due`, why: `Spaced revision: ${names}${due.length > 3 ? ' and more' : ''}. Recalling an idea just as it starts to fade is what makes it stick.`, to: '/practice/drill?mode=review', minutes: Math.min(12, 3 + due.length * 2), priority: 90 });
+  }
+
+  const weak = weakConcepts(s.evidence, now);
+  for (const w of weak.slice(0, 2)) {
+    const lesson = lessonsForConcept(w.concept)[0];
+    const reason = w.recentMisses >= 2 ? `You missed ${w.recentMisses} of your last ${Math.min(5, w.attempts)} attempts on this idea.` : w.hintRate > 0.5 ? 'You have mostly needed hints here; the aim is unaided answers.' : 'Your results on this idea are not yet consistent.';
+    out.push({ id: `weak-${w.concept}`, kind: 'practice', title: `Strengthen: ${conceptName(w.concept)}`, why: `${reason}${lesson && s.lessons[lesson.id]?.done ? ' Fresh positions will tell you whether the idea has settled.' : lesson ? ` The lesson “${lesson.title}” explains it.` : ''}`, to: lesson && !s.lessons[lesson.id]?.done ? `/lesson/${lesson.id}` : practiceLink(w.concept), minutes: 8, priority: 80 - weak.indexOf(w) });
+  }
+
+  const nl = nextLesson(s);
+  if (nl) {
+    const started = (s.lessons[nl.id]?.step ?? 0) > 0;
+    const mod = MODULES.find((m) => m.id === nl.module);
+    out.push({ id: `lesson-${nl.id}`, kind: 'lesson', title: `${started ? 'Continue' : 'Next lesson'}: ${nl.title}`, why: started ? 'You are part-way through this lesson.' : `Next in “${mod?.title ?? 'the course'}”. ${nl.summary}`, to: `/lesson/${nl.id}`, minutes: nl.minutes, priority: started ? 85 : 70 });
+  }
+
+  // lessons finished but never tested on unfamiliar positions
+  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && l.concepts.some((c) => { const m = conceptMastery(c, s.evidence, now); return m.unfamiliarOk < 2; }));
+  if (untested.length) {
+    const l = untested[untested.length - 1];
+    out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Test “${l.title}” on new positions`, why: 'You finished the lesson, but finishing is not mastery. Unfamiliar positions show whether you can use the idea on your own.', to: `/practice/drill?themes=${l.practice!.themes.join(',')}&concept=${l.concepts[0]}&n=${l.practice!.count}`, minutes: 7, priority: 65 });
+  }
+
+  const reviewed = s.games.filter((g) => g.review).length;
+  if (!s.games.length) out.push({ id: 'analysis', kind: 'analysis', title: 'Import one of your own games', why: 'Your own games show which mistakes you really make. The review sorts them by type and feeds your training plan.', to: '/analysis', minutes: 10, priority: 40 });
+  else if (reviewed < s.games.length) out.push({ id: 'analysis2', kind: 'analysis', title: 'Review a saved game', why: `${s.games.length - reviewed} saved game${s.games.length - reviewed > 1 ? 's have' : ' has'} not been reviewed yet.`, to: '/analysis', minutes: 10, priority: 45 });
+
+  const lastCalc = Math.max(0, ...s.evidence.filter((e) => e.source === 'calc').map((e) => e.t));
+  if (now - lastCalc > 3 * DAY) out.push({ id: 'calc', kind: 'calc', title: 'Five minutes of visualisation', why: lastCalc ? 'You have not trained calculation for a few days. Short, regular practice works better than long sessions.' : 'Seeing a line in your head before it is played is a skill of its own. Start small.', to: '/practice/drill?mode=visualise&n=5', minutes: 5, priority: 35 });
+  const lastEnd = Math.max(0, ...s.evidence.filter((e) => e.source === 'endgame').map((e) => e.t));
+  if (now - lastEnd > 5 * DAY) out.push({ id: 'endgame', kind: 'endgame', title: 'Play out a basic endgame', why: 'Technique fades without use. One winning position against the engine keeps it alive.', to: '/endgames', minutes: 6, priority: 30 });
+
+  return out.sort((a, b) => b.priority - a.priority);
+}
+
+export interface PlanItem extends Recommendation { slot: 'Warm-up' | 'Main work' | 'Practice' | 'Cool-down' }
+/** A daily session sized to the learner's available minutes: revision first, one main piece of work, then practice. */
+export function dailyPlan(s: S, now = Date.now()): { items: PlanItem[]; minutes: number } {
+  const budget = s.settings.sessionMinutes || s.profile.studyMinutes || 30;
+  const recs = recommendations(s, now).filter((r) => r.kind !== 'diagnostic');
+  const items: PlanItem[] = [];
+  let used = 0;
+  const take = (r: Recommendation | undefined, slot: PlanItem['slot']) => { if (!r || items.some((i) => i.id === r.id)) return; if (used > 0 && used + r.minutes > budget + 5) return; items.push({ ...r, slot }); used += r.minutes; };
+  take(recs.find((r) => r.kind === 'review'), 'Warm-up');
+  take(recs.find((r) => r.kind === 'lesson'), 'Main work');
+  take(recs.find((r) => r.kind === 'practice'), 'Practice');
+  for (const r of recs.filter((x) => x.kind === 'calc' || x.kind === 'endgame' || x.kind === 'analysis')) take(r, 'Cool-down');
+  if (!items.length && recs[0]) take(recs[0], 'Main work');
+  return { items, minutes: used };
+}
+
+export function bandProgress(band: number, s: Pick<S, 'lessons' | 'evidence'>) {
+  const ls = LESSONS.filter((l) => l.band === band);
+  const done = ls.filter((l) => s.lessons[l.id]?.done).length;
+  const concepts = [...new Set(ls.flatMap((l) => l.concepts))];
+  const ms = concepts.map((c) => conceptMastery(c, s.evidence));
+  const count = (lv: string) => ms.filter((m) => m.level === lv).length;
+  const planned = MODULES.filter((m) => m.band === band).reduce((n, m) => n + m.chapters.length, 0);
+  return { lessons: ls.length, planned, done, concepts: concepts.length, mastered: count('mastered'), proficient: count('proficient'), developing: count('developing'), learning: count('learning'), unseen: count('unseen') };
+}
+
+export function categorySummary(s: Pick<S, 'evidence' | 'skill'>): { id: CategoryId; name: string; score: number; attempts: number; est: number | null; n: number }[] {
+  const mm = masteryMap(s.evidence);
+  return CATEGORIES.map((cat) => {
+    const ms = CONCEPTS.filter((c) => c.category === cat.id).map((c) => mm[c.id]).filter((m) => m.attempts > 0);
+    const attempts = ms.reduce((n, m) => n + m.attempts, 0);
+    const score = attempts ? ms.reduce((n, m) => n + m.score * m.attempts, 0) / attempts : 0;
+    const sk = s.skill[cat.id];
+    return { id: cat.id, name: cat.name, score, attempts, est: sk?.est ?? null, n: sk?.n ?? 0 };
+  });
+}
+export { BANDS };

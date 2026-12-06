@@ -1,0 +1,171 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m5-kqk', band: 1, module: 'b1-m5', order: 2,
+  title: 'King and queen versus king',
+  summary: 'Winning with an extra queen should take under a minute and no thought. The method has three phases: shut the king in a box with the queen, bring your own king, and mate. The only way to fail is stalemate.',
+  objectives: [
+    'Confine the enemy king by placing the queen a knight’s move away',
+    'Stop moving the queen once the king is on the edge, and bring your king instead',
+    'Deliver mate with the queen supported by the king',
+    'Check before every move that the lone king still has a legal move, to avoid stalemate',
+  ],
+  concepts: ['endgame.kqk', 'endgame.stalemate'],
+  prerequisites: ['b1-m5-mating-patterns'],
+  minutes: 20, difficulty: 1,
+  steps: [
+    {
+      kind: 'explain', title: 'Three phases',
+      fen: '8/8/8/4k3/8/8/8/1Q4K1 w - - 0 1',
+      beats: [
+        b('A queen cannot give mate without help: the king must take part. But the queen can do something almost as good alone. She can shut the enemy king in a shrinking box.'),
+        b('**Phase one: the box.** Put the queen a knight’s move away from the king. From there she controls a rank and a file that the king cannot cross, and she cannot be attacked.', 'Y:d3', 'G:b1>d3'),
+        b('Each time the king moves, put the queen a knight’s move away again, on the side that keeps the box small. The king is pushed towards the edge without a single check.'),
+        b('**Phase two: the king.** When the enemy king reaches the edge, stop moving the queen. Walk your own king up.'),
+        b('**Phase three: mate**, with the queen next to the king and protected by yours.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Build the box',
+      prompt: 'White to play. Place the queen a knight’s move away from the black king, so that it is shut into the top-right part of the board.',
+      accept: [{ san: 'Qd3', text: 'The queen controls the d-file and the third rank. The king is confined to the twenty squares from e4 to h8, and it cannot attack her.', grade: 'best' }],
+      otherwise: 'Every queen move wins in the end, but this lesson’s method starts with the box. Which square is a knight’s move from e5 and reachable by the queen?',
+      hints: ['A knight on e5 could jump to c4, c6, d3, d7, f3, f7, g4 or g6.', 'Which of those can your queen reach from b1?', 'Queen to d3.'],
+      check: 'none',
+      ex: {
+        quick: 'A queen a knight’s move from the king walls off a rank and a file and is out of the king’s reach.',
+        purpose: 'Confine the king to one corner of the board.',
+        thinking: 'No check was given. Checks let the king choose where to run; the box takes the choice away.',
+      },
+    },
+    {
+      kind: 'move', title: 'Shrink the box',
+      fen: '8/8/4k3/8/8/3Q4/8/6K1 w - - 0 1',
+      prompt: 'The king has stepped back to e6. Follow it: put the queen a knight’s move away again, keeping it in the top-right corner.',
+      accept: [{ san: 'Qd4', text: 'The queen moved exactly as the king did, one step up. The box is now the sixteen squares from e5 to h8.', grade: 'best' }],
+      otherwise: 'The king moved one square up the board. Make the same move with the queen.',
+      hints: ['The knight’s-move squares from e6 include d4.', 'Copy the king’s move: it went up one rank.', 'Queen to d4.'],
+      check: 'none',
+      ex: {
+        quick: 'Whatever move the king makes, the queen makes the same move, and the wall follows it.',
+        exceptions: 'If the king moves towards the queen’s wall instead of away, you do not need to copy it: just make sure the box does not grow.',
+      },
+    },
+    {
+      kind: 'explain', title: 'The trap: stalemate',
+      fen: '7k/8/6Q1/8/8/8/8/6K1 b - - 0 1', orient: 'b',
+      beats: [
+        b('Here is how this ending is thrown away. White kept following with the queen until the king reached the corner, and then played the queen a knight’s move away one last time. It is Black’s turn.'),
+        b('The king is not in check.', 'B:h8'),
+        b('And every square next to it is covered by the queen.', 'R:g6>g8', 'R:g6>g7', 'R:g6>h7'),
+        b('Black has no legal move and is not in check. That is **stalemate**, and the game is a draw. A whole queen ahead, and half a point.'),
+        b('The rule that prevents it: **once the king is on the edge, the queen stops.** She holds the wall one rank away from the king, leaving it two squares to shuffle between, and your king comes up.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Queen stops, king walks',
+      fen: '7k/4Q3/8/8/8/8/8/6K1 w - - 0 1',
+      prompt: 'The black king is on the edge and can only shuffle between h8 and g8. White to play. Do not touch the queen unless it is mate.',
+      accept: [
+        { san: 'Kg2', text: 'The king starts its walk. The queen keeps the black king on the back rank, and it still has a legal move.', grade: 'best' },
+        { san: 'Kf2', text: 'The king starts its walk towards g6. The black king still has a move, so there is no stalemate.', grade: 'best' },
+        { san: 'Kh2', text: 'The king starts its walk. Any route towards g6 or f6 works.', grade: 'best' },
+      ],
+      wrong: [
+        { san: 'Qf7', text: 'Stalemate. The king on h8 has no squares and is not in check. The game is drawn.', tag: 'endgame-technique' },
+        { san: 'Qe8+', text: 'A check with no purpose. The king steps to h7 or g7, off the back rank, and you have to confine it again.', tag: 'endgame-technique', soft: true },
+      ],
+      otherwise: 'The queen is perfectly placed on the seventh rank. It is the king’s turn to work.',
+      hints: ['The black king is already confined to two squares.', 'Which of your pieces is not helping yet?', 'Move your king towards g6.'],
+      check: 'top',
+      ex: {
+        quick: 'With the king on the edge and the queen holding the next rank, only your king needs to move.',
+        purpose: 'Bring the king to the sixth rank, opposite the enemy king.',
+        alternatives: [{ san: 'Qf7', verdict: 'mistake', text: 'Stalemate: an immediate draw.' }],
+        thinking: 'Before every queen move in this ending, ask one question: after my move, does the king have a square? If the answer is no, it must be check.',
+      },
+    },
+    {
+      kind: 'move', title: 'Mate',
+      fen: '6k1/4Q3/6K1/8/8/8/8/8 w - - 0 1',
+      prompt: 'Your king has arrived. White to play and mate in one. There is more than one way.',
+      accept: [
+        { san: 'Qg7#', text: 'The supported queen: next to the king, protected by yours.', grade: 'best' },
+        { san: 'Qe8#', text: 'A check along the back rank. Your king takes away f7, g7 and h7.', grade: 'best' },
+        { san: 'Qd8#', text: 'A check along the back rank. Your king takes away f7, g7 and h7.', grade: 'best' },
+      ],
+      otherwise: 'Your king covers the three squares in front of the black king. Give a check it cannot escape.',
+      hints: ['Your king guards f7, g7 and h7.', 'A check on the back rank, or the queen next to the king.', 'Queen to g7.'],
+      check: 'top', mateIn: 1,
+    },
+    {
+      kind: 'play', title: 'The whole technique',
+      fen: '8/8/8/4k3/8/8/8/1Q4K1 w - - 0 1',
+      prompt: 'Now from the beginning, against the engine. Box, king, mate. Avoid stalemate.',
+      goal: { type: 'mate', maxMoves: 20 },
+      tips: [
+        'Start with the queen a knight’s move from the king. Copy the king’s moves to keep it there.',
+        'When the king is on the edge, leave the queen one rank or file away from it and bring your king.',
+        'Before each move, check that the black king still has a legal move, or that your move is check.',
+      ],
+      debrief: 'That is the complete technique. With practice it takes about ten moves from any starting position. Fast checks are not needed; the box does the work.',
+    },
+    {
+      kind: 'move', title: 'One more trap', transfer: true, bare: true,
+      fen: 'k7/8/8/2Q5/8/8/8/7K w - - 0 1',
+      prompt: 'White to play. The black king is in the corner with two squares to shuffle between. Choose a move, and check it for stalemate first.',
+      accept: [
+        { san: 'Kg2', text: 'The king sets off. The queen already holds the black king in the corner.', grade: 'best' },
+        { san: 'Kg1', text: 'The king sets off. The queen already holds the black king in the corner.', grade: 'best' },
+        { san: 'Kh2', text: 'The king sets off. The queen already holds the black king in the corner.', grade: 'best' },
+      ],
+      wrong: [
+        { san: 'Qc7', text: 'Stalemate: a8 has no free neighbour and there is no check.', tag: 'endgame-technique' },
+        { san: 'Qb6', text: 'Stalemate: the queen covers a7, b7 and b8 and gives no check.', tag: 'endgame-technique' },
+      ],
+      otherwise: 'The queen has done her job. Which piece still has to travel?',
+      hints: ['Count the black king’s legal moves after your intended move.', 'The queen is fine where she is.', 'Bring the king.'],
+      check: 'top',
+      ex: {
+        quick: 'Two different queen moves give stalemate here. The king move does not.',
+        thinking: 'Stalemate is most likely exactly when you are closest to winning: the king is in the corner and you are moving quickly. That is when to slow down.',
+      },
+    },
+    {
+      kind: 'choice', title: 'What stalemate is',
+      prompt: 'Which of these describes stalemate?',
+      options: [
+        { text: 'The player to move is in check and has no legal move.', why: 'That is checkmate.' },
+        { text: 'The player to move is not in check and has no legal move with any piece. The game is drawn.', correct: true, why: 'Right. Note “with any piece”: if the defender still has a pawn that can move, it is not stalemate. The danger is greatest when the lone king is all that is left.' },
+        { text: 'The same position has occurred three times.', why: 'That is a draw by repetition, a different rule.' },
+      ],
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Box the king with the queen, bring your king, mate. Before every move, make sure the lone king has a move or is in check.',
+      points: [
+        'Queen a **knight’s move** from the king: it walls off a rank and a file and cannot be attacked.',
+        '**Copy the king’s moves** to shrink the box.',
+        'King on the edge: **queen stops, king walks**.',
+        'Mate with the queen beside the king, protected, or with a check along the edge while your king covers the escape squares.',
+        '**Stalemate** is the only danger. Check for it on every move.',
+      ],
+      exceptions: [
+        'There are faster ways using checks, but they are easier to get wrong. Use the box until it is automatic.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'With a queen I should give as many checks as possible.', reality: 'Checks let the king choose its direction. The box forces it to the edge without one.' },
+    { myth: 'If my opponent has no moves, I have won.', reality: 'Only if the king is in check. Otherwise it is stalemate and a draw.' },
+    { myth: 'This ending is too simple to practise.', reality: 'Players under time pressure draw it by stalemate regularly. Practise until it needs no thought.' },
+  ],
+  takeaways: [
+    'Knight’s move away: the box.',
+    'King on the edge: queen stops.',
+    'Bring the king, then mate.',
+    'Always leave a square, or give check.',
+  ],
+  practice: { themes: ['mate-in-1', 'mate-in-2'], count: 8, note: 'Short mates. In the Endgame Academy you can replay this ending against the engine from other starting positions.' },
+  related: ['b1-m5-krk', 'b1-m5-mating-patterns'],
+});

@@ -1,0 +1,171 @@
+# Writing lessons
+
+A lesson is one TypeScript file in `src/content/lessons/`. It is data, not code: a list of steps, each with a position, text, and what the learner has to do. The lesson player, the validator, the mastery model and the progress screens all read the same file.
+
+The fastest way to learn the format is to read a finished lesson next to this guide. `b1-m3-forks.ts` is a typical tactical lesson and `b1-m5-krk.ts` a typical technique lesson.
+
+## The loop
+
+1. **Find positions and get the facts first.** Do not write "this wins a piece" from memory. Check the position with the engine, then write the text to match what it found.
+
+   ```bash
+   # board, loose pieces, engine lines, and a verdict on the moves you name after the bar
+   npx tsx scripts/authoring/scout.ts --d 16 --n 4 "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4 | Ng5 d3"
+   # positions from the practice bank by theme
+   npx tsx scripts/authoring/scout.ts --mine fork --count 5
+   # practice-game blunders by what the blunder changed, and quiet positions by what the good move does
+   npx tsx scripts/authoring/minepre.ts abandoned 5
+   npx tsx scripts/authoring/minequiet.ts worst 5
+   ```
+2. **Write the lesson file.**
+3. **Validate:** `npm run -s validate:content -- --lesson <lesson-id>` (a few seconds).
+4. **Fix the text to match the facts**, not the other way round. If the validator says your "mistake" loses nothing, the move is not a mistake.
+5. **Play it** in the app (`npm run dev`), on a phone-sized window as well.
+6. Before committing: `npm run validate:content` (all lessons, also rewrites `src/content/data/validation.json`) and `npm test`.
+
+## A minimal lesson
+
+```ts
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b1-m3-forks',            // must match the chapter's lessonId in src/content/bands.ts
+  band: 1, module: 'b1-m3', order: 1,
+  title: 'Forks',
+  summary: 'One or two sentences shown on the lesson card.',
+  objectives: ['At least three things the learner will be able to do'],
+  concepts: ['tactics.fork'],   // ids from src/content/concepts.ts; the first is the main one
+  prerequisites: [],            // lesson ids
+  minutes: 20, difficulty: 2,
+  steps: [ /* see below */ ],
+  misconceptions: [{ myth: '...', reality: '...' }],
+  takeaways: ['Short lines for the summary card'],
+  practice: { themes: ['fork', 'knight-fork'], count: 8 },   // follow-up drill from the practice bank
+  related: ['b1-m3-pins'],
+});
+```
+
+`defineLesson` marks the lesson `review: 'ai-authored-engine-verified'`. If a qualified person reviews a lesson, set `review: 'human-reviewed'` and name them in `source`.
+
+## Positions
+
+Every step may set `fen`. It can be a FEN string or a move list from the starting position (`'1.e4 e5 2.Nf3 Nc6'`).
+
+**A step without `fen` continues from where the previous step ended**, after its accepted move and any reply. This is how a multi-move exercise is written. If a step needs to go back to an earlier position (for example a calculation step about a move that was just played), give it an explicit `fen`.
+
+`orient: 'b'` shows the board from Black's side.
+
+## Text and annotations
+
+Text is written as beats. A beat is one sentence or short paragraph together with exactly the annotations that should be on the board while it is read:
+
+```ts
+b('The knight attacks the king and the rook at once.', 'R:d5>c7', 'R:c7>e8', 'R:c7>a8')
+```
+
+Annotation strings:
+
+| String | Meaning |
+|---|---|
+| `G:g1>f3` | arrow from g1 to f3, tone G |
+| `R:e5` | mark square e5 |
+| `Y:d4,e4,d5,e5` | mark several squares |
+| `P:f1>c4>f7` | a chained plan |
+| `G@f3` | ring around the piece on f3 |
+| `mob:c1` `ctrl:f3` | squares a piece can go to / controls (computed) |
+| `atk:e5` `def:e5` | arrows from every attacker / defender of e5 (computed) |
+| `hang:w` `loose:w` `pin:b` `esc:b` | pieces that can be won, undefended pieces, pins, king escape squares (computed) |
+| `file:e` `rank:7` `pawns:w` | a file, a rank, a pawn skeleton |
+
+Tones: **G** good, **R** danger, **B** control, **Y** key square, **P** plan. Each has its own icon in the app, so do not write text that depends on colour ("the red arrow"). Prefer the computed overlays where you can: they are derived from the position and cannot disagree with it.
+
+## Step kinds
+
+| `kind` | The learner… | Key fields |
+|---|---|---|
+| `explain`, `observe` | reads, beat by beat | `beats` |
+| `demo` | watches one move and its consequences | `move`, `after`, `reply?`, `bad?` |
+| `sequence` | watches several moves | `moves: [{ san, text, ann }]` |
+| `move` | finds a move | `prompt`, `accept`, `wrong`, `otherwise`, `hints`, `ex`, `reply`, `check` |
+| `squares` | taps squares or pieces | `what`, `answer`, `right`, `wrongText`, `revealAnn` |
+| `choice` | answers a question | `options: [{ text, correct?, why }]` |
+| `candidates` | compares listed moves | `moves: [{ san, verdict, text, line? }]` |
+| `calc` | follows a line without seeing it played | `line`, `question`, `reveal` |
+| `reason` | writes an explanation | `prompt`, `ideas`, `model` |
+| `play` | plays the position out against the engine | `goal`, `tips`, `debrief` |
+| `review` | sees the principle | `principle`, `points`, `exceptions` |
+
+Add `transfer: true` to an exercise on a position the lesson has not shown before. Transfer exercises count more as evidence of mastery.
+
+### The `move` step
+
+```ts
+{
+  kind: 'move', title: 'Win the rook',
+  fen: '…',
+  prompt: 'White to play.',
+  accept: [
+    { san: 'Nc7+', text: 'Why it works, in terms of what the move attacks.', grade: 'best' },
+    { san: 'Qd2',  text: 'Also fine, and why it is slightly less good.',    grade: 'good' },
+  ],
+  wrong: [
+    { san: 'Nxf6+', text: 'Why it fails.', tag: 'tactical-oversight', line: 'Nxf6+ gxf6' },
+    { san: 'h3',    text: 'Playable, but it misses the point.', tag: 'passive-play', soft: true },
+  ],
+  otherwise: 'Shown for any other move that is not sound.',
+  hints: ['Where to look.', 'The idea.', 'The piece or square.'],   // at least three
+  reply: { move: 'Kd8', beats: [b('The king must move.')] },         // the opponent's answer, played automatically
+  check: 'top',
+  ex: { quick: '…', purpose: '…', tactics: '…', alternatives: [...], pattern: '…', exceptions: '…', thinking: '…' },
+}
+```
+
+Rules that keep exercises fair:
+
+- **List every move you would accept from a student.** Chess rarely has one right answer. Moves you did not list are judged by the engine at run time and accepted when they are within 45 centipawns of the best (20 when `check` is `'unique'`), so a sound move is never rejected. The learner then sees a generic "also sound" message, which is why listing the likely ones with their own explanation is better.
+- `check: 'unique'` means the accepted moves must clearly beat everything else. Use it for tactics with one solution. `check: 'top'` means they must be among the best. `check: 'none'` is for a judgement call you explain in the text, such as a first developing move; the engine fallback is then switched off, so list every move you accept.
+- `wrong` entries must really be worse. Mark a move `soft: true` when it is a matter of principle and the engine barely objects.
+- `mateIn: 1` asserts that the accepted move mates in that many moves.
+- `ex` is the move explanation shown after solving. `quick` is always shown; the other fields appear at the "full" and "deep" settings. Fill in what is useful for this move and leave the rest out.
+
+### `play` steps
+
+`goal.type` is `mate`, `promote`, `win-material`, `draw` or `hold`, with `maxMoves`. The opponent is the engine. The validator checks that the goal is achievable from the starting position.
+
+## What the validator checks
+
+`scripts/validate-content.ts` compiles every lesson and then asks Stockfish about every claim:
+
+| Claim | Error when | Warning when |
+|---|---|---|
+| accepted move graded `best` | it loses more than 90 centipawns | more than 45 |
+| accepted move graded `good` | more than 140 | more than 90 |
+| `wrong` move (not `soft`) | it loses less than 25 | |
+| `check: 'unique'` | | another move is nearly as good, or also mates |
+| `mateIn: n` | there is no mate in n | |
+| candidate or alternative called `best` / `good` | | it loses more than 45 / 90 |
+| candidate called `inferior` / `mistake` | | it loses less than 15 / 70 |
+| `play` goal | the position is not winning (or not holdable) enough | |
+| any move or line | it is illegal | |
+| `move` step | | fewer than three hints |
+
+It also validates the opening lines, the model games and the starting assessment. Results are written to `src/content/data/validation.json`, and a unit test fails if any lesson is missing from that file or has errors.
+
+Two things the validator cannot do: it cannot tell whether your explanation of *why* is right, and it cannot tell whether the example teaches the idea well. Read your own text against the board. The most common mistake while writing this course was a confident sentence about a position that the engine line did not support.
+
+## Style
+
+- Explain in terms of purposes and consequences: what the move attacks, what it stops protecting, which line it opens, what the opponent wants.
+- Short sentences. One idea per beat. Plain words; introduce a term with its meaning.
+- Say when a rule has exceptions, and show one.
+- Wrong-move text should say what the move overlooks, not that the learner was careless.
+- Never promise a rating.
+
+## Adding a band
+
+`src/content/bands.ts` already lists bands 2 to 7 with modules and chapter titles. To make a chapter playable, give it a `lessonId` and add the lesson file. `npm run dev` regenerates the lesson index. The Learning Path, dashboard, prerequisites, mastery tracking and recommendations pick the lesson up without further changes. New ideas need an entry in `src/content/concepts.ts`.
+
+## Practice bank
+
+- `npm run generate:practice` regenerates the built-in bank by simulating games with the engine and composing pattern positions. It takes a long time and replaces `src/content/data/practice.generated.json`.
+- `npm run import:lichess -- path/to/lichess_db_puzzle.csv --min 700 --max 1500 --count 3000` adds positions from real games from the free Lichess puzzle database. They are kept in a separate file and labelled with their source in the app.
