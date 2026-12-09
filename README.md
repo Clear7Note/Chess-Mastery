@@ -1,6 +1,6 @@
 # Chess Mastery — The Intuitive Chess Academy
 
-An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, has its first module of five written to the same depth: ten lessons on tactical development. The architecture for the remaining stages (up to 2400+) is in place, with their module outlines shown in the app as planned content.
+An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, has its first two modules of five written to the same depth: ten lessons on tactical development and eight on positional foundations. The architecture for the remaining stages (up to 2400+) is in place, with their module outlines shown in the app as planned content.
 
 Rating ranges are teaching milestones, not promises. Nothing in the app claims a rating gain.
 
@@ -43,9 +43,9 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 140 unit tests: rules, PGN, annotations, mastery, content, coach guard rails
-npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 2.5 minutes)
-npm run build && npm run test:e2e   # 26 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm test                  # 162 unit tests: rules, PGN, annotations, mastery, content, coach guard rails
+npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 4 minutes)
+npm run build && npm run test:e2e   # 28 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run typecheck
 ```
 
@@ -55,10 +55,10 @@ npm run typecheck
 
 ```
 src/
-  chess/        rules wrapper (chess.js), variation tree, position facts, motif detection
+  chess/        rules wrapper (chess.js), variation tree, position facts, motif detection, positional facts
   board/        the board, and the annotation language (arrows, squares, computed overlays)
   engine/       Stockfish (WASM) in a Web Worker for the browser and in Node for scripts and the server
-  content/      the curriculum: schema, bands and modules, 38 lessons, openings, model games, practice bank
+  content/      the curriculum: schema, bands and modules, 46 lessons, openings, model games, practice bank
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio

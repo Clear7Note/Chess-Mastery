@@ -18,7 +18,14 @@ The fastest way to learn the format is to read a finished lesson next to this gu
    npx tsx scripts/authoring/minequiet.ts worst 5
    # walk a line move by move and print the engine's top choices before every move (use it to check each sentence of a longer line)
    npx tsx scripts/authoring/line.ts --d 16 --n 3 "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9 :: Qd8+ Kxd8 Bg5+"
+   # positional ideas: quiet positions from simulated games where one quiet move stands out, labelled by what it does
+   npx tsx scripts/authoring/minepos.ts --seed 1 --games 40 --out /tmp/pos-1.jsonl
+   npx tsx scripts/authoring/minepos.ts --show /tmp/pos-1.jsonl --theme rook-open --count 8
    ```
+
+   For positional lessons, expect the engine to rate several moves about the same in a quiet position. Ask for one move only where the thematic move has a concrete payoff the engine confirms; ask questions of judgement as candidate comparisons or multiple choice, and say so when the difference is small. Check the material count that `scout.ts` prints for every composed position.
+
+   The positional practice set is built from the same miner output: `npx tsx scripts/add-positional-practice.ts --verify --shard 0/1 --out /tmp/v.json /tmp/pos-*.jsonl`, then `--merge /tmp/v*.json`. The header of that script lists the filters. The labels and the sentences shown after an answer both come from `src/chess/positional.ts`.
 
    A band is marked `available` when every chapter has a lesson, `partial` when at least one whole module is written, and `outlined` otherwise (`src/content/bands.ts`). A module is either wholly written or wholly an outline; a unit test enforces both rules.
 2. **Write the lesson file.**
