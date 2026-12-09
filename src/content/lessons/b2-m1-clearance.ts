@@ -236,6 +236,6 @@ export default defineLesson({
     'A quiet clearance gives the opponent a free move.',
     'Count the cost of the clearing piece against the gain.',
   ],
-  practice: { themes: ['discovered-attack', 'discovered-check', 'mate-in-2', 'double-check'], count: 10, note: 'In each position, look for a line of your own that is blocked by your own piece.' },
+  practice: { themes: ['clearance', 'discovered-attack', 'discovered-check'], count: 10, note: 'In each position, look for a line of your own that is blocked by your own piece, and a way to move that piece with gain of time.' },
   related: ['b2-m1-interference', 'b2-m1-decoy', 'b1-m3-discovered'],
 });

@@ -180,6 +180,6 @@ export default defineLesson({
     'No signs: play a good quiet move.',
     'Almost works? Find the one thing that stops it.',
   ],
-  practice: { themes: ['fork', 'pin', 'skewer', 'discovered-attack', 'deflection', 'remove-defender', 'back-rank-mate', 'hanging-piece'], count: 12, note: 'A mixed set with no theme given. Before each move, name the sign that told you where to look.' },
+  practice: { themes: ['blunder-check'], count: 10, note: 'You choose between two moves from a practice game. One of them walks into a tactic. Pick the safe one, then study what the other allowed: this is the scan from the other chair.' },
   related: ['b1-m2-blunder-check', 'b1-m6-routine', 'b2-m1-multi-move'],
 });

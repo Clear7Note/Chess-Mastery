@@ -294,6 +294,6 @@ export default defineLesson({
     'When a move fails to one reply, try a different order.',
     'Judge the final position, including their checks.',
   ],
-  practice: { themes: ['fork', 'discovered-attack', 'remove-defender', 'mate-in-2', 'pin'], count: 10, note: 'Mixed combinations of three moves and more. Calculate to the end before you touch a piece.' },
+  practice: { themes: ['material', 'mate-in-2'], count: 10, note: 'Combinations of two moves and more that win material or mate. Calculate to the end before you touch a piece.' },
   related: ['b1-m3-combinations', 'b2-m1-decoy', 'b2-m1-zwischenzug'],
 });

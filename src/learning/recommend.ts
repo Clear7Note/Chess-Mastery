@@ -62,20 +62,26 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'awareness.hanging': ['hanging-piece'], 'awareness.counting': ['hanging-piece', 'material'], 'awareness.threats': ['hanging-piece'],
   'awareness.forcing-moves': ['mate-in-1', 'mate-in-2', 'fork'], 'endgame.mating-patterns': ['mate-in-1', 'back-rank-mate'],
   'opening.development': ['opening-principles'], 'opening.center': ['opening-principles'], 'opening.king-safety': ['opening-principles'], 'opening.tempo': ['opening-principles'],
-  // stage 2: only the ideas the bank really has positions for. The others are practised inside their lessons and by recall.
+  // stage 2: each idea maps only to positions tagged with that idea (see src/chess/motifs2.ts)
   'tactics.multi-move': ['material', 'mate-in-2'], 'tactics.deflection': ['deflection', 'remove-defender'],
+  'tactics.decoy': ['decoy'], 'tactics.interference': ['interference'], 'tactics.clearance': ['clearance'], 'tactics.zwischenzug': ['zwischenzug'],
+  'tactics.smothered': ['smothered-mate'], 'tactics.greek-gift': ['greek-gift'], 'tactics.exchange-sac': ['exchange-sacrifice'],
+  // seeing a tactic before it appears is practised from the other chair: judge the move that allowed it
+  'tactics.anticipation': ['blunder-check'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?
  * Stage-1 ideas are practised through the themes their lesson names. From stage 2 on, an idea is credited only for a
  * bank theme that really matches it, so solving a fork does not count as evidence of, say, smothered mates.
  */
-export function bankCovers(concept: string, theme?: string): boolean {
+export function bankCovers(concept: string, theme?: string | string[]): boolean {
   const c = CONCEPT_BY_ID[concept];
   if (!c) return false;
   if (c.band < 2) return true;
   const themes = CONCEPT_THEMES[concept];
-  return !!themes && (theme === undefined || themes.includes(theme));
+  if (!themes) return false;
+  if (theme === undefined) return true;
+  return (Array.isArray(theme) ? theme : [theme]).some((t) => themes.includes(t));
 }
 
 export function recommendations(s: S, now = Date.now()): Recommendation[] {

@@ -74,4 +74,6 @@ export const THEME_CONCEPT: Record<string, string> = {
   'back-rank-mate': 'tactics.back-rank', 'remove-defender': 'tactics.remove-defender', deflection: 'tactics.overload',
   'trapped-piece': 'tactics.trapped', 'hanging-piece': 'awareness.hanging', 'mate-in-1': 'endgame.mating-patterns',
   'mate-in-2': 'tactics.combination', mate: 'tactics.combination', material: 'tactics.combination', promotion: 'endgame.king-activity',
+  decoy: 'tactics.decoy', interference: 'tactics.interference', clearance: 'tactics.clearance', zwischenzug: 'tactics.zwischenzug',
+  'smothered-mate': 'tactics.smothered', 'greek-gift': 'tactics.greek-gift', 'exchange-sacrifice': 'tactics.exchange-sac',
 };

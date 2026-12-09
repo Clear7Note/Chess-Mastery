@@ -257,6 +257,6 @@ export default defineLesson({
     'A pawn on h4 opens the h-file after a capture on g5.',
     'If a condition is missing, prepare it first.',
   ],
-  practice: { themes: ['mate-in-2', 'discovered-check', 'discovered-attack', 'double-check', 'fork'], count: 10, note: 'Attacking positions against the king. Count attackers and defenders near the king before each move.' },
+  practice: { themes: ['greek-gift', 'mate-in-2', 'discovered-check'], count: 8, note: 'Positions where the bishop sacrifice on h7 or h2 works. Before you play it, check the three conditions: the knight reaches g5, the queen reaches the h-file, and no defender covers h7.' },
   related: ['b2-m1-decoy', 'b2-m1-clearance', 'b1-m4-king-safety'],
 });

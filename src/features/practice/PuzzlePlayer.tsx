@@ -95,10 +95,12 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
       if (my !== ticket.current) return;
       setBusy(false);
       const bothWin = scoreFor(j.best, solver) > 50000 && scoreFor(j.played, solver) > 50000;
-      if (j.loss <= 40 || bothWin) {
+      // every sound move counts: equal within a small margin, or still decisively winning and only a little behind the engine's first choice
+      const stillWinning = scoreFor(j.played, solver) >= 400 && j.loss <= 120;
+      if (j.loss <= 40 || bothWin || stillWinning) {
         setAttempts((a) => Math.max(0, a - 1));
         apply(fen, uci);
-        finishSolved(`${m.san} also works`, `The engine rates your move as good as the expected ${solutionSan[idx]} (${formatScore(j.played)} against ${formatScore(j.best)}). It counts as solved.`, 'alt');
+        finishSolved(`${m.san} also works`, j.loss <= 40 || bothWin ? `The engine rates your move as good as the expected ${solutionSan[idx]} (${formatScore(j.played)} against ${formatScore(j.best)}). It counts as solved.` : `Your move also wins clearly (${formatScore(j.played)}). The engine's first choice was ${solutionSan[idx]} (${formatScore(j.best)}). It counts as solved.`, 'alt');
         return;
       }
       const line = uciLineToSan(fen, j.played.pv.slice(0, 5));

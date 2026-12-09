@@ -190,6 +190,6 @@ export default defineLesson({
     'A protected pawn that hits the defender is the ideal blocker.',
     'If the defender can take the blocker safely, it does not work.',
   ],
-  practice: { themes: ['remove-defender', 'deflection', 'discovered-attack', 'hanging-piece'], count: 10, note: 'For each defended piece, trace the line of defence before you choose a move.' },
+  practice: { themes: ['interference', 'remove-defender', 'deflection'], count: 10, note: 'For each defended piece, trace the line of defence, and look for a move that lands on it with a threat.' },
   related: ['b2-m1-deflection', 'b2-m1-clearance', 'b1-m3-defender'],
 });

@@ -232,6 +232,6 @@ export default defineLesson({
     'A doomed piece should take something on its way out.',
     'Before you capture, look for their in-between moves.',
   ],
-  practice: { themes: ['fork', 'discovered-attack', 'remove-defender', 'hanging-piece', 'pin'], count: 10, note: 'Before every recapture in these positions, list the checks and captures first.' },
+  practice: { themes: ['zwischenzug', 'remove-defender', 'fork'], count: 10, note: 'Something has just been captured. Before you recapture, list the checks and the bigger captures.' },
   related: ['b2-m1-multi-move', 'b1-m2-forcing', 'b1-m6-routine'],
 });

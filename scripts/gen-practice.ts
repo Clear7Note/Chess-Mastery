@@ -8,11 +8,14 @@
  *
  *   tsx scripts/gen-practice.ts --seed 1 --games 200 --out /tmp/shard1.json
  *   tsx scripts/gen-practice.ts --merge /tmp/shard*.json        (writes src/content/data/practice.generated.json)
+ *   tsx scripts/gen-practice.ts --compose 20 --only decoy --seed 3 --out /tmp/decoy.json   (compose positions for one pattern)
+ *   tsx scripts/gen-practice.ts --append /tmp/decoy.json        (add new positions to the existing bank)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Chess, playLine, uciOf, type Move } from '../src/chess/core';
 import { captureGain, enPrise, immediateThreats, material } from '../src/chess/insight';
 import { detectMotifs } from '../src/chess/motifs';
+import { ADVANCED_MOTIFS, detectAdvancedMotifs } from '../src/chess/motifs2';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor, type Analysis, type UciEngine } from '../src/engine/uci';
 
@@ -38,7 +41,7 @@ export interface GenQuiet { id: string; fen: string; good: string[]; source: 'ge
 
 const arg = (name: string, def?: string) => { const i = process.argv.indexOf('--' + name); return i >= 0 ? process.argv[i + 1] : def; };
 
-async function verifyPuzzle(e: UciEngine, fen: string, evalBeforeSolver: number): Promise<{ solution: string[]; gain: number } | null> {
+async function verifyPuzzle(e: UciEngine, fen: string, evalBeforeSolver: number, unpaid = false): Promise<{ solution: string[]; gain: number } | null> {
   const c = new Chess(fen);
   const solver = c.turn();
   const startMat = material(c).diff * (solver === 'w' ? 1 : -1);
@@ -51,7 +54,9 @@ async function verifyPuzzle(e: UciEngine, fen: string, evalBeforeSolver: number)
     const sb = scoreFor(best, solver);
     if (step === 0 && (sb < 200 || sb - evalBeforeSolver < 200)) return null;
     const unique = !second || sb - scoreFor(second, solver) >= (sb > 50000 ? 5000 : 180) || (best.mate !== undefined && second.mate === undefined && scoreFor(second, solver) < 600);
-    if (!unique) break;
+    // in an attacking sacrifice the follow-up is often not the only winning move: keep the engine's main line for two more
+    // moves so the solver sees the attack arrive (the puzzle player accepts other moves the engine rates as equally good)
+    if (!unique && !(unpaid && step >= 1 && step <= 2)) break;
     const m = c.move({ from: best.pv[0].slice(0, 2), to: best.pv[0].slice(2, 4), promotion: best.pv[0][4] });
     solution.push(uciOf(m));
     if (c.isGameOver()) break;
@@ -74,7 +79,13 @@ async function verifyPuzzle(e: UciEngine, fen: string, evalBeforeSolver: number)
   if (!end.isCheckmate()) {
     // the opponent's best recapture must not undo the gain
     const back = Math.max(0, ...immediateThreats(end, end.turn()).map((t) => t.gain));
-    if (gain - back < 2) return null;
+    if (gain - back < 2) {
+      // an attacking sacrifice may not have been repaid in material yet: accept it only if a deeper search of the
+      // final position still gives the solver a decisive advantage, and the line is long enough to show the idea
+      if (!unpaid || solution.length < 3) return null;
+      const deep = await e.analyze(end.fen(), { depth: 18, multipv: 1 });
+      if (!deep.lines[0] || -scoreFor(deep.lines[0], end.turn()) < 300) return null;
+    }
   }
   return { solution, gain };
 }
@@ -139,7 +150,7 @@ async function simulate(seed: number, games: number, outPath: string) {
           const v = evBefore < 350 ? await verifyPuzzle(e, c.fen(), evBefore) : null;
           if (v) {
             seen.add(key);
-            const themes = detectMotifs(c.fen(), v.solution);
+            const themes: string[] = [...detectMotifs(c.fen(), v.solution), ...detectAdvancedMotifs(c.fen(), v.solution, { fen: fenBefore, blunder: uciOf(mv) })];
             const id = `g${seed}-${puzzles.length + 1}`;
             puzzles.push({ id, fen: c.fen(), solution: v.solution, themes, rating: estimateRating(c.fen(), v.solution, themes), plies: ply, pre: { fen: fenBefore, blunder: uciOf(mv), safe: deepBefore.bestmove ?? a.lines[0].pv[0], evalBefore: Math.round(evBefore) }, source: 'generated' });
           }
@@ -215,7 +226,25 @@ function originFor(r: Rnd, t: PT, x: number, y: number, avoid: XY): XY | null {
   return null;
 }
 
-const COMPOSERS: Record<string, { want: string[]; make: (r: Rnd) => Bd | null }> = {
+/** Smothered mate in the corner. v1: the knight mates at once. v2: queen sacrifice on g8 first. v3: double check, then v2. */
+function smothered(r: Rnd, v: number): Bd | null {
+    const b = new Bd();
+    b.put(6, 6, 'p', 'b'); b.put(7, 6, 'p', 'b');
+    if (v === 1) {
+      b.put(7, 7, 'k', 'b'); b.put(6, 7, pick(r, ['r', 'r', 'n', 'b'] as PT[]), 'b');
+      const from = pick(r, [[4, 4], [6, 4], [3, 5], [7, 5], [3, 7]] as XY[]);
+      b.put(from[0], from[1], 'n', 'w');
+    } else {
+      const q = pick(r, [[1, 2], [2, 3], [3, 4], [0, 1]] as XY[]);
+      b.put(q[0], q[1], 'q', 'w'); b.put(5, 7, 'r', 'b');
+      if (v === 2) { b.put(7, 7, 'k', 'b'); b.put(7, 5, 'n', 'w'); }
+      else { b.put(6, 7, 'k', 'b'); b.put(5, 6, 'n', 'w'); }
+    }
+    if (r() < 0.5) b.put(ri(r, 0, 4), 7, pick(r, ['r', 'q'] as PT[]), 'b');
+    return b;
+}
+
+const COMPOSERS: Record<string, { want: string[]; make: (r: Rnd) => Bd | null; noDress?: boolean; unpaid?: boolean; lightDress?: boolean }> = {
   'knight-fork': { want: ['knight-fork'], make: (r) => {
     const b = new Bd(); const sx = ri(r, 0, 7), sy = ri(r, 3, 6);
     const around = shuffled(r, KN).map(([dx, dy]) => [sx + dx, sy + dy] as XY).filter(([x, y]) => inb(x, y));
@@ -320,6 +349,92 @@ const COMPOSERS: Record<string, { want: string[]; make: (r: Rnd) => Bd | null }>
     for (let i = 0; i < 2; i++) b.put(Math.min(7, Math.max(0, kx + ri(r, -3, 3))), Math.max(0, ky - ri(r, 1, 5)), pick(r, ['r', 'b', 'n', 'n', 'b'] as PT[]), 'w');
     return b;
   } },
+
+  // ---- second-stage ideas ------------------------------------------------------------------
+  // Smothered mate in the corner: in one move, with the queen sacrifice on g8, or with the double check first.
+  'smothered-mate': { want: ['smothered-mate'], make: (r) => smothered(r, 1) },
+  'smothered-sacrifice': { want: ['smothered-mate'], make: (r) => smothered(r, ri(r, 2, 3)) },
+  // Interference: a pawn or a knight lands, with a threat, between a line piece and the piece it guards.
+  interference: { want: ['interference'], make: (r) => {
+    const b = new Bd(); const dt = pick(r, ['r', 'r', 'b', 'q'] as PT[]); const d = pick(r, dirsFor(dt));
+    const dx = ri(r, 0, 7), dy = ri(r, 3, 7); const k = ri(r, 2, 5), j = ri(r, 1, k - 1);
+    const tx = dx + d[0] * k, ty = dy + d[1] * k, sx = dx + d[0] * j, sy = dy + d[1] * j;
+    if (!inb(tx, ty) || sy < 2 || sy > 6) return null;
+    if (!b.put(dx, dy, dt, 'b') || !b.put(tx, ty, pick(r, ['n', 'b', 'r'] as PT[]), 'b')) return null;
+    // the piece that will take the target once its guard is cut off
+    const at = pick(r, ['r', 'b', 'n', 'q'] as PT[]);
+    if (at === 'n') { const o = pick(r, KN); if (!b.put(tx + o[0], ty + o[1], 'n', 'w')) return null; }
+    else { const o = originFor(r, at, tx, ty, d); if (!o || !b.put(o[0], o[1], at, 'w')) return null; }
+    if (b.get(sx, sy)) return null;
+    if (r() < 0.55) {
+      // a pawn steps onto the line and attacks something bigger
+      if (!b.put(sx, sy - 1, 'p', 'w')) return null;
+      const side = pick(r, [-1, 1]);
+      if (!b.put(sx + side, sy + 1, pick(r, ['q', 'r', 'q'] as PT[]), 'b')) return null;
+      b.put(sx - side, sy - 1, 'p', 'w'); b.put(sx + side, sy - 1, 'p', 'w');
+    } else {
+      // a knight lands on the line with check
+      const [o1, o2] = shuffled(r, KN);
+      if (!b.put(sx + o1[0], sy + o1[1], 'n', 'w') || !b.put(sx + o2[0], sy + o2[1], 'k', 'b')) return null;
+      b.put(sx + pick(r, [-1, 1]), sy - 1, 'p', 'w');
+    }
+    return b;
+  } },
+  // Exchange sacrifice: the rook takes the minor piece that guards a forking square.
+  'exchange-sacrifice': { want: ['exchange-sacrifice'], make: (r) => {
+    const b = new Bd(); const fx = ri(r, 1, 6), fy = ri(r, 3, 6);
+    const around = shuffled(r, KN).map(([x, y]) => [fx + x, fy + y] as XY).filter(([x, y]) => inb(x, y));
+    if (around.length < 4) return null;
+    const [kq, qq, nq, mq] = around;
+    if (!b.put(kq[0], kq[1], 'k', 'b') || !b.put(qq[0], qq[1], pick(r, ['q', 'q', 'r'] as PT[]), 'b') || !b.put(nq[0], nq[1], 'n', 'w')) return null;
+    if (r() < 0.6) { if (!b.put(mq[0], mq[1], 'n', 'b')) return null; }
+    else { const dd = pick(r, DIAG), n = ri(r, 1, 3); mq[0] = fx + dd[0] * n; mq[1] = fy + dd[1] * n; if (!b.put(mq[0], mq[1], 'b', 'b')) return null; }
+    if (!b.put(mq[0] + pick(r, [-1, 1]), mq[1] + 1, 'p', 'b')) return null;            // the minor piece is defended, so taking it costs the exchange
+    const o = originFor(r, 'r', mq[0], mq[1], [9, 9]); if (!o || !b.put(o[0], o[1], 'r', 'w')) return null;
+    return b;
+  } },
+  // Decoy: a sacrifice next to the king that only the king can take, followed by a knight fork or a bishop skewer.
+  decoy: { want: ['decoy'], make: (r) => {
+    const b = new Bd(); const kx = ri(r, 1, 6), ky = ri(r, 4, 7); const od = pick(r, ORTH);
+    const sx = kx + od[0], sy = ky + od[1]; if (!inb(sx, sy)) return null;
+    b.put(kx, ky, 'k', 'b');
+    const victim: PT = pick(r, ['q', 'q', 'r'] as PT[]);
+    if (r() < 0.6) {
+      // knight fork of the king on its new square and a second piece
+      const f = pick(r, KN); const fx = sx + f[0], fy = sy + f[1]; if (!inb(fx, fy)) return null;
+      const [v, n] = shuffled(r, KN);
+      if (!b.put(fx + v[0], fy + v[1], victim, 'b') || !b.put(fx + n[0], fy + n[1], 'n', 'w')) return null;
+    } else {
+      // bishop check through the king's new square to a piece behind it
+      const dd = pick(r, DIAG); const i = ri(r, 1, 3), j2 = ri(r, 1, 2);
+      const bx = sx - dd[0] * i, by = sy - dd[1] * i, vx = sx + dd[0] * j2, vy = sy + dd[1] * j2;
+      if (!inb(bx, by) || !b.put(vx, vy, victim, 'b')) return null;
+      const o = originFor(r, 'b', bx, by, dd); if (!o || !b.put(o[0], o[1], 'b', 'w')) return null;
+    }
+    // the piece that is given up: a rook arriving next to the king with check, or taking a pawn there
+    if (r() < 0.5) b.put(sx, sy, pick(r, ['p', 'n', 'b'] as PT[]), 'b');
+    const far = ri(r, 2, 5); const rx = sx + od[0] * far, ry = sy + od[1] * far;
+    const perp: XY = od[0] ? [0, pick(r, [-1, 1])] : [pick(r, [-1, 1]), 0];
+    const alt: XY = [sx + perp[0] * far, sy + perp[1] * far];
+    if (!(inb(rx, ry) && b.put(rx, ry, 'r', 'w')) && !(inb(alt[0], alt[1]) && b.put(alt[0], alt[1], 'r', 'w'))) return null;
+    return b;
+  } },
+  // The Greek gift: French-type structures with the bishop aimed at h7. No random dressing: the engine decides
+  // which of these set-ups really work, and only those where the sacrifice is the single winning move are kept.
+  'greek-gift': { want: ['greek-gift'], noDress: true, unpaid: true, make: (r) => {
+    const b = new Bd();
+    const put = (sq: string, t: PT, c: 'w' | 'b') => b.put(sq.charCodeAt(0) - 97, +sq[1] - 1, t, c);
+    put('g8', 'k', 'b'); put('f8', 'r', 'b'); put('f7', 'p', 'b'); put('g7', 'p', 'b'); put('h7', 'p', 'b'); put('e6', 'p', 'b'); put('d5', 'p', 'b');
+    put(pick(r, ['d8', 'd8', 'c7', 'b6', 'e7']), 'q', 'b');
+    for (const [sq, t, pr] of [['a8', 'r', 0.9], [r() < 0.75 ? 'c8' : 'd7', 'b', 0.75], ['d7', 'n', 0.55], ['c6', 'n', 0.5], [r() < 0.7 ? 'e7' : 'b4', 'b', 0.55], ['e7', 'n', 0.2], ['a7', 'p', 0.9], ['b7', 'p', 0.8], ['b6', 'p', 0.2], ['c5', 'p', 0.5], ['c7', 'p', 0.4], ['a6', 'p', 0.1]] as [string, PT, number][]) if (r() < pr) put(sq, t, 'b');
+    put(pick(r, ['d3', 'd3', 'd3', 'c2', 'b1']), 'b', 'w'); put('f3', 'n', 'w'); put('e5', 'p', 'w'); put('d4', 'p', 'w');
+    put(pick(r, ['d1', 'd1', 'e2', 'd2', 'c2']), 'q', 'w');
+    const castled = r() < 0.6;
+    if (castled) { put('g1', 'k', 'w'); put('f1', 'r', 'w'); put('h2', 'p', 'w'); if (r() < 0.7) put('a1', 'r', 'w'); }
+    else { put('e1', 'k', 'w'); put('h1', 'r', 'w'); put(r() < 0.6 ? 'h4' : 'h2', 'p', 'w'); if (r() < 0.8) put('a1', 'r', 'w'); }
+    for (const [sq, t, pr] of [[r() < 0.8 ? 'c1' : 'g5', 'b', 0.7], ['c3', 'n', 0.5], ['d2', 'n', 0.25], ['a2', 'p', 0.9], ['b2', 'p', 0.9], ['c3', 'p', 0.4], ['c2', 'p', 0.4], ['f2', 'p', 1], ['g2', 'p', 1], ['a3', 'p', 0.1], ['f4', 'p', 0.1]] as [string, PT, number][]) if (r() < pr) put(sq, t, 'w');
+    return b;
+  } },
 };
 
 const VAL: Record<PT, number> = { k: 0, q: 9, r: 5, b: 3, n: 3, p: 1 };
@@ -363,12 +478,12 @@ async function compose(seed: number, perMotif: number, outPath: string, only?: s
     while (got < perMotif && tries < perMotif * 4000) {
       tries++;
       const b = def.make(r); if (!b) continue;
-      dress(b, r);
+      if (!def.noDress) dress(b, r);
       if (!b.find('k', 'w') || !b.find('k', 'b')) continue;
       const cnt: Record<string, number> = {};
       for (const v of b.m.values()) cnt[v.c + v.t] = (cnt[v.c + v.t] ?? 0) + 1;
       if (Object.entries(cnt).some(([k, n]) => n > (k[1] === 'p' ? 8 : k[1] === 'q' || k[1] === 'k' ? 1 : 2))) continue;
-      const fen = b.fen(r() < 0.5, r() < 0.5);
+      const fen = b.fen(r() < 0.5, def.noDress ? false : r() < 0.5); // fixed set-ups keep their kingside geometry
       let c: Chess;
       try { c = new Chess(fen); } catch { continue; }
       const solver = c.turn(), opp = solver === 'w' ? 'b' : 'w';
@@ -376,23 +491,23 @@ async function compose(seed: number, perMotif: number, outPath: string, only?: s
       // the side not to move must not be in check
       const flipTurn = fen.replace(` ${solver} `, ` ${opp} `);
       try { if (new Chess(flipTurn).inCheck()) continue; } catch { continue; }
-      if (name !== 'mate-in-1' && name !== 'mate-in-2' && name !== 'back-rank-mate' && enPrise(c, opp).some((l) => l.loss >= 2)) continue;
+      if (name !== 'mate-in-1' && name !== 'mate-in-2' && name !== 'back-rank-mate' && !name.startsWith('smothered') && enPrise(c, opp).some((l) => l.loss >= 2)) continue;
       const key = fen.split(' ')[0]; if (seen.has(key)) continue;
       legalOk++;
       const startMat = material(c).diff * (solver === 'w' ? 1 : -1);
       if (Math.abs(startMat) > 3) continue;
       if (process.env.DEBUG_FEN) console.log(fen);
-      const quick = await e.analyze(fen, { depth: 8, multipv: 2 });
+      const quick = await e.analyze(fen, { depth: def.unpaid ? 13 : 8, multipv: 2 });
       if (quick.lines.length < 1) continue;
       const q1 = scoreFor(quick.lines[0], solver), q2 = quick.lines[1] ? scoreFor(quick.lines[1], solver) : -99999;
       if (q1 < 200 || q1 - q2 < 180) continue;
       pre++;
-      const v = await verifyPuzzle(e, fen, Math.min(startMat * 100, 100));
+      const v = await verifyPuzzle(e, fen, Math.min(startMat * 100, 100), def.unpaid);
       if (!v) continue;
-      const themes = detectMotifs(fen, v.solution);
+      const themes: string[] = [...detectMotifs(fen, v.solution), ...detectAdvancedMotifs(fen, v.solution)];
       if (!themes.some((t) => def.want.includes(t))) continue;
       seen.add(key); got++;
-      puzzles.push({ id: `c${seed}-${puzzles.length + 1}`, fen, solution: v.solution, themes, rating: estimateRating(fen, v.solution, themes), plies: 0, source: 'composed' });
+      puzzles.push({ id: `c${seed}-${name.startsWith('smothered') || name === 'interference' || name === 'exchange-sacrifice' || name === 'decoy' || name === 'greek-gift' ? name.slice(0, 2) : ''}${puzzles.length + 1}`, fen, solution: v.solution, themes, rating: estimateRating(fen, v.solution, themes), plies: 0, source: 'composed' });
     }
     console.log(`[compose ${seed}] ${name}: ${got}/${perMotif} after ${tries} tries (${legalOk} legal, ${pre} passed quick check), ${Math.round((Date.now() - t0) / 1000)}s`);
     writeFileSync(outPath, JSON.stringify({ puzzles, quiet: [] }));
@@ -415,7 +530,33 @@ function merge(files: string[]) {
   console.log(`merged ${puzzles.length} puzzles, ${quiet.length} quiet`, byTheme);
 }
 
+/** Add newly composed or simulated positions to the existing bank without regenerating it. Positions already present are skipped. */
+function append(files: string[]) {
+  const target = new URL('../src/content/data/practice.generated.json', import.meta.url);
+  const bank = JSON.parse(readFileSync(target, 'utf8')) as { puzzles: GenPuzzle[]; quiet: GenQuiet[]; generatedAt: string };
+  const seen = new Set(bank.puzzles.map((p) => p.fen.split(' ')[0]));
+  const ids = new Set(bank.puzzles.map((p) => p.id));
+  const added: Record<string, number> = {};
+  for (const f of files) {
+    for (const p of JSON.parse(readFileSync(f, 'utf8')).puzzles as GenPuzzle[]) {
+      const k = p.fen.split(' ')[0];
+      if (seen.has(k) || ids.has(p.id)) continue;
+      // re-run the detector, so a position composed for a second-stage idea is kept only if it still shows that idea
+      const advanced = detectAdvancedMotifs(p.fen, p.solution, p.pre) as string[];
+      p.themes = [...p.themes.filter((t) => !(ADVANCED_MOTIFS as string[]).includes(t)), ...advanced];
+      if (/^c\d+-(sm|in|ex|de|gr)/.test(p.id) && !advanced.length) continue;
+      seen.add(k); ids.add(p.id); bank.puzzles.push(p);
+      for (const t of p.themes) added[t] = (added[t] ?? 0) + 1;
+    }
+  }
+  bank.generatedAt = new Date().toISOString();
+  writeFileSync(target, JSON.stringify(bank));
+  console.log(`bank now holds ${bank.puzzles.length} puzzles; added by theme:`, added);
+}
+
 const mi = process.argv.indexOf('--merge');
-if (mi >= 0) merge(process.argv.slice(mi + 1));
+const ai = process.argv.indexOf('--append');
+if (ai >= 0) append(process.argv.slice(ai + 1));
+else if (mi >= 0) merge(process.argv.slice(mi + 1));
 else if (process.argv.includes('--compose')) compose(parseInt(arg('seed', '1')!, 10), parseInt(arg('compose', '40')!, 10), arg('out', '/tmp/composed.json')!, arg('only')).catch((err) => { console.error(err); process.exit(1); });
 else simulate(parseInt(arg('seed', '1')!, 10), parseInt(arg('games', '50')!, 10), arg('out', '/tmp/practice-shard.json')!).catch((err) => { console.error(err); process.exit(1); });

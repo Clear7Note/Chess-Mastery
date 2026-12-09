@@ -240,6 +240,6 @@ export default defineLesson({
     'Knight f7, knight h6 double check, queen g8, knight f7.',
     'Give your own king a flight square.',
   ],
-  practice: { themes: ['mate-in-1', 'mate-in-2', 'knight-fork', 'double-check', 'pin'], count: 10, note: 'Short mates and knight tactics. In each, count the king’s free squares first.' },
+  practice: { themes: ['smothered-mate', 'mate-in-2', 'knight-fork'], count: 10, note: 'Smothered mates in one, two and three moves. Count the king’s free squares first.' },
   related: ['b2-m1-decoy', 'b1-m5-mating-patterns', 'b1-m3-pins'],
 });

@@ -2,14 +2,14 @@
 
 This file is the honest inventory. If the app and this file disagree, treat it as a bug in one of them.
 
-Last updated when the first module of the second stage (1200–1400, tactical development) was added. Numbers below come from the test and validation runs described at the end.
+Last updated when practice sets for the first module of the second stage (1200–1400, tactical development) were added. Numbers below come from the test and validation runs described at the end.
 
 ## Who wrote and checked the content
 
 - **All lesson text, exercises and explanations were written by an AI model (Claude)**, not by a titled player or a professional coach.
 - **Every move, line and evaluation claim was machine-checked**: the rules with chess.js, and the chess judgement ("this is best", "this loses a piece", "this is mate") with Stockfish 19 at search depth 14. The check is repeatable: `npm run validate:content`.
 - **No human chess expert has reviewed the lessons.** Machine checking catches illegal moves and wrong tactical claims. It does not catch a clumsy explanation, a badly chosen example or a questionable teaching order. A review by a strong player or coach is the most valuable next step for the content.
-- **Practice positions marked "from a practice game" or "simulated game" come from games the engine played against itself at reduced strength**, not from human games. The 700 "composed" positions were constructed around one pattern each. All solutions were verified by engine search; none were hand-reviewed.
+- **Practice positions marked "from a practice game" or "simulated game" come from games the engine played against itself at reduced strength**, not from human games. The 848 "composed" positions were constructed around one pattern each. All solutions were verified by engine search; none were hand-reviewed.
 - The second-stage lessons use three kinds of position: positions from the same engine-simulated practice games (where a lesson says "from a practice game" it means one of these, never a human game), a few well-known classical positions (the finish of Réti–Tartakower 1910, a position modelled on Bernstein–Capablanca 1914, Philidor's legacy, and standard opening traps), and positions composed to show one idea cleanly. All of them went through the same engine check.
 - The three model games (Morphy's Opera Game, Réti–Tartakower, a Greco miniature) and the six opening lines are well-known public-domain material; the annotations are AI-written and engine-checked.
 
@@ -30,7 +30,7 @@ These work end to end and are covered by tests.
 | Hints | Four levels: attention, idea, piece or square, answer. Each hint used reduces the credit recorded. |
 | Board | Click or drag to move, legal-move markers, promotion dialog, flip, coordinates. Annotations use five tones, each with its own icon as well as its colour. Computed overlays: mobility, attackers, defenders, controlled squares, loose pieces. |
 | Exploring alternatives | From any lesson position, play your own moves on the board in a side line with engine evaluation, then return to the lesson. |
-| Practice Arena | 1,683 tactical positions and 1,434 quiet positions. Modes: by theme, mixed (theme hidden), tactic or no tactic, blunder check, visualisation, opening principles, quiet positions, and spaced review of earlier misses. |
+| Practice Arena | 1,831 tactical positions and 1,434 quiet positions. Modes: by theme, mixed (theme hidden), tactic or no tactic, blunder check, visualisation, opening principles, quiet positions, and spaced review of earlier misses. |
 | Opening Academy | Three openings (Italian Game, Queen's Gambit Declined, London System) and three traps, each move with its reason, typical mistakes with the punishment, and a recall quiz from either side. |
 | Middlegame Laboratory | Position X-ray (pawn structure, loose pieces, activity, control) for any position, and a guided evaluation worksheet. |
 | Endgame Academy | Six play-it-out exercises against the engine: ladder mate, king and queen, king and rook, escorting a pawn, holding the draw, catching a passed pawn. |
@@ -41,7 +41,7 @@ These work end to end and are covered by tests.
 | Mastery model | Finishing a lesson is not mastery. A concept is "mastered" only after repeated unaided first-try success on unfamiliar positions on separate days. Hints and second attempts earn less. Spaced revision intervals grow only on unaided success. |
 | Notebook | Sectioned personal notes with optional board position and tags, searchable, exportable as Markdown. |
 | Saved progress | Everything is stored in the browser and survives reloads. Export and import as a JSON file from Settings. |
-| Layout | Desktop and phone layouts. 24 browser tests run at 1440×900 and 390×844 and check that no page scrolls sideways. |
+| Layout | Desktop and phone layouts. 26 browser tests run at 1440×900 and 390×844 and check that no page scrolls sideways. |
 | Content Studio | Paste a lesson as JSON, see the rules check and a live preview. |
 
 ## Partial
@@ -57,15 +57,15 @@ These exist and work, with the limits stated.
 | Internal skill estimates | An Elo-style number per area, shown with its uncertainty. It is not a rating and is not comparable to Chess.com, Lichess or FIDE numbers. |
 | Endgame results | Engine-backed at modest depth, not looked up in an endgame tablebase. Correct for the elementary endings taught here. |
 | Accessibility | Annotations never rely on colour alone, boards have a text description, controls are labelled, and the layout respects reduced motion. **Moves cannot be entered from the keyboard**; the board needs a pointer or touch. No screen-reader pass has been done. |
-| Lichess puzzle import | The importer is written to the published file format and tested on sample rows. It has not been run on the full database here. No Lichess puzzles ship with the app. |
+| Lichess puzzle import | The importer is written to the published file format and tested on sample rows, and it now maps the second-stage themes (Lichess's attraction, interference, clearance, intermezzo and smothered mate, plus Greek gift and exchange sacrifice found by our own detector). **It has not been run on the full database**: the build environment could not reach database.lichess.org. No Lichess puzzles ship with the app. To add them yourself, download the puzzle file and run the command shown at the top of `scripts/import-lichess-puzzles.ts`. |
 | **1200–1400 stage** | **One module of five is written** (10 of 40 planned chapters). Positional foundations, planning, opening education and endgames are outlines. The Learning Path marks the stage "partly written", marks each module as written or outline, and does not offer a stage check for it until the whole stage exists. |
-| Practice for second-stage ideas | The practice bank was built for first-stage themes. It has matching positions for two of the ten new ideas (multi-move combinations and deflection). **For the other eight (decoy, interference, clearance, in-between moves, smothered mate, Greek gift, exchange sacrifice, anticipation) there are no tagged practice positions yet.** Their lessons link to the nearest related themes, but solving those positions is credited to the theme actually solved, not to the new idea, so the mastery shown for these eight ideas comes only from the lessons and from recall questions in spaced review. |
+| Practice for second-stage ideas | Every one of the ten new tactical ideas now has its own practice set, and a position counts as evidence for an idea only if it is tagged with that idea: decoy 29, interference 37, clearance 23, in-between move 19, smothered mate 41, Greek gift 49, exchange sacrifice 28; multi-move combinations and deflection use the existing sets; anticipation uses the "which of these two moves is safe?" drill built from 983 practice-game blunders. **Limits:** most of these positions (180 of 226) are composed around the pattern and not taken from games, so they are cleaner and more alike than real positions: the composed decoys are mostly a rook sacrifice followed by a knight fork, the exchange sacrifices mostly remove the guard of a forking square, and the Greek-gift set contains only positions where the sacrifice works (the cases where it fails are in the lesson). A Greek-gift solution shows the sacrifice and the first moves of the attack; the engine confirmed a winning position at the end of each line, but the line does not always run as far as mate or the win of material. The tags come from a rule-based detector (`src/chess/motifs2.ts`) that is deliberately strict, so it misses some genuine examples. Real-game positions for these themes are the next improvement: see the Lichess import below. |
 | Higher rating bands | Bands 3 to 7 (1400 up to 2400+) have objectives, modules and chapter titles, shown in the Learning Path as planned. **They contain no lessons.** |
 
 ## Not built
 
 - The other four modules of the 1200–1400 stage, and all lessons for the 1400+ bands.
-- Practice positions tagged for the second-stage tactical ideas (see Partial).
+- Real-game practice positions for the second-stage tactical ideas (the current sets are mostly composed; see Partial).
 - Accounts, cloud sync, or any multi-device storage. Progress lives in one browser unless you export it.
 - Importing games directly from Chess.com or Lichess accounts (paste PGN instead).
 - Opening explorer or database statistics; endgame tablebases.
@@ -87,6 +87,6 @@ Run these to reproduce the numbers above.
 | Command | Result at the time of writing |
 |---|---|
 | `npm run validate:content` | 38 lessons and 10 other content sets, 765 engine checks at depth 14, 0 errors, 3 warnings |
-| `npm test` | 121 unit tests passing |
-| `npm run build && npm run test:e2e` | 24 browser tests passing |
+| `npm test` | 140 unit tests passing |
+| `npm run build && npm run test:e2e` | 26 browser tests passing |
 | `npm run typecheck` | no errors |

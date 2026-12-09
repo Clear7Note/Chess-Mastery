@@ -198,6 +198,6 @@ export default defineLesson({
     'Check for a second defender first.',
     'If the rook is declined, you should simply be a piece up.',
   ],
-  practice: { themes: ['remove-defender', 'deflection', 'fork', 'knight-fork', 'back-rank-mate'], count: 10, note: 'Positions where a defender has to be removed. Sometimes the right capture is made by the more valuable piece.' },
+  practice: { themes: ['exchange-sacrifice', 'remove-defender', 'deflection'], count: 10, note: 'Positions where the rook takes a minor piece and is taken back. Name what that minor piece was doing before you take it.' },
   related: ['b2-m1-deflection', 'b1-m3-defender', 'b1-m1-values'],
 });

@@ -6,6 +6,10 @@
  *   2. npm run import:lichess -- path/to/lichess_db_puzzle.csv --min 700 --max 1500 --count 3000
  *
  * Options: --min / --max rating range, --count how many to keep, --themes fork,pin,... (app theme names),
+ *          including the second-stage ones: decoy, interference, clearance, zwischenzug, smothered-mate,
+ *          greek-gift, exchange-sacrifice. Example for the 1200-1400 tactical module:
+ *            npm run import:lichess -- lichess_db_puzzle.csv --min 1100 --max 1900 --count 1400 \\
+ *              --themes decoy,interference,clearance,zwischenzug,smothered-mate,greek-gift,exchange-sacrifice
  *          --popularity minimum popularity (default 85), --plays minimum number of plays (default 500),
  *          --clear to remove previously imported puzzles.
  *
@@ -41,7 +45,8 @@ for await (const line of rl) {
   if (!passesFilter(line, filter)) continue;
   const r = convertLichessRow(line);
   if (!r.ok) { skipped++; continue; }
-  const main = r.puzzle.themes[0];
+  if (filter.themes?.length && !filter.themes.some((t) => r.puzzle.themes.includes(t))) continue; // themes found only by our own detector are checked here
+  const main = filter.themes?.find((t) => r.puzzle.themes.includes(t)) ?? r.puzzle.themes[0]; // when themes were asked for, balance the import across them
   if ((perTheme[main] ?? 0) >= cap) continue;
   perTheme[main] = (perTheme[main] ?? 0) + 1;
   kept.push(r.puzzle);

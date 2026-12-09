@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { DRILL_THEMES, OPENING_QUIET, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, mainTheme, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DRILL_THEMES, OPENING_QUIET, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
 import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
@@ -42,8 +42,18 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes('quiet')) {
       return { title: 'Quiet positions: find a sound move', items: pickQuiet(n * 3).filter((x) => (parseInt(x.fen.split(' ')[5] ?? '1', 10) || 1) > 12).slice(0, n).map((x) => ({ key: x.id, kind: 'opening', concept: concept ?? 'activity.worst-piece', unfamiliar: true, showTheme: true, source: 'practice', quiet: x })) };
     }
-    const ps = pickPuzzles({ themes, n, rating, seen });
-    return { title: themes.map(themeLabel).join(', '), items: ps.map((p) => P(p, { showTheme: true, unfamiliar: !seen[p.id], concept: concept && bankCovers(concept, mainTheme(p)) ? concept : conceptOf(p) })), note: ps.length < n ? `Only ${ps.length} verified positions exist for this theme so far.` : undefined };
+    if (themes.includes(BLUNDER_CHECK_THEME)) {
+      const credit = concept && bankCovers(concept, BLUNDER_CHECK_THEME) ? concept : 'awareness.blunder-check';
+      return { title: 'Is this move safe?', items: pickPuzzles({ n, rating, seen, needPre: true }).map((p) => P(p, { kind: 'blunder', concept: credit, key: `bl-${p.id}` })) };
+    }
+    // positions tagged with the idea itself come first; related themes only fill the set if the bank runs short
+    const own = concept ? themes.filter((t) => (CONCEPT_THEMES[concept] ?? []).includes(t)) : [];
+    const first = own.length && own.length < themes.length ? pickPuzzles({ themes: own, n, rating, seen }) : [];
+    const ps = [...first, ...(first.length < n ? pickPuzzles({ themes, n: n - first.length, rating, seen, exclude: new Set(first.map((p) => p.id)) }) : [])];
+    const ownCount = ps.filter((p) => p.themes.some((t) => own.includes(t))).length;
+    const filled = own.length > 0 && ownCount < ps.length;
+    return { title: themes.map(themeLabel).join(', '), items: ps.map((p) => P(p, { showTheme: true, unfamiliar: !seen[p.id], concept: concept && bankCovers(concept, p.themes) ? concept : conceptOf(p) })),
+      note: ps.length < n ? `Only ${ps.length} verified positions exist for this theme so far.` : filled ? `This set has ${ownCount} position${ownCount === 1 ? '' : 's'} for ${own.map(themeLabel).join(', ')}; the rest comes from related themes and is credited to those.` : undefined };
   }
   if (mode === 'detect') {
     const ps = pickPuzzles({ n: Math.ceil(n / 2), rating, seen }); const qs = pickQuiet(Math.floor(n / 2));
@@ -60,6 +70,7 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     for (const d of due) {
       const themes = CONCEPT_THEMES[d.concept] ?? [];
       if (themes.includes('opening-principles')) { for (const x of pickQuiet(1, true, used)) { used.add(x.id); items.push({ key: `${d.concept}-${x.id}`, kind: 'opening', concept: d.concept, unfamiliar: true, showTheme: true, source: 'review', quiet: x }); } continue; }
+      if (themes.includes(BLUNDER_CHECK_THEME)) { for (const p of pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used })) { used.add(p.id); items.push(P(p, { kind: 'blunder', concept: d.concept, source: 'review', key: `${d.concept}-bl-${p.id}` })); } continue; }
       const ps = themes.length ? pickPuzzles({ themes, n: 2, rating, seen, exclude: used }) : [];
       if (ps.length) { for (const p of ps) { used.add(p.id); items.push(P(p, { concept: d.concept, source: 'review', key: `${d.concept}-${p.id}` })); } continue; }
       const lesson = lessonsForConcept(d.concept)[0];
@@ -162,10 +173,12 @@ function Drill() {
 function Hub() {
   const s = useLearner();
   const due = dueConcepts(s);
-  const themed = DRILL_THEMES.map((t) => {
+  const withMastery = (t: string) => {
     const concept = Object.entries(CONCEPT_THEMES).find(([, ts]) => ts.includes(t))?.[0];
     return { t, concept, m: concept ? conceptMastery(concept, s.evidence) : null };
-  });
+  };
+  const themed = DRILL_THEMES.map(withMastery);
+  const advanced = ADVANCED_DRILL_THEMES.map(withMastery);
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
   const week = attempts.filter((e) => Date.now() - e.t < 7 * 86400000);
   return (
@@ -201,6 +214,19 @@ function Hub() {
           </Link>
         ))}
       </div>
+      {advanced.length > 0 && (<>
+        <h2>Combination patterns</h2>
+        <p className="muted">The ideas from the tactical development module of the 1200–1400 stage. These are harder: most start with a sacrifice or a quiet move.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="advanced-themes">
+          {advanced.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}${concept ? `&concept=${concept}` : ''}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{themeLabel(t)}</h3>
+              <p>{THEME_COUNTS[t]} positions</p>
+              {m && <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>}
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
         <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical and {QUIET.length} quiet positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.

@@ -290,6 +290,6 @@ export default defineLesson({
     'Always ask: what if they do not take?',
     'A double check can only be answered by a king move.',
   ],
-  practice: { themes: ['fork', 'knight-fork', 'skewer', 'discovered-attack', 'mate-in-2'], count: 10, note: 'Mixed forks, skewers and short mates. In each, ask whether a sacrifice could put a second piece on the line.' },
+  practice: { themes: ['decoy', 'fork', 'knight-fork', 'skewer'], count: 10, note: 'Positions where a sacrifice drags the king or queen onto the square where the fork, skewer or mate works. Ask first: where would I like that piece to stand?' },
   related: ['b2-m1-multi-move', 'b2-m1-deflection', 'b1-m3-combinations'],
 });

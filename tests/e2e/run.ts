@@ -209,6 +209,25 @@ async function run() {
     await page.waitForSelector('[data-testid=feedback]', { timeout: 15000 });
   });
 
+  await test('practice arena: the second-stage patterns are offered and a decoy drill opens', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=advanced-themes]');
+    for (const t of ['decoy', 'interference', 'clearance', 'zwischenzug', 'smothered-mate', 'greek-gift', 'exchange-sacrifice']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    await page.locator('[data-testid=theme-decoy]').click();
+    await page.waitForSelector('[data-testid=puzzle]');
+    const fen = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
+    assert(fen && fen.split(' ').length === 6, 'the decoy drill should show a position');
+    await page.screenshot({ path: join(SHOTS, 'practice-decoy-desktop.png') });
+  });
+
+  await test('anticipation practice: choose the safe move, then see what the other one allowed', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=blunder-check&concept=tactics.anticipation&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=blunder-opt-safe]');
+    await page.locator('[data-testid=blunder-opt-safe]').click();
+    await page.waitForSelector('[data-testid=next-item]');
+    assert(/wins material|mate/i.test((await page.locator('.feedback').first().textContent()) ?? ''), 'the punishment of the unsafe move should be explained');
+  });
+
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/analysis`, { waitUntil: 'networkidle' });
     await page.fill('[data-testid=pgn-input]', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 1-0');

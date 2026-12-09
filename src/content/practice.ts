@@ -5,6 +5,7 @@
 import data from './data/practice.generated.json';
 import imported from './data/practice.imported.json';
 import { MOTIF_LABEL } from '../chess/motifs';
+import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
 
 export interface Puzzle {
@@ -24,16 +25,20 @@ const fullmove = (fen: string) => parseInt(fen.split(' ')[5] ?? '1', 10) || 1;
 /** quiet positions from the first dozen moves: used for opening-principle practice (engine-judged) */
 export const OPENING_QUIET = QUIET.filter((q) => fullmove(q.fen) <= 12);
 
-export const THEME_LABEL: Record<string, string> = { ...MOTIF_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move' };
+/** not a tag on positions: a drill built from the move that allowed each tactic ("is this move safe?") */
+export const BLUNDER_CHECK_THEME = 'blunder-check';
+export const THEME_LABEL: Record<string, string> = { ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?' };
 export const themeLabel = (t: string) => THEME_LABEL[t] ?? t.replace(/-/g, ' ');
 
 /** the theme a puzzle is "about": the most specific label the detector found */
-const SPECIFICITY = ['back-rank-mate', 'double-check', 'discovered-check', 'discovered-attack', 'knight-fork', 'fork', 'skewer', 'pin', 'remove-defender', 'deflection', 'trapped-piece', 'promotion', 'mate-in-2', 'mate-in-1', 'mate', 'hanging-piece', 'material'];
+const SPECIFICITY = ['smothered-mate', 'greek-gift', 'interference', 'zwischenzug', 'decoy', 'clearance', 'exchange-sacrifice', 'back-rank-mate', 'double-check', 'discovered-check', 'discovered-attack', 'knight-fork', 'fork', 'skewer', 'pin', 'remove-defender', 'deflection', 'trapped-piece', 'promotion', 'mate-in-2', 'mate-in-1', 'mate', 'hanging-piece', 'material'];
 export function mainTheme(p: Puzzle): string { return SPECIFICITY.find((t) => p.themes.includes(t)) ?? p.themes[0] ?? 'material'; }
 export const conceptOf = (p: Puzzle): string => THEME_CONCEPT[mainTheme(p)] ?? 'awareness.hanging';
 
 export const THEME_COUNTS: Record<string, number> = (() => { const c: Record<string, number> = {}; for (const p of PUZZLES) for (const t of p.themes) c[t] = (c[t] ?? 0) + 1; return c; })();
 export const DRILL_THEMES = ['hanging-piece', 'fork', 'knight-fork', 'pin', 'skewer', 'discovered-attack', 'back-rank-mate', 'remove-defender', 'deflection', 'mate-in-1', 'mate-in-2'].filter((t) => (THEME_COUNTS[t] ?? 0) >= 4);
+/** second-stage themes, shown in the practice arena once the bank has enough positions for a real set */
+export const ADVANCED_DRILL_THEMES: string[] = ADVANCED_MOTIFS.filter((t) => (THEME_COUNTS[t] ?? 0) >= 8);
 
 export interface PickOptions { themes?: string[]; n: number; rating?: number; seen?: Record<string, { seen: number; ok: number; last: number }>; exclude?: Set<string>; needPre?: boolean; minMoves?: number; rand?: () => number }
 /** Choose puzzles: matching themes, near the target rating, unseen first, then least recently seen. */
