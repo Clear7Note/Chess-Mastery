@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import { ALL_SQUARES, Chess, FILES, PIECE_NAME, RANKS, fileOf, findKing, rankOf, toSquare, tryChess, type Color, type Move, type Square } from '../chess/core';
 import { TONE_ICON, type Prim, type Tone } from './annotations';
+import { describeSquare, isMoveChar, matchTypedMove, stepSquare } from './keyboard';
 import './board.css';
 
 export interface BoardMove { from: Square; to: Square; promotion?: 'q' | 'r' | 'b' | 'n' }
@@ -87,8 +88,24 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [userPrims, setUserPrims] = useState<Prim[]>([]);
   const drawStart = useRef<Square | null>(null);
+  // keyboard: a cursor square, a typed move, and what a screen reader is told. Active only when focus came from the keyboard,
+  // so that a click on the board does not take the arrow keys away from the page (lessons use them to step).
+  const [kbd, setKbd] = useState(false);
+  const [cursor, setCursor] = useState<Square | null>(null);
+  const [typed, setTyped] = useState('');
+  const [say, setSay] = useState('');
+  const [kbdError, setKbdError] = useState('');
+  const byPointer = useRef(false);
 
-  useEffect(() => { setSelected(null); setDrag(null); setPromo(null); setUserPrims([]); }, [fen]);
+  // a new position: the cursor goes to where the last move ended, so that the reply is the first thing found
+  useEffect(() => { setSelected(null); setDrag(null); setPromo(null); setUserPrims([]); setTyped(''); setKbdError(''); if (lastMove) setCursor(lastMove.to); }, [fen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // tell a screen reader what just happened on the board
+  useEffect(() => {
+    if (!kbd || !chess || !lastMove) return;
+    const p = chess.get(lastMove.to);
+    setSay(`${p ? `${p.color === 'w' ? 'White' : 'Black'} ${PIECE_NAME[p.type]}` : 'Piece'} from ${lastMove.from} to ${lastMove.to}.${chess.isCheckmate() ? ' Checkmate.' : chess.inCheck() ? ' Check.' : ''} ${turn === 'w' ? 'White' : 'Black'} to move.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fen]);
 
   const xy = (sq: Square) => (orientation === 'w' ? { x: fileOf(sq), y: 7 - rankOf(sq) } : { x: 7 - fileOf(sq), y: rankOf(sq) });
   const squareAt = (clientX: number, clientY: number): Square | null => {
@@ -111,6 +128,8 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
   };
 
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    byPointer.current = true; setTimeout(() => { byPointer.current = false; }, 0); // the focus event that this press causes comes before the timer
+    if (kbd) { setKbd(false); setTyped(''); setKbdError(''); }
     const sq = squareAt(e.clientX, e.clientY);
     if (!sq) return;
     if (e.button === 2) { if (allowDraw) drawStart.current = sq; return; }
@@ -153,6 +172,55 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
     if (d.moved && sq && sq !== d.from) { if (!tryUserMove(d.from, sq)) setSelected(null); }
   };
 
+  const usable = interactive || !!select;
+  const cursorStart = (): Square => selected ?? lastMove?.to ?? (chess ? findKing(chess, turn) : null) ?? 'e4';
+  const promote = (t: 'q' | 'r' | 'b' | 'n') => { if (!promo) return; const pm = promo; setPromo(null); setSelected(null); onMove?.({ from: pm.from, to: pm.to, promotion: t }); };
+  /** Enter or Space on the cursor square: toggle it (selection questions), or pick a piece up and put it down */
+  const activate = (sq: Square) => {
+    if (select) { select.onToggle(sq); setSay(`${sq} ${select.chosen.includes(sq) ? 'removed' : 'chosen'}.`); return; }
+    if (!interactive) return;
+    if (selected && selected !== sq && tryUserMove(selected, sq)) return;
+    if (selected === sq) { setSelected(null); setSay(`${sq} put down.`); return; }
+    const piece = chess?.get(sq); const moves = destsFrom(sq);
+    if (piece && piece.color === turn && moves.length) { setSelected(sq); setSay(`${PIECE_NAME[piece.type]} on ${sq} picked up. It can go to ${[...new Set(moves.map((m) => m.to))].join(', ')}.`); }
+    else { setSelected(null); setSay(selected ? `The ${PIECE_NAME[chess?.get(selected)?.type ?? 'p']} on ${selected} cannot go to ${sq}.` : piece && piece.color === turn ? `The ${PIECE_NAME[piece.type]} on ${sq} has no legal move.` : `${describeSquare(chess, sq)}. Nothing to pick up here.`); }
+  };
+  /** Enter with text typed: a move (Nf3, exd5, g1f3, O-O), or a square name in a selection question */
+  const submitTyped = () => {
+    const text = typed.trim(); setTyped('');
+    if (select) { if (/^[a-h][1-8]$/i.test(text)) { const sq = text.toLowerCase() as Square; setCursor(sq); activate(sq); } else setKbdError(`“${text}” is not a square. Type one such as e4.`); return; }
+    const r = matchTypedMove(text, legal);
+    if (r.kind === 'move') { setSelected(null); setKbdError(''); onMove?.({ from: r.move.from, to: r.move.to, promotion: r.move.promotion as BoardMove['promotion'] }); }
+    else if (r.kind === 'promotion') { setKbdError(''); setPromo({ from: r.from, to: r.to }); setSay('Choose the piece: Q, R, B or N.'); }
+    else if (r.kind === 'ambiguous') setKbdError(`“${text}” fits more than one move: ${r.options.join(' or ')}.`);
+    else setKbdError(`No legal move matches “${text}”.`);
+  };
+  const onKeyDown = (e: RKeyboardEvent<HTMLDivElement>) => {
+    if (!usable || !kbd || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target !== e.currentTarget && e.key !== 'Escape' && !promo) return; // a button inside the board has the focus
+    const handled = () => { e.preventDefault(); e.stopPropagation(); };
+    if (promo) {
+      const t = e.key.toLowerCase();
+      if (t === 'q' || t === 'r' || t === 'b' || t === 'n') { handled(); promote(t); boardRef.current?.focus(); }
+      else if (e.key === 'Escape') { handled(); setPromo(null); boardRef.current?.focus(); }
+      return;
+    }
+    if (e.key.startsWith('Arrow')) {
+      handled(); setTyped(''); setKbdError('');
+      const from = cursor ?? cursorStart();
+      const to = cursor ? stepSquare(from, e.key, orientation) ?? from : from;
+      setCursor(to); setSay(describeSquare(chess, to));
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      handled(); // Space never scrolls the page while the board has the keyboard
+      if (typed.trim()) { if (e.key === 'Enter') submitTyped(); } else { const sq = cursor ?? cursorStart(); setCursor(sq); activate(sq); }
+    } else if (e.key === 'Escape') {
+      if (typed || selected || kbdError) { handled(); setTyped(''); setSelected(null); setKbdError(''); setSay('Cleared.'); }
+    } else if (e.key === 'Backspace') {
+      if (typed) { handled(); setTyped(typed.slice(0, -1)); }
+    } else if (isMoveChar(e.key) && typed.length < 8) {
+      handled(); setKbdError(''); setTyped(typed + e.key);
+    }
+  };
   const dests = selected ? destsFrom(selected) : [];
   const allPrims = [...annotations, ...userPrims];
   const center = (sq: Square) => { const p = xy(sq); return { cx: p.x * 100 + 50, cy: p.y * 100 + 50 }; };
@@ -169,7 +237,13 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
         className={`board${interactive ? ' is-interactive' : ''}${select ? ' is-select' : ''}${drag?.moved ? ' is-dragging' : ''}`}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => setDrag(null)}
         onContextMenu={(e) => e.preventDefault()}
-        role="img" aria-label={description} data-fen={fen} data-testid="board"
+        onKeyDown={onKeyDown}
+        onFocus={(e) => { if (e.target === e.currentTarget && !byPointer.current && usable) { setKbd(true); setCursor((c) => c ?? cursorStart()); } }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setKbd(false); setTyped(''); setKbdError(''); } }}
+        tabIndex={usable ? 0 : undefined}
+        role={usable ? 'application' : 'img'} aria-roledescription={usable ? 'chess board' : undefined}
+        aria-label={usable ? `${description} ${select ? 'Arrow keys move between squares and Enter chooses a square.' : 'Arrow keys move between squares, Enter picks a piece up and puts it down. Or type a move such as N f 3 and press Enter.'}` : description}
+        data-fen={fen} data-testid="board" data-kbd={kbd ? 'on' : undefined}
       >
         <svg className="board-squares" viewBox="0 0 800 800" aria-hidden="true">
           {ALL_SQUARES.map((s) => {
@@ -179,6 +253,7 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
           })}
           {lastMove && [lastMove.from, lastMove.to].map((s) => { const p = xy(s); return <rect key={'lm' + s} x={p.x * 100} y={p.y * 100} width={100} height={100} className="sq-last" />; })}
           {selected && (() => { const p = xy(selected); return <rect x={p.x * 100} y={p.y * 100} width={100} height={100} className="sq-selected" />; })()}
+          {kbd && cursor && (() => { const p = xy(cursor); return <rect x={p.x * 100 + 4} y={p.y * 100 + 4} width={92} height={92} rx={6} className="sq-cursor" data-testid="board-cursor" data-square={cursor} />; })()}
           {checkSquare && (() => { const p = center(checkSquare); return <circle cx={p.cx} cy={p.cy} r={48} className="sq-check" />; })()}
           {allPrims.filter((a) => a.k === 'square').map((a, i) => {
             if (a.k !== 'square') return null;
@@ -234,7 +309,7 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
         {promo && (
           <div className="promo" role="dialog" aria-label="Choose promotion piece">
             {(['q', 'r', 'b', 'n'] as const).map((t) => (
-              <button key={t} onPointerDown={(e) => e.stopPropagation()} onClick={() => { const pm = promo; setPromo(null); setSelected(null); onMove?.({ from: pm.from, to: pm.to, promotion: t }); }} aria-label={`Promote to ${PIECE_NAME[t]}`}>
+              <button key={t} onPointerDown={(e) => e.stopPropagation()} onClick={() => promote(t)} aria-label={`Promote to ${PIECE_NAME[t]}`}>
                 <img src={`/pieces/${turn}${t.toUpperCase()}.svg`} alt="" />
               </button>
             ))}
@@ -242,6 +317,16 @@ export function Board({ fen, orientation = 'w', interactive = false, onMove, las
           </div>
         )}
       </div>
+      {usable && <div className="sr-only" aria-live="polite" data-testid="board-say">{say}</div>}
+      {usable && kbd && (
+        <div className={`board-kbd${kbdError ? ' is-error' : ''}`} data-testid="board-kbd" role={kbdError ? 'alert' : undefined}>
+          {kbdError ? kbdError
+            : promo ? 'Promotion: press Q, R, B or N. Esc cancels.'
+              : typed ? <><b>{typed}</b> · Enter to {select ? 'choose the square' : 'play'}, Esc to clear</>
+                : select ? 'Arrow keys and Enter choose squares, or type a square such as e4 and press Enter.'
+                  : 'Type a move (Nf3, exd5, O-O) and press Enter, or use the arrow keys and Enter to pick a piece up and put it down.'}
+        </div>
+      )}
     </div>
   );
 }

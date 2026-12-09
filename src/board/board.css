@@ -6,6 +6,11 @@
 .sq-dark { fill: var(--sq-dark); }
 .sq-last { fill: var(--sq-last); }
 .sq-selected { fill: var(--sq-selected); }
+.sq-cursor { fill: none; stroke: var(--tone-key); stroke-width: 7; stroke-dasharray: 18 8; }
+.board:focus-visible { outline: 3px solid var(--tone-key); outline-offset: 3px; }
+.board-kbd { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font: 500 13px/1.4 var(--font-sans); color: var(--muted); }
+.board-kbd b { font: 700 15px var(--font-mono, ui-monospace, monospace); color: var(--ink); }
+.board-kbd.is-error { border-color: var(--tone-danger); color: var(--ink); }
 .sq-check { fill: var(--tone-danger); opacity: 0.55; filter: blur(6px); }
 .coord { font: 700 19px var(--font-sans); opacity: 0.9; }
 .coord.on-dark { fill: var(--sq-light); }

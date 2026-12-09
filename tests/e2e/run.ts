@@ -193,6 +193,87 @@ async function run() {
     await page.screenshot({ path: join(SHOTS, 'lesson-desktop.png') });
   });
 
+  await test('keyboard: a move is typed, a piece is moved with the arrow keys, and a wrong text is refused', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/analysis?fen=${encodeURIComponent('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')}`, { waitUntil: 'networkidle' });
+    const board = page.locator('[data-testid=board]').first();
+    await board.waitFor();
+    const fen = () => board.getAttribute('data-fen');
+    assert((await board.getAttribute('tabindex')) === '0', 'a board that takes moves must be reachable with Tab');
+    await board.focus();
+    await page.waitForSelector('[data-testid=board-kbd]');
+    assert((await board.getAttribute('data-kbd')) === 'on', 'focus from the keyboard should switch keyboard entry on');
+    await page.keyboard.type('Nf3');
+    assert(/Nf3/.test((await page.locator('[data-testid=board-kbd]').textContent()) ?? ''), 'the typed move should be shown before it is played');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /5N2\/PPPPPPPP\/RNBQKB1R b/.test(document.querySelector('[data-testid=board]')?.getAttribute('data-fen') ?? ''));
+    assert((await board.getAttribute('data-kbd')) === 'on', 'the board should keep the keyboard after a move');
+    // Black's e-pawn with the cursor: it starts on the square of the last move (f3)
+    assert((await page.locator('[data-testid=board-cursor]').getAttribute('data-square')) === 'f3', 'the cursor should start where the last move ended');
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowLeft']) await page.keyboard.press(k);
+    assert((await page.locator('[data-testid=board-cursor]').getAttribute('data-square')) === 'e7', 'the arrow keys should walk the cursor to e7');
+    assert(/e7, black pawn/.test((await page.locator('[data-testid=board-say]').textContent()) ?? ''), 'a screen reader should be told what stands on the cursor square');
+    await page.keyboard.press('Enter');
+    assert(/picked up/.test((await page.locator('[data-testid=board-say]').textContent()) ?? ''), 'picking a piece up should be announced with its squares');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /^rnbqkbnr\/pppp1ppp\/8\/4p3\//.test(document.querySelector('[data-testid=board]')?.getAttribute('data-fen') ?? ''));
+    // a text that is not a legal move changes nothing and says so
+    const before = await fen();
+    await page.keyboard.type('Ke5'); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /No legal move/.test(document.querySelector('[data-testid=board-kbd]')?.textContent ?? ''));
+    assert((await fen()) === before, 'an illegal typed move must not change the position');
+    // a click hands the arrow keys back to the page
+    const xy = await squareXY(page, 'a5'); await page.mouse.click(xy.x, xy.y);
+    await page.waitForFunction(() => !document.querySelector('[data-testid=board]')?.getAttribute('data-kbd'));
+    assert(!(await page.locator('[data-testid=board-kbd]').count()), 'the keyboard hint should go away when the mouse is used');
+  });
+
+  await test('keyboard: a lesson exercise is answered by typing the move, and the board is two Tab presses away in practice', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b1-m5-krk`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 40 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    const board = page.locator('[data-testid=board]').first();
+    await board.focus();
+    await page.keyboard.type('ra4'); await page.keyboard.press('Enter'); // small letters are understood
+    await page.waitForFunction(() => /fourth rank/i.test(document.querySelector('[data-testid=lesson]')?.textContent ?? ''), null, { timeout: 5000 });
+    await page.waitForSelector('[data-testid=move-explain]');
+    await page.goto(`${BASE}/#/practice/drill?themes=fork&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    let tabs = 0;
+    for (; tabs < 30; tabs++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'board')) break; }
+    assert(tabs < 12, `the board should be reachable with a few Tab presses in practice, needed ${tabs + 1}`);
+    assert((await page.locator('[data-testid=board]').first().getAttribute('data-kbd')) === 'on', 'reaching the board with Tab should switch keyboard entry on');
+  });
+
+  await test('keyboard: a promotion asks for the piece, and squares are chosen in a lesson', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/analysis?fen=${encodeURIComponent('3r3k/4P3/8/8/8/8/8/4K3 w - - 0 1')}`, { waitUntil: 'networkidle' });
+    const board = page.locator('[data-testid=board]').first();
+    await board.waitFor(); await board.focus();
+    await page.keyboard.type('e8'); await page.keyboard.press('Enter');
+    await page.waitForSelector('.promo');
+    await page.keyboard.press('n');
+    await page.waitForFunction(() => /^3rN2k\//.test(document.querySelector('[data-testid=board]')?.getAttribute('data-fen') ?? ''));
+    // a "choose the squares" question, answered by typing the squares
+    await page.goto(`${BASE}/#/lesson/b2-m2-seventh-rank`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 60 && !(await page.locator('[data-testid=check-btn]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=check-btn]');
+    const lb = page.locator('[data-testid=board]').first();
+    await lb.focus();
+    await page.keyboard.type('b7'); await page.keyboard.press('Enter');
+    await page.keyboard.type('f7'); await page.keyboard.press('Enter');
+    await page.locator('[data-testid=check-btn]').click();
+    await page.waitForSelector('[data-testid=feedback]');
+    assert(/Correct/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), 'b7 and f7, typed, should be accepted');
+  });
+
   await test('lesson works on a phone', phone, true, async (page) => {
     await page.goto(`${BASE}/#/lesson/b1-m3-forks`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=step-card]');
