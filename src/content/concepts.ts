@@ -72,6 +72,13 @@ export const CONCEPTS: Concept[] = [
   c('pieces.bishops', 'Good and bad bishops, the bishop pair', 'evaluation', 'A bishop is as good as the diagonals its own pawns leave open.', 2),
   c('pieces.seventh-rank', 'Rooks on the seventh rank', 'coordination', 'A rook among the enemy pawns, with the king cut off on the back rank.', 2),
   c('strategy.space', 'Space and restriction', 'planning', 'More room for your pieces, less for theirs, and how to use it before it is undermined.', 2),
+
+  c('planning.purpose', 'A purpose for every move', 'planning', 'Being able to say in one sentence what a move is for, before playing it.', 2),
+  c('planning.worst-piece', 'The worst piece, yours and theirs', 'planning', 'Improve your least useful piece, and keep the opponent\'s least useful piece where it is.', 2),
+  c('planning.threats', 'Threats versus improvements', 'decisions', 'A threat is worth making only if you are better off after it has been answered.', 2),
+  c('planning.trades', 'Trading intelligently', 'evaluation', 'Judge an exchange by what stays on the board, not by what leaves it.', 2),
+  c('planning.simplify', 'Simplify when ahead, complicate when behind', 'decisions', 'Exchange pieces with extra material; keep them, and exchange pawns, when short of it.', 2),
+  c('planning.irreversible', 'Irreversible moves', 'decisions', 'Pawn moves, exchanges and commitments cannot be taken back: ask what you give up for good.', 2),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));
@@ -87,4 +94,5 @@ export const THEME_CONCEPT: Record<string, string> = {
   'smothered-mate': 'tactics.smothered', 'greek-gift': 'tactics.greek-gift', 'exchange-sacrifice': 'tactics.exchange-sac',
   'open-file': 'structure.files', outpost: 'structure.outposts', 'weak-pawn': 'structure.weak-pawns', 'passed-pawn': 'structure.passed-pawns',
   'pawn-lever': 'structure.chains', 'bishop-activity': 'pieces.bishops', 'seventh-rank': 'pieces.seventh-rank', space: 'strategy.space',
+  'worst-piece': 'planning.worst-piece',
 };

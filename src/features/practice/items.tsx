@@ -4,7 +4,10 @@ import { AnnBoard } from '../../board/AnnBoard';
 import type { BoardMove } from '../../board/Board';
 import { Chess, formatLine, tryChess, tryMove, uciLineToSan, uciOf, PIECE_NAME, type Square } from '../../chess/core';
 import { describeChange, whatChanged } from '../../chess/insight';
-import type { Puzzle, QuietPosition } from '../../content/practice';
+import { material } from '../../chess/insight';
+import { describeGuards, pawnMoveReason, pawnMoveView } from '../../chess/pawnmove';
+import { tradeFacts } from '../../chess/tradefacts';
+import type { PawnMovePosition, Puzzle, QuietPosition, TradePosition } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
 import { describeScore, formatScore } from '../../engine/uci';
@@ -110,6 +113,118 @@ export function BlunderItem({ puzzle, onResult, onNext }: Common & { puzzle: Puz
           )}
         </div>
         <p className="tiny faint" style={{ margin: 0 }}>From a simulated game. Both moves classified by Stockfish search; not hand-reviewed.</p>
+      </div>
+    </div>
+  );
+}
+
+const pawns = (cp: number) => (Math.abs(cp) >= 9000 ? (cp > 0 ? 'winning by force' : 'losing by force') : `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${(Math.abs(cp) / 100).toFixed(1)}`);
+const fenAfterUci = (fen: string, ucis: string[]) => { const c = new Chess(fen); let last: { from: Square; to: Square } | null = null; for (const u of ucis) { const m = tryMove(c, u); if (!m) break; last = { from: m.from, to: m.to }; } return { fen: c.fen(), last }; };
+const TRADED: Record<TradePosition['piece'], string> = { q: 'queens', r: 'rooks', m: 'minor pieces' };
+
+/** Trade or keep? One equal exchange is on offer; the engine clearly prefers making it or declining it. */
+export function TradeItem({ trade, onResult, onNext }: Common & { trade: TradePosition }) {
+  const [picked, setPicked] = useState<null | 'trade' | 'keep'>(null);
+  const [show, setShow] = useState<null | 'trade' | 'keep'>(null);
+  const t0 = useRef(Date.now());
+  const who = side(trade.fen);
+  const tradeSan = useMemo(() => uciLineToSan(trade.fen, [trade.trade])[0], [trade]);
+  const lines = useMemo(() => ({ trade: uciLineToSan(trade.fen, trade.lineTrade), keep: uciLineToSan(trade.fen, trade.lineKeep) }), [trade]);
+  const mat = useMemo(() => { const m = material(new Chess(trade.fen)); return turn(trade.fen) === 'w' ? { own: m.w, opp: m.b } : { own: m.b, opp: m.w }; }, [trade]);
+  const facts = useMemo(() => tradeFacts(trade.fen, trade.trade, trade.lineTrade), [trade]);
+  const view = show ? fenAfterUci(trade.fen, show === 'trade' ? trade.lineTrade : trade.lineKeep) : { fen: trade.fen, last: null };
+  const choose = (a: 'trade' | 'keep') => {
+    if (picked) return;
+    setPicked(a);
+    onResult({ ok: a === trade.verdict, firstTry: true, hints: 0, ms: Date.now() - t0.current });
+  };
+  const balance = mat.own === mat.opp ? 'Material is level' : `${who} is ${Math.abs(mat.own - mat.opp)} point${Math.abs(mat.own - mat.opp) === 1 ? '' : 's'} ${mat.own > mat.opp ? 'ahead' : 'behind'}`;
+  const ok = picked === trade.verdict;
+  return (
+    <div className="trainer" data-testid="trade-item" data-verdict={trade.verdict}>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(trade.fen)} lastMove={view.last} ann={show ? undefined : [`B:${trade.trade.slice(0, 2)}>${trade.trade.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-side">
+        <div className="card">
+          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Trade or keep?</span><span className="chip">{balance}</span></div>
+          <div className="prompt">{who} can exchange {TRADED[trade.piece]} with <span className="san">{tradeSan}</span>. Should {who} make the exchange now, or keep the pieces on and play something else?</div>
+          <div className="row">
+            <button className="btn" disabled={!!picked} onClick={() => choose('trade')} data-testid="trade-opt-trade">Exchange{picked && trade.verdict === 'trade' && <span className="chip good">engine prefers</span>}</button>
+            <button className="btn" disabled={!!picked} onClick={() => choose('keep')} data-testid="trade-opt-keep">Keep the pieces on{picked && trade.verdict === 'keep' && <span className="chip good">engine prefers</span>}</button>
+          </div>
+          {picked && (
+            <div className="stack fade-in" style={{ marginTop: 10 }} data-testid="trade-feedback">
+              <div className={`feedback ${ok ? 'ok' : 'no'}`}>
+                <b className="tag">{ok ? 'The engine agrees' : trade.verdict === 'trade' ? 'The exchange was better' : 'Keeping the pieces on was better'}</b>
+                Scores are in pawns from {who}’s point of view.
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  <li><b>Exchange ({pawns(trade.scoreTrade)}):</b> {formatLine(trade.fen, lines.trade)}</li>
+                  <li><b>Keep ({pawns(trade.scoreKeep)}):</b> {formatLine(trade.fen, lines.keep)}</li>
+                </ul>
+              </div>
+              <div className="small" data-testid="trade-facts">
+                <b>Now ask why.</b> <span className="muted">Whose piece was the better one, what does the recapture change, and who is ahead? What the board shows:</span>
+                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+              </div>
+              <div className="row">
+                <button className="btn sm" onClick={() => setShow(show === 'trade' ? null : 'trade')} data-testid="trade-show-trade">{show === 'trade' ? 'Back to the position' : 'Show the exchange line'}</button>
+                <button className="btn sm" onClick={() => setShow(show === 'keep' ? null : 'keep')}>{show === 'keep' ? 'Back to the position' : 'Show the other line'}</button>
+              </div>
+              <NextBtn onNext={onNext} />
+            </div>
+          )}
+        </div>
+        <p className="tiny faint" style={{ margin: 0 }}>From a simulated game. Both choices were searched by Stockfish to depth 16, and the position is not hand-reviewed. The engine’s preference is a judgement about best play, not a proof.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Is this pawn move safe? Half of the moves lose something the pawn was guarding or a line it was closing. */
+export function PawnMoveItem({ pos, onResult, onNext }: Common & { pos: PawnMovePosition }) {
+  const [picked, setPicked] = useState<null | boolean>(null);
+  const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen: pos.fen, last: null });
+  const t0 = useRef(Date.now());
+  const who = side(pos.fen);
+  const pv = useMemo(() => pawnMoveView(pos.fen, pos.move), [pos]);
+  const afterFen = useMemo(() => fenAfterUci(pos.fen, [pos.move]), [pos]);
+  const reason = useMemo(() => (pos.safe ? null : pawnMoveReason(pos.fen, pos.move, pos.refutation)), [pos]);
+  const line = useMemo(() => uciLineToSan(afterFen.fen, pos.refutation), [pos, afterFen]);
+  const bestSan = useMemo(() => uciLineToSan(pos.fen, [pos.best])[0], [pos]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const choose = (saysSafe: boolean) => {
+    if (picked !== null) return;
+    setPicked(saysSafe);
+    onResult({ ok: saysSafe === pos.safe, firstTry: true, hints: 0, ms: Date.now() - t0.current });
+    setView(afterFen);
+    if (!pos.safe && pos.refutation.length) timer.current = setTimeout(() => setView(fenAfterUci(pos.fen, [pos.move, pos.refutation[0]])), 1100);
+  };
+  const ok = picked === pos.safe;
+  return (
+    <div className="trainer" data-testid="pawn-item" data-safe={pos.safe ? 'yes' : 'no'}>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ann={picked === null ? [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-side">
+        <div className="card">
+          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Is this pawn move safe?</span></div>
+          <div className="prompt">{who} is thinking about the pawn move <span className="san">{pv?.san}</span>. Before you answer, ask what the pawn is guarding where it stands and which lines run through its square.</div>
+          <div className="row">
+            <button className="btn" disabled={picked !== null} onClick={() => choose(true)} data-testid="pawn-opt-safe">It is safe{picked !== null && pos.safe && <span className="chip good">right answer</span>}</button>
+            <button className="btn" disabled={picked !== null} onClick={() => choose(false)} data-testid="pawn-opt-bad">It loses something{picked !== null && !pos.safe && <span className="chip good">right answer</span>}</button>
+          </div>
+          {picked !== null && (
+            <div className="stack fade-in" style={{ marginTop: 10 }} data-testid="pawn-feedback">
+              <div className={`feedback ${ok ? 'ok' : 'no'}`}>
+                <b className="tag">{pos.safe ? (ok ? 'Right: it is safe' : 'It was safe') : ok ? 'Right: it loses' : 'It loses'}</b>
+                {pv && <>{describeGuards(pv)} </>}
+                {pos.safe
+                  ? <>The engine finds nothing against the move: it rates it {pos.loss < 10 ? 'level with' : `within ${(Math.max(pos.loss, 10) / 100).toFixed(1)} of a pawn of`} its best move{bestSan && pos.best !== pos.move ? <>, <span className="san">{bestSan}</span></> : null}.</>
+                  : <>{reason?.text} The engine’s line is {formatLine(afterFen.fen, line)}, about {(pos.loss / 100).toFixed(1)} pawns worse than <span className="san">{bestSan}</span>.</>}
+              </div>
+              <NextBtn onNext={onNext} />
+            </div>
+          )}
+        </div>
+        <p className="tiny faint" style={{ margin: 0 }}>From a simulated game. The move was compared with the engine’s best move by Stockfish at depth 16; what the pawn guarded is read off the board. Not hand-reviewed.</p>
       </div>
     </div>
   );

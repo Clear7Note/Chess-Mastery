@@ -167,7 +167,14 @@ export const MODULES: ModuleDef[] = [
     ch('Rooks on the seventh rank', 'What a rook does among the enemy pawns, the mating patterns with two rooks, and how to defend.', 'b2-m2-seventh-rank', ['pieces.seventh-rank', 'structure.files', 'endgame.mating-patterns']),
     ch('Space and restriction', 'More room for your pieces, less for theirs: how each side should play, and how restriction traps a piece.', 'b2-m2-space', ['strategy.space', 'structure.chains', 'tactics.trapped']),
   ]),
-  m('b2-m3', 2, 3, 'Planning', 'A purpose behind every move.', outline(['A purpose for every move', "The opponent's worst piece", 'Threats versus improvements', 'Trading intelligently', 'Simplify when ahead, complicate when behind', 'Irreversible moves'])),
+  m('b2-m3', 2, 3, 'Planning', 'A purpose behind every move.', [
+    ch('A purpose for every move', 'The one-sentence test, the four purposes a move can have, and what to do when you have none.', 'b2-m3-purpose', ['planning.purpose', 'thinking.opponent-plan', 'activity.worst-piece']),
+    ch('The worst piece, yours and theirs', 'Improve your least useful piece, and keep the opponent’s bad piece bad instead of exchanging it.', 'b2-m3-worst-piece', ['planning.worst-piece', 'activity.worst-piece', 'pieces.bishops']),
+    ch('Threats versus improvements', 'A threat is only worth making if you are better off after it has been answered: three kinds of threat, three questions when you face one.', 'b2-m3-threats', ['planning.threats', 'awareness.threats', 'opening.tempo']),
+    ch('Trading intelligently', 'Judge an exchange by what stays on the board: three questions before every trade.', 'b2-m3-trades', ['planning.trades', 'activity.material-vs-position', 'pieces.bishops']),
+    ch('Simplify when ahead, complicate when behind', 'Bringing an extra piece home safely, and what the side that is behind should look for instead.', 'b2-m3-simplify', ['planning.simplify', 'planning.trades', 'endgame.stalemate']),
+    ch('Irreversible moves', 'Pawns never go back: what a pawn was guarding, the lines it opens, and the four questions before a pawn move.', 'b2-m3-irreversible', ['planning.irreversible', 'structure.outposts', 'awareness.what-changed']),
+  ]),
   m('b2-m4', 2, 4, 'Opening education', 'Representative positions and the ideas behind them.', outline(['Italian Game', 'Ruy Lopez', 'Scotch Game', "Queen's Gambit", 'Caro-Kann Defence', 'French Defence', 'Sicilian Defence', 'London System', "King's Indian setups"])),
   m('b2-m5', 2, 5, 'Endgames', 'Passed pawns and first rook endings.', outline(['Advanced king-and-pawn endings', 'Outside and protected passed pawns', 'Pawn breakthroughs', 'Active and passive rooks', 'Rooks behind passed pawns', 'Introduction to rook-and-pawn endings', 'Bishop versus knight fundamentals'])),
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Chess, START_FEN, playLine, tryMove, validatePosition } from '../../src/chess/core';
+import { Chess, PIECE_VALUE, START_FEN, playLine, tryMove, uciLineToSan, validatePosition } from '../../src/chess/core';
 import { BANDS, CONCEPT_BY_ID, LESSONS, MODULES, getLesson } from '../../src/content';
 import { compileLesson } from '../../src/content/compile';
 import { resolveAnnotations } from '../../src/board/annotations';
-import { POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZZLES, QUIET, conceptOf } from '../../src/content/practice';
+import { PAWN_MOVES, POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZZLES, QUIET, TRADES, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickTrades } from '../../src/content/practice';
+import { material } from '../../src/chess/insight';
+import { pawnMoveReason, pawnMoveView } from '../../src/chess/pawnmove';
 import { OPENINGS } from '../../src/content/openings';
 import { MODEL_GAMES } from '../../src/content/modelGames';
 import validation from '../../src/content/data/validation.json';
@@ -54,6 +56,10 @@ describe('curriculum structure', () => {
     expect(pos.chapters).toHaveLength(8);
     expect(pos.chapters.every((c) => !!c.lessonId)).toBe(true);
     expect(LESSONS.filter((l) => l.module === 'b2-m2')).toHaveLength(8);
+    const plan = MODULES.find((m) => m.id === 'b2-m3')!;
+    expect(plan.chapters).toHaveLength(6);
+    expect(plan.chapters.every((c) => !!c.lessonId)).toBe(true);
+    expect(LESSONS.filter((l) => l.module === 'b2-m3')).toHaveLength(6);
     expect(BANDS.find((b) => b.id === 2)!.status).toBe('partial');
   });
   it('lessons reference known concepts, prerequisites and related lessons', () => {
@@ -159,6 +165,73 @@ describe('practice bank', () => {
       const n = [...POSITIONAL, ...PUZZLES].filter((p) => p.themes.includes(t)).length;
       expect(n, t).toBeGreaterThanOrEqual(8);
     }
+  });
+});
+
+describe('decision drills of the planning module', () => {
+  it('every "trade or keep?" position offers a legal equal exchange and a legal alternative, and its verdict matches its scores', () => {
+    expect(TRADES.length).toBeGreaterThanOrEqual(100);
+    const ids = new Set<string>();
+    for (const t of TRADES) {
+      expect(ids.has(t.id), t.id).toBe(false); ids.add(t.id);
+      expect(validatePosition(t.fen).ok, t.id).toBe(true);
+      const c = new Chess(t.fen);
+      expect(c.inCheck(), `${t.id} starts in check`).toBe(false);
+      const m = tryMove(c, t.trade);
+      expect(m?.captured, `${t.id}: the exchange must be a capture`).toBeDefined();
+      expect(PIECE_VALUE[m!.piece] === PIECE_VALUE[m!.captured!] && m!.piece !== 'p', `${t.id}: ${m!.san} is not an equal exchange of pieces`).toBe(true);
+      expect(c.moves({ verbose: true }).some((r) => r.to === m!.to && r.captured), `${t.id}: no recapture`).toBe(true);
+      expect(t.keep, t.id).not.toBe(t.trade);
+      expect(playLine(t.fen, uciLineToSan(t.fen, t.lineTrade)).ok && uciLineToSan(t.fen, t.lineTrade).length === t.lineTrade.length, `${t.id}: exchange line`).toBe(true);
+      expect(uciLineToSan(t.fen, t.lineKeep).length, `${t.id}: other line`).toBe(t.lineKeep.length);
+      expect(t.lineTrade[0], t.id).toBe(t.trade);
+      expect(t.lineKeep[0], t.id).toBe(t.keep);
+      // the margin is large enough to be a decision and small enough not to be a blunder
+      const margin = t.verdict === 'trade' ? t.scoreTrade - t.scoreKeep : t.scoreKeep - t.scoreTrade;
+      expect(margin, `${t.id}: margin`).toBeGreaterThanOrEqual(70);
+      expect(margin, `${t.id}: margin`).toBeLessThanOrEqual(350);
+      const mat = material(new Chess(t.fen));
+      expect(t.diff, `${t.id}: material`).toBe((t.fen.split(' ')[1] === 'w' ? mat.diff : -mat.diff) + 0);
+    }
+  });
+  it('a set of trade positions mixes both answers, and the uneven set really is uneven', () => {
+    let seed = 7; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const set = pickTrades({ n: 8, rand });
+    expect(set).toHaveLength(8);
+    expect(set.filter((t) => t.verdict === 'trade').length, 'exchanges in a set of eight').toBeGreaterThanOrEqual(3);
+    expect(set.filter((t) => t.verdict === 'keep').length, 'refusals in a set of eight').toBeGreaterThanOrEqual(3);
+    const uneven = pickTrades({ n: 8, uneven: true, rand });
+    expect(uneven.length).toBeGreaterThanOrEqual(6);
+    for (const t of uneven) expect(Math.abs(t.diff), t.id).toBeGreaterThanOrEqual(UNEVEN_MATERIAL);
+    expect(uneven.some((t) => t.verdict === 'trade') && uneven.some((t) => t.verdict === 'keep'), 'both answers when material is uneven').toBe(true);
+  });
+  it('every "is this pawn move safe?" position proposes a quiet pawn move, and an unsafe one has a reason that can be read off the board', () => {
+    expect(PAWN_MOVES.length).toBeGreaterThanOrEqual(100);
+    const ids = new Set<string>();
+    for (const p of PAWN_MOVES) {
+      expect(ids.has(p.id), p.id).toBe(false); ids.add(p.id);
+      expect(validatePosition(p.fen).ok, p.id).toBe(true);
+      const c = new Chess(p.fen);
+      const m = tryMove(c, p.move);
+      expect(m?.piece, `${p.id}: ${p.move}`).toBe('p');
+      expect(m!.captured, `${p.id} captures`).toBeUndefined();
+      expect(pawnMoveView(p.fen, p.move), p.id).not.toBeNull();
+      expect(tryMove(new Chess(p.fen), p.best), `${p.id}: best move`).not.toBeNull();
+      if (p.safe) expect(p.loss, `${p.id}: a safe move is close to the best`).toBeLessThanOrEqual(30);
+      else {
+        expect(p.loss, `${p.id}: an unsafe move loses clearly`).toBeGreaterThanOrEqual(150);
+        expect(p.best, p.id).not.toBe(p.move);
+        expect(uciLineToSan(c.fen(), p.refutation).length, `${p.id}: refutation`).toBe(p.refutation.length);
+        expect(pawnMoveReason(p.fen, p.move, p.refutation)?.cls, `${p.id}: reason`).toBe(p.cost);
+      }
+    }
+    const safe = PAWN_MOVES.filter((p) => p.safe).length;
+    expect(Math.abs(safe * 2 - PAWN_MOVES.length), 'safe and unsafe are balanced').toBeLessThanOrEqual(PAWN_MOVES.length * 0.1);
+  });
+  it('a set of pawn-move positions has both answers', () => {
+    const set = pickPawnMoves({ n: 8 });
+    expect(set).toHaveLength(8);
+    expect(set.filter((p) => p.safe)).toHaveLength(4);
   });
 });
 

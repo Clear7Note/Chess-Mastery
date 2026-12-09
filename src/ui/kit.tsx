@@ -29,6 +29,7 @@ const ICONS: Record<string, string> = {
   menu: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 5v14M5 12h14', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
   wrench: 'M14 6a4 4 0 005 5l-9 9a2.100 2.100 0 01-3-3l9-9a4 4 0 01-2-2z', engine: 'M4 9h3l2-3h6l2 3h3v8h-3l-2 3H9l-2-3H4zM12 11v4',
   branch: 'M6 3v12M6 15a3 3 0 100 6 3 3 0 000-6zM18 3a3 3 0 100 6 3 3 0 000-6zM18 9c0 4-6 3-6 6',
+  shield: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof ICONS | string; size?: number }) {

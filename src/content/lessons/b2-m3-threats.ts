@@ -1,0 +1,173 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b2-m3-threats', band: 2, module: 'b2-m3', order: 3,
+  title: 'Threats versus improvements',
+  summary: 'A threat is not a purpose in itself. Learn to judge a threat by the position after it has been answered, to prefer the threats that improve your position while they are being parried, and to meet your opponent’s threats with the most useful move available, not the most obvious.',
+  objectives: [
+    'Judge a threat by the position after the best reply, not by the reply you hope for',
+    'Tell an empty threat from one that gains time or forces a concession',
+    'Meet a threat in order: is it real, can I answer with a bigger threat, which defence is the most useful',
+    'Choose a quiet improving move over a one-move threat when the threat leads nowhere',
+  ],
+  concepts: ['planning.threats', 'awareness.threats', 'opening.tempo'],
+  prerequisites: ['b2-m3-purpose', 'b2-m1-zwischenzug', 'b1-m4-tempo'],
+  minutes: 28, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'Hope is not a purpose',
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 1 5',
+      beats: [
+        b('In the first lesson of this module one player said: "It attacks his bishop." We called that half a sentence. This lesson is about the other half.'),
+        b('A threat feels like progress. Something of theirs is attacked, they have to react, you are "on the attack". Players at every level below master make threats for that feeling alone.'),
+        b('But your opponent gets a move. So a threat has to be judged **after the best reply**, not after the reply you are hoping for. Playing a move that only works if the opponent misses it has a name: hope chess.'),
+        b('Here White has a tempting one. The knight can jump to g5, and then knight and bishop both attack f7.', 'P:f3>g5', 'R:g5>f7', 'R:c4>f7'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'A threat, or a developing move?',
+      prompt: 'You are White. Compare the knight jump with two quiet moves. For the knight jump, find Black’s best reply before you judge it.',
+      moves: [
+        { san: 'Ng5', verdict: 'inferior', text: 'The threat is real: f7 is attacked twice and defended once. But Black has a reply that he wanted to play anyway. He castles. The rook now defends f7, the king is safe, and your knight stands on g5 with nothing to do. Black’s next move, the pawn to h6, will send it home.', line: 'Ng5 O-O', ann: ['R:f3>g5', 'G:e8>g8'] },
+        { san: 'O-O', verdict: 'best', text: 'No threat at all, and a better move. The king is safe, the rook is in play, and every piece keeps its options. An engine rates this about half a pawn above the knight jump.', ann: ['G:e1>g1'] },
+        { san: 'Bg5', verdict: 'best', text: 'A developing move that also pins the knight on f6. This is a threat of the useful kind: even if Black answers it well, your bishop is on a better square than before.', ann: ['G:c1>g5'] },
+      ],
+    },
+    {
+      kind: 'sequence', title: 'What the empty threat cost',
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 1 5',
+      beats: [b('Follow the knight jump to its end.')],
+      moves: [
+        { san: 'Ng5', text: 'The threat.', ann: ['R:g5>f7', 'R:c4>f7'] },
+        { san: 'O-O', text: 'The reply. Black has made a move he needed to make in any case. You have moved a developed piece a second time.', ann: ['G:f8>f7'] },
+        { san: 'Bxf7+', text: 'Suppose White goes through with it.' },
+        { san: 'Rxf7', text: 'The rook takes.' },
+        { san: 'Nxf7', text: 'The knight takes back.' },
+        { san: 'Kxf7', text: 'White has given a bishop and a knight for a rook and a pawn. You know from the first stage that two minor pieces are worth more than that in the middlegame. An engine puts Black nearly two pawns ahead. And if White does not capture, the knight simply goes back to f3 after the pawn comes to h6: two moves spent on nothing.' },
+      ],
+    },
+    {
+      kind: 'explain', title: 'Three kinds of threat',
+      beats: [
+        b('Before making a threat, find the best answer to it and look at the position that results. There are three possibilities.'),
+        b('**A winning threat.** There is no good answer: it is a double attack, or the defence costs material. Play it. This is tactics, and it always comes first.'),
+        b('**A useful threat.** There is an answer, but after it you are better off than before: your piece has reached a better square with gain of time, or the reply has cost your opponent something, such as a worse square for a piece or a weakened pawn. Play it.'),
+        b('**An empty threat.** The answer is a move your opponent was glad to play, and your piece is no better placed, or worse. Do not play it. Play the improving move you would have played if the threat did not exist.'),
+        b('The question that sorts them is always the same: **after the best reply, who has gained?**'),
+      ],
+    },
+    {
+      kind: 'move', title: 'A threat that gains time',
+      fen: 'r1b1kb1r/ppq2ppp/2n1pn2/3p4/3P4/2N2N2/PPP1BPPP/R1BQ1RK1 w kq - 0 1',
+      prompt: 'White to move. Black’s king is still in the middle and his queen stands on c7. Find a threat that leaves you better off even after the best reply.',
+      accept: [{ san: 'Nb5', text: 'The knight attacks the queen. Wherever the queen goes it is worse placed than on c7, and the knight now looks at d6 and c7, deep in Black’s position. Compare this with the knight on g5 a moment ago: that one attacked a square that could be defended by a useful move. This one forces a piece off a good square.', grade: 'best' }],
+      wrong: [
+        { san: 'Bg5', text: 'A good developing move, and no mistake. But Black gets a free move to play the pawn to a6, and then the knight can never come to b5. The chance to gain time on the queen exists now and not later.', tag: 'missed-plan', soft: true },
+        { san: 'Bb5', text: 'The pin on the knight is a threat of the empty kind: the pawn comes to a6, and the bishop must either take a knight it did not want to take or go back.', tag: 'missed-plan', line: 'Bb5 a6' },
+      ],
+      otherwise: 'Which of your pieces can attack the queen in one move, from a square where it is safe?',
+      hints: ['The queen on c7 can be attacked by a knight.', 'After the queen moves, will your piece be better placed than it is now?', 'Nb5.'],
+      check: 'top',
+      reply: { move: 'Qb8', beats: [b('The queen retreats to the back rank, where it shuts in the rook on a8.', 'R@b8', 'R@a8')] },
+      ex: {
+        quick: 'The knight gains a move on the queen and lands on a more active square.',
+        purpose: 'To improve a piece for free. The queen has to spend a move, and the square it goes to is worse than the one it left.',
+        opponent: 'Black would like to chase the knight with the pawn to a6, but after you prepare the bishop’s arrival on f4 with the pawn to g3, that costs him the queen: the bishop attacks it, and every square it could go to is covered.',
+        pattern: 'A queen that can be attacked by a developing or centralising move: a threat that gains time.',
+        deep: { lines: [{ name: 'Black chases the knight too soon', moves: 'Nb5 Qb8 g3 a6 Bf4 Qxf4 gxf4 axb5', verdict: 'Black has only two minor pieces for the queen.' }] },
+      },
+    },
+    {
+      kind: 'explain', title: 'When the threat is theirs',
+      beats: [
+        b('Now the other side of the board. Your opponent has made a threat. The first move that comes to mind is the one that parries it most directly: the attacked piece runs away, the attacked pawn gets a defender. That move is often the worst of the sound ones.'),
+        b('Ask three questions, in this order.'),
+        b('**1. Is it real?** Work out what happens if you ignore it. Some threats cannot be carried out: the capture loses to a tactic, or wins less than it costs.'),
+        b('**2. Do I have a bigger threat?** If you can attack something more valuable than what is attacked, your opponent has to answer you first. You met this idea as the in-between move.'),
+        b('**3. Which defence is the most useful?** If you do have to defend, there is usually more than one way. Choose the move that also does something for you: develops a piece, takes a good square, prepares your own idea.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'A bigger threat',
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1P3/2Bp4/2P2N2/PP3PPP/RNBQK2R b KQkq - 0 6', orient: 'b',
+      prompt: 'You are Black, in a main line of the Italian Game. White has just pushed the pawn to e5, attacking your knight. Before you move the knight, ask question two.',
+      accept: [{ san: 'd5', text: 'The pawn attacks the bishop on c4. Now White has a piece attacked as well, and it is his move. If he takes your knight, you take his bishop. If he moves the bishop, your knight goes to e4, a fine central square it could not safely have reached a move ago. You have answered a threat with a threat and gained a centre pawn’s worth of space in the process.', grade: 'best' }],
+      wrong: [
+        { san: 'Ne4', text: 'The right square, one move too early. White’s bishop comes to d5 and attacks the knight, and every retreat is covered or costs something. With the pawn on d5 first, that square is not available to the bishop.', tag: 'calculation', line: 'Ne4 Bd5' },
+        { san: 'Ng4', text: 'The knight runs to the edge of the action. White takes on d4 with gain of time against your bishop and has the full centre.', tag: 'passive-play', line: 'Ng4 cxd4' },
+        { san: 'Ng8', text: 'The most direct answer to the threat and the worst: the knight goes home and White is two moves ahead in development with a strong centre.', tag: 'passive-play' },
+        { san: 'Nd5', text: 'The knight stays in the centre, but the bishop simply takes it.', tag: 'hanging-piece', line: 'Nd5 Bxd5' },
+      ],
+      otherwise: 'Your knight is attacked by a pawn. Can you attack something of White’s that is worth as much, with a move you would like to play anyway?',
+      hints: ['Which white piece is not defended?', 'The bishop on c4 can be attacked by a pawn.', 'd5.'],
+      check: 'top',
+      reply: { move: 'Bb5', beats: [b('White saves the bishop by pinning your other knight. Now your attacked knight moves, and it has a much better square than before.', 'P:f6>e4')] },
+      ex: {
+        quick: 'Instead of moving the attacked knight, Black attacks the bishop.',
+        purpose: 'To answer the threat without losing time, and to take a share of the centre while doing it.',
+        opponent: 'White moves the bishop to b5. Black’s knight then goes to e4, and the game is level.',
+        pattern: 'A piece of yours is attacked by a pawn: before retreating, look for a pawn move of your own that attacks one of theirs.',
+        deep: { lines: [{ name: 'The main line', moves: 'd5 Bb5 Ne4 cxd4 Bb6', verdict: 'Level. Black has a knight on e4 and a solid centre.' }] },
+      },
+    },
+    {
+      kind: 'choice', title: 'Is it real?',
+      prompt: 'Your opponent moves a bishop so that it attacks your knight. The knight is defended once, by a pawn, and it is worth the same as the bishop. What is the threat?',
+      options: [
+        { text: 'To win the knight.', why: 'The knight is defended. If the bishop takes it, you take the bishop, and material is level.' },
+        { text: 'An exchange, which is only a threat if the exchange hurts me. I have to work out what the position looks like after bishop takes knight, pawn takes bishop.', correct: true, why: 'Yes. Question one: is it real? An attack on a defended piece of equal value threatens an exchange and nothing more. Sometimes that exchange damages your pawns or removes a key defender, and then you must deal with it. Often it does neither, and you can use your move for something else.' },
+        { text: 'Nothing. A defended piece is safe.', why: 'It is safe from being won, but the exchange may still cost you something: doubled pawns in front of your king, for example, as in the first lesson of this module. You have to look.' },
+      ],
+    },
+    {
+      kind: 'choice', title: 'The most useful defence',
+      prompt: 'Your opponent’s queen attacks your pawn on b2. You have looked: the threat is real, and you have no bigger threat. Two moves defend the pawn. One is a rook move to b1. The other is a developing move that brings a new piece out and guards b2 as well. Other things being equal, which do you prefer, and why?',
+      options: [
+        { text: 'The rook move. Rooks are stronger, so the pawn is safer.', why: 'The pawn is exactly as safe with one defender of any kind. But the rook on b1 now has a single job, guarding a pawn, and has given up its other options.' },
+        { text: 'The developing move. It defends the pawn and brings a new piece into play, so I have answered the threat without losing a move.', correct: true, why: 'Yes. Question three: among the sound defences, choose the one that also improves your position. A defence that only defends leaves you a move behind. A defence that also develops leaves you level.' },
+        { text: 'Neither. Move the pawn forward out of the attack.', why: 'Sometimes that is right, but a pawn move cannot be taken back, and the square it leaves behind is weaker for good. That is the subject of the last lesson in this module.' },
+      ],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 1 5',
+      prompt: 'Explain why the knight jump to g5 was an empty threat in this position, while the knight jump to b5 against the queen was a useful one.',
+      ideas: [
+        { label: 'Black answers Ng5 by castling, a move he wanted anyway', keywords: ['castle', 'castles', 'castling', 'o-o', 'wanted', 'anyway', 'useful reply'] },
+        { label: 'After that the knight on g5 has nothing to do and gets chased back', keywords: ['h6', 'nothing to do', 'goes back', 'chased', 'retreat', 'wasted', 'lost time', 'two moves'] },
+        { label: 'Nb5 forces the queen to a worse square', keywords: ['queen', 'worse square', 'b8', 'forced', 'has to move', 'shuts in', 'rook on a8'] },
+        { label: 'The test: after the best reply, who has gained?', keywords: ['best reply', 'after the reply', 'who gained', 'who has gained', 'better off', 'better placed'] },
+      ],
+      model: 'After Ng5 Black castles. That defends f7 with a move he needed to play anyway, and the knight on g5 then has nothing to attack and will be chased back by the pawn to h6, so White has lost time. After Nb5 the queen has to leave c7 and its only reasonable square is b8, where it blocks the rook, while the knight stands better on b5 than on c3. The test is the position after the best reply: in the first case Black gained, in the second White did.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Judge a threat by the position after the best reply. Make the threats that leave you better off; skip the ones that help your opponent. Meet a threat by asking whether it is real, whether you have a bigger one, and which defence is the most useful.',
+      points: [
+        '**Hope chess**: playing a threat that only works if the opponent misses it. Find their best reply first.',
+        '**Winning threat**: no good answer. Play it.',
+        '**Useful threat**: there is an answer, but you have gained a better square or forced a concession. Play it.',
+        '**Empty threat**: the answer is a move they wanted, and your piece is no better off. Play an improving move instead.',
+        'Facing a threat: **is it real?** Then: **do I have a bigger threat?** Then: **which defence also improves my position?**',
+        'An attack on a defended piece of equal value threatens **an exchange**, no more. Look at the position after the exchange.',
+      ],
+      exceptions: [
+        'Against a much weaker or very short-of-time opponent an empty threat sometimes wins on the spot. It also teaches you a habit that stronger opponents will punish. Train the habit you want to have.',
+        'Some threats are worth making only to provoke a pawn move that weakens the opponent’s position for good. That is a useful threat, but you have to be able to say what the weakness is.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'Attacking something is always better than not attacking.', reality: 'Only if you are better off after the attack has been answered. Otherwise the improving move was stronger.' },
+    { myth: 'When my piece is attacked I must move it.', reality: 'First ask whether the threat is real and whether you have a bigger one. Moving the piece is the third option, not the first.' },
+    { myth: 'A defence is a defence.', reality: 'Among sound defences, the one that also develops or improves a piece is worth a whole move more.' },
+  ],
+  takeaways: [
+    'After the best reply, who has gained?',
+    'Winning and useful threats: yes. Empty threats: no.',
+    'Their threat: is it real, have I a bigger one, which defence is most useful?',
+    'An improving move beats an empty threat.',
+  ],
+  practice: { themes: ['tactic-or-not', 'zwischenzug'], count: 8, note: 'A mixed set: in some positions a forcing move wins, in others there is nothing and a quiet move is right. You decide which kind of position it is before you move, which is the judgement this lesson is about.' },
+  related: ['b2-m3-purpose', 'b2-m1-zwischenzug', 'b1-m4-tempo', 'b1-m2-forcing'],
+});

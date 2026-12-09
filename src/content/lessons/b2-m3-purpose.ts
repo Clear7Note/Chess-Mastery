@@ -1,0 +1,193 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b2-m3-purpose', band: 2, module: 'b2-m3', order: 1,
+  title: 'A purpose for every move',
+  summary: 'Most games at this level are not lost to one blunder but to five moves that did nothing. Learn the one-sentence test, the four honest purposes a move can have and the order to look for them in.',
+  objectives: [
+    'Say in one sentence what a move is for before playing it',
+    'Look for a purpose in a fixed order: forcing moves, the opponent’s idea, your worst piece, a target',
+    'Find the opponent’s idea before choosing a "natural" move',
+    'Recognise a move that has no purpose, even when it looks harmless',
+  ],
+  concepts: ['planning.purpose', 'thinking.opponent-plan', 'activity.worst-piece'],
+  prerequisites: ['b1-m6-routine', 'b2-m2-weak-pawns'],
+  minutes: 28, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'The one-sentence test',
+      fen: 'r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 7',
+      beats: [
+        b('A position from an Italian Game. Both sides have developed and castled, material is equal, and nothing is hanging. White has thirty-six legal moves.'),
+        b('In positions like this, players around 1200 often play a move because it *looks like chess*: a rook to the centre, a pawn one square up "to be safe". Then another. After five such moves they are worse and cannot say why.'),
+        b('The cure is a test you can apply to any move, yours or your opponent’s: **say in one sentence what it is for.** "It stops the knight coming to d4." "It attacks the weak pawn a second time." "It gets my worst piece into the game."'),
+        b('If the only sentence you can find is "it develops a piece" or "it can’t hurt", you have not found the purpose yet. Keep looking.'),
+      ],
+    },
+    {
+      kind: 'explain', title: 'Four honest purposes',
+      beats: [
+        b('A move can do one of four useful things. Look for them **in this order**, because the earlier ones matter more.'),
+        b('**1. Something forcing.** A check, capture or threat that wins material or mates, or a move that stops you losing material. If one exists, nothing else matters. This is the first stage of the course, and it never stops being first.'),
+        b('**2. Stop the opponent’s idea.** Ask what your opponent would do with a free move. If the answer hurts, your move must deal with it.', 'R:c6>d4'),
+        b('**3. Improve your worst piece.** If nothing is forcing and nothing is threatened, find the piece that does least and give it a job.'),
+        b('**4. Go after a target.** A weak pawn, an open file, an outpost: the things you learned in the last module. Bring another piece to bear on one.'),
+        b('The red arrow shows why the order matters here. Black has an idea, and it is a strong one.'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'What does Black want?',
+      prompt: 'You are White. The bishop on g4 pins your knight to the queen, and Black’s knight is ready to jump to d4. Compare four moves.',
+      moves: [
+        { san: 'h3', verdict: 'best', text: 'One sentence: **it makes the bishop decide before the knight arrives on d4.** If the bishop takes on f3 now, your queen recaptures and your pawns stay whole. That is purpose number two: stop the opponent’s idea.', line: 'h3 Bxf3 Qxf3 Nd4 Qd1', ann: ['G:h2>h3', 'R:h3>g4'] },
+        { san: 'Be3', verdict: 'good', text: 'One sentence: **it covers d4.** If the knight comes anyway, the bishop takes it. A move that develops a piece and stops the idea at the same time is a good move. An engine rates h3 a little higher because it settles the pin for good.', line: 'Be3 Nd4 Bxd4 exd4', ann: ['G:c1>e3', 'G:e3>d4'] },
+        { san: 'Re1', verdict: 'mistake', text: 'It looks like the most natural move on the board, and that is the danger. What is it for? "It puts a rook on a central file." The file is closed and the rook has nothing to do there. Meanwhile Black’s idea goes ahead untouched. The next step shows what happens.', line: 'Re1 Nd4', ann: ['R:c6>d4'] },
+        { san: 'a3', verdict: 'mistake', text: '"It keeps a piece out of b4." No black piece was going to b4. This is a move with no purpose, played in a position where Black has one.', line: 'a3 Nd4', ann: ['R:c6>d4'] },
+      ],
+    },
+    {
+      kind: 'sequence', title: 'The price of a natural move',
+      fen: 'r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 7',
+      beats: [b('Watch what follows the rook move. Count how many of Black’s moves pass the one-sentence test.')],
+      moves: [
+        { san: 'Re1', text: 'The move with no job to do.', ann: ['Y:e1'] },
+        { san: 'Nd4', text: 'The knight attacks the pinned knight a second time. It is defended only by the queen and the g-pawn, and it cannot move without losing the queen.', ann: ['R:d4>f3', 'R:g4>f3'] },
+        { san: 'Be3', text: 'White covers d4 one move too late: the knight is already there.' },
+        { san: 'Bxf3', text: 'Black takes. The queen cannot recapture, because the knight on d4 would take it.', ann: ['R:d4>f3'] },
+        { san: 'gxf3', text: 'So the pawn has to. The king’s cover now has a hole in it, and the f-pawns are doubled.', ann: ['Y:g2', 'Y:h3'] },
+        { san: 'Nh5', text: 'And Black starts on the next idea: this knight is heading for f4, and the queen for h4 or g5. An engine already puts Black about two pawns ahead, with equal material on the board.', ann: ['P:h5>f4', 'P:d8>h4'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'Every black move had a sentence',
+      beats: [
+        b('Go back over Black’s three moves. *The knight attacks the pinned piece again. The bishop takes while the queen cannot recapture. The second knight heads for the hole on f4.* Each one has a sentence, and each sentence follows from the one before. That is all a plan is at this level: a few moves in a row that serve the same purpose.'),
+        b('White’s rook move had no sentence. It was not a blunder you can see in one move: nothing was hanging after it. It cost the game anyway.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'A target',
+      fen: 'r2r2k1/pp2bppp/n2p4/2p5/2P1PB2/2N5/PP3PPP/R2R2K1 w - - 0 1',
+      prompt: 'White to move. Nothing is forcing, and Black has no threat. Run down the list: what is the target, and how do you bring one more piece to it?',
+      accept: [
+        { san: 'Rd2', text: 'The pawn on d6 is backward on a half-open file: no black pawn can ever defend it. Two pieces attack it and two defend it. The rook steps up so that the other rook can come to d1 behind it, and then there will be three.', grade: 'best' },
+        { san: 'Nd5', text: 'A move with a clear purpose too: the knight takes the outpost in front of the pawn and attacks the bishop that defends it. An engine rates doubling the rooks a little higher, because the knight can go to d5 at any time, while the rooks need two moves to line up.', grade: 'good' },
+        { san: 'Nb5', text: 'A third attacker at once, and a real threat to the pawn. It passes the one-sentence test. An engine rates doubling the rooks a little higher: the knight can be challenged on b5, while a second rook on the d-file is there to stay.', grade: 'good' },
+      ],
+      wrong: [
+        { san: 'a3', text: 'Say the sentence. "It keeps the knight out of b4." But the knight was never going to b4: it is needed on the other side, to defend d6. You have given Black a free move in a position where you had a target.', tag: 'missed-plan' },
+        { san: 'Rd3', text: 'The right idea on the wrong square. Here the rook can be hit by the knight coming to b4, and Black gains exactly the move he needs.', tag: 'missed-plan', line: 'Rd3 Nb4' },
+      ],
+      otherwise: 'Find the black pawn that no other pawn can defend. Count what attacks it and what defends it.',
+      hints: ['The pawn on d6 has no pawn beside or behind it that could protect it.', 'Attackers: the rook on d1 and the bishop. Defenders: the rook on d8 and the bishop on e7. You need a third attacker.', 'The rook on a1 does nothing. Make room for it on the d-file: Rd2.'],
+      check: 'top',
+      reply: { move: 'Nc7', beats: [b('Black answers with the knight from the edge of the board.', 'G:a6>c7')] },
+      ex: {
+        quick: 'The rook makes room for its partner on the file that leads to the weak pawn.',
+        purpose: 'Purpose number four: bring another piece to bear on a target. And it is purpose number three as well, because the piece that will arrive on d1 is the rook that was doing nothing on a1.',
+        opponent: 'Black has to find a third defender, and has one move to start looking.',
+        pattern: 'A backward pawn on a half-open file: double the rooks in front of it.',
+      },
+    },
+    {
+      kind: 'squares', title: 'Your opponent has purposes too', what: 'squares',
+      prompt: 'Black has just played the knight from a6 to c7. Apply the test to *his* move. Tap the square the knight is heading for.',
+      answer: ['e8'],
+      right: 'From e8 the knight defends d6. Black saw that you were about to attack the pawn three times and is bringing a third defender, and the piece he chose for the job is the one that was doing nothing on the edge of the board. That is a good move, and you should expect good moves.',
+      wrongText: 'Which squares can the knight reach from c7, and from which of them would it protect the pawn on d6? One of them is covered by your knight and your c-pawn.',
+      revealAnn: ['G:c7>e8', 'G:e8>d6'],
+      hints: ['From c7 the knight can go to a6, a8, b5, d5, e6 and e8.', 'A knight on b5 or e8 would defend d6. On b5 it would simply be taken.'],
+    },
+    {
+      kind: 'sequence', title: 'Purpose against purpose',
+      beats: [b('Both sides carry on with what they started.')],
+      moves: [
+        { san: 'Rad1', text: 'Three attackers: two rooks and the bishop.', ann: ['R:d1>d6', 'R:f4>d6'] },
+        { san: 'Ne8', text: 'Three defenders: rook, bishop and knight. The pawn holds. White has not won anything, but look at the difference between the armies: every white piece is active and free to look for a second target, and three black pieces are tied to one pawn. An engine gives White an advantage worth about two pawns here, with material equal.', ann: ['G:e8>d6', 'G:e7>d6', 'G:d8>d6'] },
+      ],
+    },
+    {
+      kind: 'move', title: 'The worst piece',
+      fen: 'r4rk1/pp1q2p1/n2b3p/2pPpP2/8/PP1P1RPN/1B1Q3P/5RK1 b - - 2 23', orient: 'b',
+      prompt: 'You are Black, a pawn down. This position is from a practice game. Nothing is forcing. Which of your pieces is doing least, and where does it belong?',
+      accept: [{ san: 'Nc7', text: 'The knight on the edge of the board attacked nothing. From c7 it attacks the pawn on d5, which the queen attacks as well and which nothing defends. One move: the worst piece has a job, and the job wins the pawn back.', grade: 'best' }],
+      wrong: [
+        { san: 'Nb4', text: 'The knight does get off the edge, but on b4 the a-pawn takes it.', tag: 'hanging-piece', line: 'Nb4 axb4' },
+        { san: 'Nb8', text: 'The knight is looking for a way back into the game through d7, but that takes two moves and aims at nothing. From c7 it attacks a pawn at once.', tag: 'missed-plan' },
+        { san: 'Qxf5', text: 'Count the captures on f5: White takes the queen with the rook, and after the rooks come off you have given a queen and a rook for a rook and a pawn.', tag: 'calculation', line: 'Qxf5 Rxf5 Rxf5 Rxf5' },
+      ],
+      otherwise: 'Look at each black piece and ask what it attacks or defends. One of them does neither.',
+      hints: ['The knight on a6 attacks only b4 and c7, and b4 is guarded by a pawn.', 'Which white pawn is attacked by your queen and defended by nothing?', 'Nc7 attacks the pawn on d5 a second time.'],
+      check: 'top',
+      ex: {
+        quick: 'The knight leaves the edge of the board and attacks an undefended pawn.',
+        purpose: 'Purposes three and four in one move: the worst piece improves, and it improves by attacking a target.',
+        opponent: 'White cannot hold the pawn on d5. He will look for play on the kingside with the pawn on f5 and the rooks behind it, so Black will need care after winning the pawn back.',
+        pattern: 'A knight on the rim: find the square from which it attacks something.',
+        alternatives: [{ san: 'Rf7', verdict: 'inferior', text: 'A solid move that prepares to double rooks, but it leaves the knight where it is and the pawn on d5 alive.' }],
+      },
+    },
+    {
+      kind: 'choice', title: 'Which sentence is a purpose?',
+      prompt: 'Four players explain a move they are about to play. Only one of them has found a purpose. Which?',
+      options: [
+        { text: '"It puts my rook on the same file as his queen. There are three pieces in between, but you never know."', why: 'A line with three pieces on it is not a line. If you cannot say how the pieces in between will disappear, the rook is aimed at nothing.' },
+        { text: '"His knight wants to come to f4. This pawn move takes that square away."', correct: true, why: 'That is purpose number two, stated exactly: what the opponent wants, and how the move stops it. Whether it is the best move still has to be checked, but it is a real reason.' },
+        { text: '"It attacks his bishop."', why: 'Half a sentence. What happens after the bishop moves away? If it goes to a better square, the move helped your opponent. The lesson after next is about exactly this.' },
+        { text: '"I have not moved this piece yet."', why: 'Development is a purpose in the opening, while pieces are still at home. Once they are out, each move needs a reason of its own.' },
+      ],
+    },
+    {
+      kind: 'choice', title: 'The order matters',
+      fen: 'r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 6 7',
+      prompt: 'Back to the first position. A player with White thinks: "My worst piece is the bishop on c1, so I will develop it to d2." What went wrong in his thinking?',
+      options: [
+        { text: 'Nothing. Improving the worst piece is always right.', why: 'It is right when the earlier questions have been asked and answered. Here the second question, what does my opponent want, has a painful answer, and Bd2 does nothing about the knight coming to d4.' },
+        { text: 'He skipped a question. Before improving a piece he should have asked what Black wants to do.', correct: true, why: 'Yes. The list is in order for a reason. The bishop does need developing, and Be3 does it on a square that also covers d4. Same piece, one square further, and the move answers question two and question three together.' },
+        { text: 'The bishop on c1 is not his worst piece.', why: 'It is a fair candidate: it has not moved. The mistake is not in the choice of piece but in what was skipped before choosing.' },
+      ],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: 'r2r2k1/pp2bppp/n2p4/2p5/2P1PB2/2N5/PP3PPP/R2R2K1 w - - 0 1',
+      prompt: 'This is the position where you played the rook to d2. Explain what the move was for, and what Black’s reply with the knight was for.',
+      ideas: [
+        { label: 'The d6 pawn is a target: backward, on a half-open file, no pawn can defend it', keywords: ['d6', 'backward', 'weak pawn', 'target', 'half-open', 'cannot be defended', 'no pawn'] },
+        { label: 'Rd2 makes room to double rooks and add a third attacker', keywords: ['double', 'doubling', 'rad1', 'third attacker', 'second rook', 'make room', 'both rooks'] },
+        { label: 'The rook on a1 was doing nothing', keywords: ['a1', 'doing nothing', 'worst piece', 'idle', 'unused', 'inactive'] },
+        { label: 'Black’s knight goes via c7 to e8 as a third defender', keywords: ['e8', 'third defender', 'defend d6', 'defends d6', 'c7'] },
+      ],
+      model: 'The pawn on d6 is backward on a half-open file, so no black pawn can ever protect it and it has to be defended by pieces. It was attacked twice and defended twice. Rd2 makes room for the rook on a1, which was doing nothing, to come to d1 as a third attacker. Black’s knight was his worst piece, on the edge of the board, and he sent it through c7 to e8 to be the third defender. The pawn held, but White’s pieces were all active and three of Black’s were tied to one pawn.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Before you play a move, say in one sentence what it is for. Look for the sentence in a fixed order: something forcing, the opponent’s idea, your worst piece, a target.',
+      points: [
+        '**The one-sentence test.** "It develops" and "it can’t hurt" are not sentences once the opening is over.',
+        '**Forcing moves first.** If a check, capture or threat wins something, or you are about to lose something, that is the purpose.',
+        '**Then the opponent’s idea.** What would they play with a free move? If it hurts, deal with it.',
+        '**Then your worst piece.** Give the piece that does least a job.',
+        '**Then a target.** Bring one more piece to bear on a weak pawn, an open file or an outpost.',
+        'The best moves answer **two questions at once**: Be3 developed a piece and covered d4; the knight to c7 improved the worst piece and attacked a pawn.',
+        'A **plan** at this level is a few moves in a row that serve the same purpose.',
+      ],
+      exceptions: [
+        'Sometimes no move has a clear purpose and several are equally good. Then choose one that does no harm, quickly, and save your time for the moves that matter. The test is there to catch purposeless moves in positions that do have a point.',
+        'A purpose does not make a move good. "It attacks the pawn" still has to survive the blunder check.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'A natural developing move cannot be a mistake.', reality: 'It can, when the opponent has an idea and the natural move ignores it. The rook move to e1 lost two pawns’ worth of position without hanging anything.' },
+    { myth: 'A plan is a long sequence I have to calculate.', reality: 'A plan is a purpose that lasts for a few moves: this pawn is weak, so my pieces go there.' },
+    { myth: 'Quiet little pawn moves are always safe.', reality: 'They cost a move, and a move is what your opponent needs to carry out an idea.' },
+  ],
+  takeaways: [
+    'One sentence: what is this move for?',
+    'Forcing moves, their idea, my worst piece, a target: in that order.',
+    'Expect your opponent’s moves to have a purpose, and find it.',
+    'Two purposes in one move beat one.',
+  ],
+  practice: { themes: ['quiet'], count: 8, note: 'Positions from practice games with no tactic in them. Any sound move is accepted; before you play, say to yourself in one sentence what your move is for.' },
+  related: ['b1-m6-routine', 'b1-m1-worst-piece', 'b2-m2-weak-pawns'],
+});

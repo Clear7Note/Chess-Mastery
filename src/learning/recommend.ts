@@ -71,6 +71,10 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // positional foundations: quiet positions in which one positional move of that kind is clearly best
   'structure.files': ['open-file'], 'structure.outposts': ['outpost'], 'structure.weak-pawns': ['weak-pawn'], 'structure.passed-pawns': ['passed-pawn'],
   'structure.chains': ['pawn-lever'], 'pieces.bishops': ['bishop-activity'], 'pieces.seventh-rank': ['seventh-rank'], 'strategy.space': ['space'],
+  // stage 2 planning: quiet positions for "a purpose for every move"; positions where the least mobile piece gets a better square
+  'planning.purpose': ['quiet'], 'planning.worst-piece': ['worst-piece'],
+  // the other planning ideas are practised as decisions: is there a tactic at all, exchange or keep, is this pawn move safe
+  'planning.threats': ['tactic-or-not'], 'planning.trades': ['trade-decision'], 'planning.simplify': ['trade-uneven'], 'planning.irreversible': ['pawn-move-check'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?

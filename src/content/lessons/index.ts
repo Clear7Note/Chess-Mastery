@@ -46,5 +46,11 @@ import b2_m2_passed_pawns from './b2-m2-passed-pawns';
 import b2_m2_seventh_rank from './b2-m2-seventh-rank';
 import b2_m2_space from './b2-m2-space';
 import b2_m2_weak_pawns from './b2-m2-weak-pawns';
+import b2_m3_irreversible from './b2-m3-irreversible';
+import b2_m3_purpose from './b2-m3-purpose';
+import b2_m3_simplify from './b2-m3-simplify';
+import b2_m3_threats from './b2-m3-threats';
+import b2_m3_trades from './b2-m3-trades';
+import b2_m3_worst_piece from './b2-m3-worst-piece';
 
-export const ALL_LESSONS: Lesson[] = [b1_m1_activity, b1_m1_coordination, b1_m1_minor, b1_m1_values, b1_m1_worst_piece, b1_m2_blunder_check, b1_m2_forcing, b1_m2_hanging, b1_m2_what_changed, b1_m3_back_rank, b1_m3_combinations, b1_m3_defender, b1_m3_discovered, b1_m3_forks, b1_m3_pins, b1_m3_skewers, b1_m3_trapped, b1_m4_development, b1_m4_exceptions, b1_m4_king_safety, b1_m4_tempo, b1_m4_transition, b1_m5_king_pawn_race, b1_m5_kqk, b1_m5_krk, b1_m5_mating_patterns, b1_m5_opposition, b1_m6_routine, b2_m1_anticipation, b2_m1_clearance, b2_m1_decoy, b2_m1_deflection, b2_m1_exchange_sac, b2_m1_greek_gift, b2_m1_interference, b2_m1_multi_move, b2_m1_smothered, b2_m1_zwischenzug, b2_m2_bishops, b2_m2_chains, b2_m2_files, b2_m2_outposts, b2_m2_passed_pawns, b2_m2_seventh_rank, b2_m2_space, b2_m2_weak_pawns];
+export const ALL_LESSONS: Lesson[] = [b1_m1_activity, b1_m1_coordination, b1_m1_minor, b1_m1_values, b1_m1_worst_piece, b1_m2_blunder_check, b1_m2_forcing, b1_m2_hanging, b1_m2_what_changed, b1_m3_back_rank, b1_m3_combinations, b1_m3_defender, b1_m3_discovered, b1_m3_forks, b1_m3_pins, b1_m3_skewers, b1_m3_trapped, b1_m4_development, b1_m4_exceptions, b1_m4_king_safety, b1_m4_tempo, b1_m4_transition, b1_m5_king_pawn_race, b1_m5_kqk, b1_m5_krk, b1_m5_mating_patterns, b1_m5_opposition, b1_m6_routine, b2_m1_anticipation, b2_m1_clearance, b2_m1_decoy, b2_m1_deflection, b2_m1_exchange_sac, b2_m1_greek_gift, b2_m1_interference, b2_m1_multi_move, b2_m1_smothered, b2_m1_zwischenzug, b2_m2_bishops, b2_m2_chains, b2_m2_files, b2_m2_outposts, b2_m2_passed_pawns, b2_m2_seventh_rank, b2_m2_space, b2_m2_weak_pawns, b2_m3_irreversible, b2_m3_purpose, b2_m3_simplify, b2_m3_threats, b2_m3_trades, b2_m3_worst_piece];

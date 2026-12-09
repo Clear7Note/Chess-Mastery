@@ -17,17 +17,30 @@ export interface Puzzle {
   kind?: 'positional';
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
+/** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
+export interface TradePosition {
+  id: string; fen: string; trade: string; keep: string; verdict: 'trade' | 'keep'; scoreTrade: number; scoreKeep: number;
+  lineTrade: string[]; lineKeep: string[]; /** material balance from the mover's side, in points */ diff: number; piece: 'q' | 'r' | 'm'; rating: number; source: 'generated';
+}
+/** "is this pawn move safe?": one quiet pawn move, either close to the engine's best or clearly losing for a reason connected with the pawn */
+export interface PawnMovePosition {
+  id: string; fen: string; move: string; safe: boolean; /** centipawns worse than the best move */ loss: number; best: string; refutation: string[];
+  cost?: 'unguarded-piece' | 'unguarded-square' | 'opened-line' | 'pawn-lost'; rating: number; source: 'generated';
+}
 
-const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[] };
+const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
 export const POSITIONAL: Puzzle[] = raw.positional ?? [];
-/** themes of the positional set, in the order of the positional-foundations module */
-export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space'];
+export const TRADES: TradePosition[] = raw.trades ?? [];
+export const PAWN_MOVES: PawnMovePosition[] = raw.pawnMoves ?? [];
+/** themes of the positional set, in the order of the positional-foundations module, then the planning module */
+export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
   'open-file': 'Rooks and open files', outpost: 'Outposts', 'weak-pawn': 'Pressure on a weak pawn', 'passed-pawn': 'Passed pawns',
   'pawn-lever': 'Pawn levers', 'bishop-activity': 'Activating a bishop', 'seventh-rank': 'Rook to the seventh rank', space: 'Gaining space',
+  'worst-piece': 'Improving the worst piece',
 };
 export const PRACTICE_META = { generatedAt: raw.generatedAt, engine: raw.engine, note: raw.note };
 
@@ -37,7 +50,16 @@ export const OPENING_QUIET = QUIET.filter((q) => fullmove(q.fen) <= 12);
 
 /** not a tag on positions: a drill built from the move that allowed each tactic ("is this move safe?") */
 export const BLUNDER_CHECK_THEME = 'blunder-check';
-export const THEME_LABEL: Record<string, string> = { ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?' };
+/** not tags on tactical positions either: drills with their own kind of question */
+export const DETECT_THEME = 'tactic-or-not';
+export const TRADE_THEME = 'trade-decision';
+/** the same drill, from positions in which one side is at least two points ahead */
+export const TRADE_UNEVEN_THEME = 'trade-uneven';
+export const PAWN_MOVE_THEME = 'pawn-move-check';
+export const THEME_LABEL: Record<string, string> = {
+  ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
+  [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+};
 export const themeLabel = (t: string) => THEME_LABEL[t] ?? t.replace(/-/g, ' ');
 
 /** the theme a puzzle is "about": the most specific label the detector found */
@@ -73,5 +95,29 @@ export function pickPuzzles(o: PickOptions): Puzzle[] {
 export function pickQuiet(n: number, opening = false, exclude?: Set<string>, rand: () => number = Math.random): QuietPosition[] {
   const pool = (opening ? OPENING_QUIET : QUIET).filter((q) => !exclude?.has(q.id));
   return [...pool].map((q) => ({ q, k: rand() })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.q);
+}
+const shuffled = <T,>(xs: T[], rand: () => number) => xs.map((x) => ({ x, k: rand() })).sort((a, b) => a.k - b.k).map((x) => x.x);
+type Seen = Record<string, { seen: number; ok: number; last: number }>;
+/** two kinds in turn, unseen first, so that neither answer is the safe guess */
+function balanced<T extends { id: string }>(a: T[], b: T[], n: number, seen: Seen | undefined, rand: () => number): T[] {
+  const order = (xs: T[]) => { const s = shuffled(xs, rand); return [...s.filter((x) => !seen?.[x.id]), ...s.filter((x) => seen?.[x.id])]; };
+  const A = order(a), B = order(b); const out: T[] = [];
+  for (let i = 0; out.length < n && (i < A.length || i < B.length); i++) { if (i < A.length) out.push(A[i]); if (i < B.length && out.length < n) out.push(B[i]); }
+  return shuffled(out, rand);
+}
+/** how far ahead (positive) or behind the mover is in a trade position before it counts as uneven */
+export const UNEVEN_MATERIAL = 2;
+export interface PickTradeOptions { n: number; uneven?: boolean; seen?: Seen; exclude?: Set<string>; rand?: () => number }
+/** "Trade or keep?" positions, half of them with each answer as far as the bank allows. */
+export function pickTrades(o: PickTradeOptions): TradePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = TRADES.filter((t) => !o.exclude?.has(t.id) && (!o.uneven || Math.abs(t.diff) >= UNEVEN_MATERIAL));
+  return balanced(pool.filter((t) => t.verdict === 'trade'), pool.filter((t) => t.verdict === 'keep'), o.n, o.seen, rand);
+}
+/** "Is this pawn move safe?" positions, half safe and half not. */
+export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): PawnMovePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
+  return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
 export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id);

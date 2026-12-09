@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../../src/content';
 import { CONCEPTS } from '../../src/content/concepts';
-import { PUZZLES, THEME_COUNTS } from '../../src/content/practice';
+import { PAWN_MOVES, POSITIONAL, PUZZLES, QUIET, THEME_COUNTS, TRADES, UNEVEN_MATERIAL } from '../../src/content/practice';
 import { CONCEPT_THEMES, bankCovers, bandProgress, nextLesson } from '../../src/learning/recommend';
 
 const done = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, { done: true, step: 0 }])) as never;
@@ -41,6 +41,21 @@ describe('which practice positions count as evidence for an idea', () => {
       expect(n, `${c.id}: only ${n} positions`).toBeGreaterThanOrEqual(12);
     }
   });
+  it('every idea of the planning module has a real practice set behind it, and no other theme counts for it', () => {
+    const size: Record<string, number> = {
+      quiet: QUIET.length, 'worst-piece': POSITIONAL.filter((p) => p.themes.includes('worst-piece')).length, 'tactic-or-not': Math.min(PUZZLES.length, QUIET.length),
+      'trade-decision': TRADES.length, 'trade-uneven': TRADES.filter((t) => Math.abs(t.diff) >= UNEVEN_MATERIAL).length, 'pawn-move-check': PAWN_MOVES.length,
+    };
+    const planning = CONCEPTS.filter((c) => c.id.startsWith('planning.'));
+    expect(planning.length).toBe(6);
+    for (const c of planning) {
+      const themes = CONCEPT_THEMES[c.id];
+      expect(themes, `${c.id} has no practice themes`).toHaveLength(1);
+      expect(size[themes[0]], `${c.id}: ${themes[0]}`).toBeGreaterThanOrEqual(12);
+      expect(bankCovers(c.id, themes[0])).toBe(true);
+      expect(bankCovers(c.id, 'fork'), `${c.id} must not be credited for a fork`).toBe(false);
+    }
+  });
   it('each stage-2 lesson asks first for positions of its own idea', () => {
     for (const l of LESSONS.filter((x) => x.band === 2)) {
       const own = CONCEPT_THEMES[l.concepts[0]] ?? [];
@@ -60,7 +75,7 @@ describe('the course continues into stage 2', () => {
   });
   it('stage-2 progress counts written lessons against all planned chapters', () => {
     const bp = bandProgress(2, { lessons: done(['b2-m1-multi-move']), evidence: [] });
-    expect(bp.lessons).toBe(18);
+    expect(bp.lessons).toBe(24);
     expect(bp.done).toBe(1);
     expect(bp.planned).toBeGreaterThan(bp.lessons);
   });

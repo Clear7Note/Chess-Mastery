@@ -140,9 +140,11 @@ async function run() {
     assert(n === 10, `expected 10 lesson links in the first module of band 2, found ${n}`);
     const m2 = await band.locator('a[href*="#/lesson/b2-m2-"]').count();
     assert(m2 === 8, `expected 8 lesson links in the second module of band 2, found ${m2}`);
-    const outlineLinks = await page.locator('[data-testid=module-b2-m3] a').count();
+    const m3 = await band.locator('a[href*="#/lesson/b2-m3-"]').count();
+    assert(m3 === 6, `expected 6 lesson links in the third module of band 2, found ${m3}`);
+    const outlineLinks = await page.locator('[data-testid=module-b2-m4] a').count();
     assert(outlineLinks === 0, 'an outlined module must not link to lessons');
-    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m3]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
+    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m4]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band must not offer a stage check');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -240,7 +242,7 @@ async function run() {
   await test('practice arena: positional sets are offered and an open-file drill opens', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=positional-themes]');
-    for (const t of ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    for (const t of ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
     await page.locator('[data-testid=theme-open-file]').click();
     await page.waitForSelector('[data-testid=puzzle]');
     assert(/quiet move/i.test((await page.locator('[data-testid=prompt]').textContent()) ?? ''), 'a positional position should say the answer is a quiet move');
@@ -261,6 +263,89 @@ async function run() {
     await page.locator('[data-testid=blunder-opt-safe]').click();
     await page.waitForSelector('[data-testid=next-item]');
     assert(/wins material|mate/i.test((await page.locator('.feedback').first().textContent()) ?? ''), 'the punishment of the unsafe move should be explained');
+  });
+
+  await test('planning lesson: find the two holes left by a pawn move', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b2-m3-irreversible`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    // walk forward to the "which squares are gone for good?" step, answering the two move steps on the way
+    const answers: Record<string, [string, string]> = { 'rnbqkbnr/pppp2pp/8/4p3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 0 4': ['d1', 'h5'], 'r1bqk2r/1pp2pp1/7p/p3b3/2Pp3P/PQ1BP3/1P1N1PP1/2R1K2R w K - 0 16': ['b3', 'b5'] };
+    for (let guard = 0; guard < 120 && !(await page.locator('[data-testid=check-btn]').count()); guard++) {
+      const fen = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
+      const advance = (await page.locator('[data-testid=advance-btn]').count()) || (await page.locator('[data-testid=next-btn]').count());
+      const option = page.locator('.option button.btn.sm').first();
+      if (advance) { for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; } }
+      else if (await option.count()) await option.click();
+      else if (fen && answers[fen]) { await move(page, answers[fen][0], answers[fen][1]); await page.waitForTimeout(500); }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=check-btn]');
+    for (const sq of ['f6', 'h6']) { const xy = await squareXY(page, sq); await page.mouse.click(xy.x, xy.y); await page.waitForTimeout(120); }
+    await page.locator('[data-testid=check-btn]').click();
+    await page.waitForSelector('[data-testid=feedback]');
+    assert(/Correct/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), 'f6 and h6 should be accepted');
+    await page.screenshot({ path: join(SHOTS, 'lesson-planning-desktop.png') });
+  });
+
+  await test('practice arena: trade or keep? gives both lines and the engine verdict', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=mode-trade]').click();
+    await page.waitForSelector('[data-testid=trade-item]');
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=trade-opt-trade]:not([disabled])');
+      const verdict = await page.locator('[data-testid=trade-item]').getAttribute('data-verdict');
+      assert(verdict === 'trade' || verdict === 'keep', `unexpected verdict ${verdict}`);
+      seen.add(verdict);
+      // answer the first one correctly and look at the explanation; answer the rest with "exchange" every time
+      await page.locator(`[data-testid=trade-opt-${i === 0 ? verdict : 'trade'}]`).click();
+      await page.waitForSelector('[data-testid=trade-feedback]');
+      if (i === 0) {
+        const text = (await page.locator('[data-testid=trade-feedback]').textContent()) ?? '';
+        assert(/The engine agrees/.test(text), 'the right answer should be confirmed');
+        assert(/Exchange \(/.test(text) && /Keep \(/.test(text), 'both lines should be shown with their scores');
+        const before = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
+        await page.locator('[data-testid=trade-show-trade]').click();
+        await page.waitForTimeout(200);
+        assert(before !== (await page.locator('[data-testid=board]').first().getAttribute('data-fen')), 'showing the exchange line should change the board');
+        await page.screenshot({ path: join(SHOTS, 'practice-trade-desktop.png') });
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(seen.size === 2, 'a set of eight should contain both exchanges to make and exchanges to decline');
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/Trading intelligently/.test(summary), 'the session should be credited to the trading idea');
+    assert(!/8\/8/.test(summary), 'always answering "exchange" must not score full marks');
+  });
+
+  await test('practice: is this pawn move safe? explains what the pawn was guarding', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=pawn-move-check&concept=planning.irreversible&n=6`, { waitUntil: 'networkidle' });
+    let sawUnsafe = false, sawSafe = false;
+    for (let i = 0; i < 6; i++) {
+      await page.waitForSelector('[data-testid=pawn-opt-safe]:not([disabled])');
+      const safe = (await page.locator('[data-testid=pawn-item]').getAttribute('data-safe')) === 'yes';
+      await page.locator(`[data-testid=pawn-opt-${safe ? 'safe' : 'bad'}]`).click();
+      await page.waitForSelector('[data-testid=pawn-feedback]');
+      const text = (await page.locator('[data-testid=pawn-feedback]').textContent()) ?? '';
+      assert(/the pawn guarded/.test(text) && /cannot go back/.test(text), 'the answer should say what the pawn guarded');
+      if (safe) { sawSafe = true; assert(/finds nothing against/.test(text), 'a safe move should say the engine finds nothing against it'); }
+      else {
+        assert(/pawns worse than/.test(text), 'an unsafe move should say how much it loses');
+        if (!sawUnsafe) { await page.waitForTimeout(1300); await page.screenshot({ path: join(SHOTS, 'practice-pawn-move-desktop.png') }); }
+        sawUnsafe = true;
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(sawSafe && sawUnsafe, 'a set should contain safe and unsafe pawn moves');
+    await page.waitForSelector('[data-testid=drill-summary]');
+    assert(/Irreversible moves/.test((await page.locator('[data-testid=drill-summary]').textContent()) ?? ''), 'the session should be credited to irreversible moves');
+  });
+
+  await test('planning practice: the threats lesson leads to "tactic or no tactic?"', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=tactic-or-not,zwischenzug&concept=planning.threats&n=4`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=detect-yes]');
+    assert(/Tactic or no tactic/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the detection drill should open');
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

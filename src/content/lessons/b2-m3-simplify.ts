@@ -1,0 +1,182 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b2-m3-simplify', band: 2, module: 'b2-m3', order: 5,
+  title: 'Simplify when ahead, complicate when behind',
+  summary: 'The same exchange can be right for one player and wrong for the other, depending on who has more material. Learn how to bring an extra piece home safely, and what a player who is behind should look for instead of resigning in his head.',
+  objectives: [
+    'With extra material, exchange pieces, keep pawns and put safety before further gains',
+    'Recognise the opponent’s last source of counterplay and remove it',
+    'When behind, keep pieces on, exchange pawns, and know the endings a piece up that cannot be won',
+    'Look for stalemate and perpetual check before giving up a lost position',
+  ],
+  concepts: ['planning.simplify', 'planning.trades', 'endgame.stalemate'],
+  prerequisites: ['b2-m3-trades', 'b1-m1-values', 'b1-m5-mating-patterns'],
+  minutes: 30, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'Why exchanges help the side that is ahead',
+      fen: '3r1k1r/pp4pp/4bb2/2p2p2/8/2Nq1QP1/PP3PBP/R1B1K2R w KQ - 2 19',
+      beats: [
+        b('In the last lesson, being ahead in material was on the list of reasons to exchange. Here is why, in numbers.'),
+        b('Suppose you have five pieces against four. Your opponent’s four can still create threats, defend each other and set traps: the extra piece is one fifth of your army. Exchange three pairs and it is two against one. Now your extra piece is half of everything you have, and his one piece cannot attack and defend at the same time.'),
+        b('The extra material has not grown. What has shrunk is everything that could compensate for it: his attack, his active pieces, his chances to confuse you.'),
+        b('This position is from a practice game. White has a knight more and Black has a pawn more, so White is two points ahead. But look at Black’s queen on d3. It stops White from castling, and both black bishops are aimed at the white queenside.', 'R@d3', 'R:d3>f1', 'R:f6>c3', 'R:e6>a2'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Take the sting out',
+      prompt: 'White to move. You are ahead in material, and Black’s activity is his whole compensation. Which piece is that activity built on?',
+      accept: [{ san: 'Qxd3', text: 'The queens come off. Black’s rook recaptures, but a rook on d3 does not stop you castling, and without his queen Black has no attack to make up for the missing piece. You have exchanged the one enemy piece that was worth more than its points.', grade: 'best' }],
+      wrong: [
+        { san: 'Bf4', text: 'A developing move, and White is still winning after it. But the queen stays on d3, your king stays in the middle, and you have to go on finding accurate moves. Exchanging queens made the rest of the game easy; this keeps it hard.', tag: 'conversion', soft: true },
+        { san: 'Qxb7', text: 'A pawn is not what you need. With your queen gone from the defence, the bishop takes on c3 with check and Black’s attack breaks through.', tag: 'missed-threat', line: 'Qxb7 Bxc3+' },
+        { san: 'Qe2', text: 'This offers the exchange on worse terms: Black takes the knight on c3 with check first.', tag: 'calculation', line: 'Qe2 Bxc3+' },
+      ],
+      otherwise: 'You are ahead. Which enemy piece is causing all the trouble, and can you exchange it?',
+      hints: ['Black’s queen keeps your king in the centre.', 'Your queen and his are facing each other.', 'Qxd3.'],
+      check: 'top',
+      reply: { move: 'Rxd3', beats: [b('The rook takes back. Now White castles, and the game is a matter of bringing the extra knight to bear.', 'G:e1>g1')] },
+      ex: {
+        quick: 'White exchanges queens to end Black’s activity.',
+        purpose: 'To turn a position that is winning but dangerous into one that is winning and safe.',
+        opponent: 'Black would much rather keep the queens on. If you had not taken, he would have avoided the exchange.',
+        pattern: 'Ahead in material with an exposed king: exchange queens first, win later.',
+      },
+    },
+    {
+      kind: 'explain', title: 'A checklist for the side that is ahead',
+      beats: [
+        b('When you are clearly ahead, a piece or more, the game changes character. You no longer need to find the best move. You need to avoid the one bad one.'),
+        b('**Exchange pieces, keep pawns.** Pieces are what your opponent attacks with. Pawns are what you will eventually win with: an extra piece wins by helping a pawn to promote, and for that there must be pawns left.'),
+        b('**Safety before gain.** Before taking anything more, ask what your opponent’s last threat is and remove it. One more pawn is worth nothing if it costs you the piece back, or the king.'),
+        b('**Keep it simple.** Between two winning moves, choose the one after which you have less to calculate.'),
+        b('**Give some back if it ends the game.** If returning part of your extra material leaves a position you know how to win, that is a good exchange.'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'One more pawn?',
+      fen: '4r1k1/pp3ppp/8/4q3/8/1QN5/PP3PPP/3R2K1 w - - 0 1',
+      prompt: 'You are White, a knight ahead. The pawn on b7 can be taken. Compare three moves.',
+      moves: [
+        { san: 'Qxb7', verdict: 'mistake', text: 'Safety before gain. Your king has no escape square, and your queen has just left the defence. The black queen checks on e1, and after the rook takes it the black rook takes back with mate. A whole knight ahead, and the game is lost in two moves.', line: 'Qxb7 Qe1+ Rxe1 Rxe1#', ann: ['R:e5>e1', 'R:e8>e1'] },
+        { san: 'g3', verdict: 'best', text: 'The king gets an escape square, and Black’s only idea has gone. The pawn on b7 will still be there next move, and then you can take it in peace.', ann: ['G:g2>g3', 'Y:g2'] },
+        { san: 'Qb5', verdict: 'best', text: 'This offers an exchange of queens. If Black accepts, you are a knight up in an ending with no danger at all. If he moves his queen away, you have gained a move for the escape square. Either way the back rank stops being a problem.', line: 'Qb5 Qxb5 Nxb5', ann: ['G:b3>b5'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'Now turn the board round',
+      beats: [
+        b('Everything on that checklist has a mirror image. If exchanges of pieces help the side that is ahead, they hurt the side that is behind.'),
+        b('**Keep pieces on.** Every piece you keep is a chance of a threat, and a chance for your opponent to go wrong.'),
+        b('**Exchange pawns.** An extra piece needs pawns to win with. King and knight against king is a draw. King and bishop against king is a draw. Each pawn that leaves the board brings those endings closer.'),
+        b('**Stay active.** A passive position a piece down loses without a fight. An active one makes your opponent calculate.'),
+        b('**Know the escapes.** Stalemate and perpetual check save half a point from positions no amount of material can rescue.'),
+        b('One caution. Most of this cannot be checked by an engine. An engine assumes the best reply to everything, and against best play a lost position is lost whichever way you lose it. The advice is about making the win as hard as possible for a human being. The next two positions are the part that can be checked.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'The last pawn',
+      fen: '8/3n4/1PK2k2/3B4/8/8/8/8 b - - 0 1', orient: 'b',
+      prompt: 'You are Black. White has a bishop and a pawn against your knight, the pawn is two squares from promotion, and your knight is attacked. Find the move that draws.',
+      accept: [{ san: 'Nxb6', text: 'The knight takes the last pawn and is taken in turn. What is left is king and bishop against king, and that cannot be won: there is no way to give mate with a single bishop. You are a whole piece down, and it is a draw.', grade: 'best' }],
+      wrong: [
+        { san: 'Nb8+', text: 'The check saves the knight for a moment, but the pawn stays on the board, and it is the pawn that wins. After the king steps aside White pushes it and you cannot stop it.', tag: 'endgame-technique', line: 'Nb8+ Kd6' },
+        { san: 'Ne5+', text: 'The knight escapes with check, but away from the pawn. White’s king steps up and the pawn runs.', tag: 'endgame-technique', line: 'Ne5+ Kd6' },
+      ],
+      otherwise: 'Do not try to save the knight. Ask what White needs in order to win.',
+      hints: ['White cannot mate with a bishop alone.', 'So the pawn is the only thing on the board that matters.', 'Nxb6.'],
+      check: 'unique',
+      reply: { move: 'Kxb6', beats: [b('King and bishop against king. Nothing can happen. Draw.')] },
+      ex: {
+        quick: 'Black gives the knight for the last pawn and reaches an ending that cannot be won.',
+        purpose: 'Behind in material, exchange pawns: without pawns, one extra minor piece is not enough.',
+        opponent: 'White would have liked to keep the pawn at any price, even that of the bishop.',
+        pattern: 'A piece down with one enemy pawn left: if you can give a piece for it, do.',
+      },
+    },
+    {
+      kind: 'move', title: 'The escape',
+      fen: '7k/7p/2q4P/Q7/2B5/8/5P1P/6K1 b - - 0 1', orient: 'b',
+      prompt: 'You are Black, a bishop and a pawn down, and White threatens mate. Before you look at your queen, look at your king: how many moves does it have?',
+      accept: [
+        { san: 'Qg2+', text: 'The king has no moves: g8 is covered by the bishop, g7 by the pawn, and your own pawn cannot move. So if the queen disappears, you have no legal move at all. The queen gives check where it must be taken, and it is stalemate.', grade: 'best' },
+        { san: 'Qh1+', text: 'The same idea from the other side: the king must take, and you have no legal move. Stalemate.', grade: 'best' },
+      ],
+      wrong: [
+        { san: 'Qxc4', text: 'You win the bishop back and lose the game: the white queen checks on e5, your king has to go to g8, and the queen mates on g7.', tag: 'missed-threat', line: 'Qxc4 Qe5+ Kg8 Qg7#' },
+        { san: 'Qxh6', text: 'This takes a pawn and frees your king, which is exactly what you did not want. White’s queen and bishop hunt it down.', tag: 'missed-threat', line: 'Qxh6 Qa8+' },
+      ],
+      otherwise: 'Count your king’s legal moves, then your pawn’s. If the queen were not on the board, what would the result be?',
+      hints: ['Your king cannot move, and neither can your pawn.', 'If your queen is captured, you are stalemated.', 'Give the queen away with a check that must be answered by taking it: Qg2+.'],
+      check: 'top',
+      ex: {
+        quick: 'Black sacrifices the queen to leave himself without a legal move.',
+        purpose: 'When the position is lost by ordinary means, look for the extraordinary ones: stalemate and perpetual check.',
+        opponent: 'White had mate in a few moves and only needed to give Black’s king one square. When you are winning, check for this before every "obvious" move.',
+        pattern: 'A king with no moves and no other piece that can move: the last piece that can move looks for a way to be captured with check.',
+      },
+    },
+    {
+      kind: 'choice', title: 'A practical decision',
+      prompt: 'You are a piece down with queens and rooks still on the board. Your opponent offers to exchange queens. An engine says you are lost whether you exchange or not. What do you do, and what is the honest reason?',
+      options: [
+        { text: 'Exchange. Fewer pieces means fewer ways to lose.', why: 'Fewer pieces means fewer ways for your opponent to go wrong. That is the checklist for the side that is ahead, and you are not that side.' },
+        { text: 'Decline if I safely can. Against perfect play it makes no difference, but my opponent is not perfect, and with queens on there are more threats for him to miss.', correct: true, why: 'Yes, and the reasoning is the important part. This is a practical judgement and not something an engine can confirm: it gives the same verdict either way. You are choosing the kind of game in which a human opponent has the most chances to make a mistake. If declining costs you something concrete, that changes the sum.' },
+        { text: 'It makes no difference, so I should not waste time on it.', why: 'It makes no difference to the engine’s evaluation. It makes a great deal of difference to how many good moves your opponent still has to find.' },
+      ],
+    },
+    {
+      kind: 'choice', title: 'Pieces or pawns?',
+      prompt: 'Complete the rule: when you are ahead in material you should aim to exchange ___, and when you are behind you should aim to exchange ___.',
+      options: [
+        { text: 'pieces; pawns', correct: true, why: 'Right. Ahead, each exchange of pieces makes your extra one count for more, and you keep the pawns you will need to win with. Behind, each exchange of pawns brings closer an ending that cannot be won, and you keep the pieces that give you chances.' },
+        { text: 'pawns; pieces', why: 'The other way round. Without pawns an extra knight or bishop cannot win, so the side that is ahead wants pawns to stay on.' },
+        { text: 'everything; nothing', why: 'Ahead, you want to keep pawns. Behind, you are glad to see pawns go.' },
+      ],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: '4r1k1/pp3ppp/8/4q3/8/1QN5/PP3PPP/3R2K1 w - - 0 1',
+      prompt: 'You were a knight ahead here and the pawn on b7 was free. Explain why taking it was wrong, and what the two good moves had in common.',
+      ideas: [
+        { label: 'Taking the pawn allows a back-rank mate', keywords: ['back rank', 'back-rank', 'qe1', 'mate', 'e1'] },
+        { label: 'The king had no escape square', keywords: ['escape square', 'luft', 'no squares', 'trapped king', 'air', 'flight square'] },
+        { label: 'Both good moves dealt with Black’s only threat first', keywords: ['only threat', 'last threat', 'counterplay', 'removed the threat', 'safety', 'safe first', 'dealt with'] },
+        { label: 'The pawn could be taken later, or queens exchanged', keywords: ['later', 'next move', 'still there', 'exchange queens', 'queen exchange', 'trade queens', 'simplify'] },
+      ],
+      model: 'After the queen takes on b7 it no longer guards e1, and my king has no escape square, so the black queen checks on e1 and the rook mates when it recaptures. Black’s only hope in the position was the back rank. Both good moves removed it before doing anything else: the pawn move gave the king a square, and the queen move offered an exchange that would end all danger. The pawn on b7 was not going anywhere and could be taken a move later. When I am a piece ahead, the first job is to take away the opponent’s last threat.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Ahead in material: exchange pieces, keep pawns, and remove the opponent’s last threat before taking anything more. Behind: keep pieces, exchange pawns, stay active, and look for stalemate or perpetual check.',
+      points: [
+        'Exchanges do not make extra material bigger. They make everything that could **compensate** for it smaller.',
+        '**Ahead:** exchange the opponent’s most active piece first, usually the queen.',
+        '**Ahead:** safety before gain. Find their last threat and remove it.',
+        '**Ahead:** keep pawns. The extra piece wins by helping one of them through.',
+        '**Behind:** keep pieces on and exchange pawns. King and one minor piece against a bare king is a draw.',
+        '**Behind:** before giving up, count your king’s moves. No moves, and a piece you can give away with check: stalemate.',
+        'Choosing complications when lost is a **practical** decision about human error, not something an engine will confirm.',
+      ],
+      exceptions: [
+        'Do not exchange into an ending you cannot win. A rook and pawn against a rook, or pawns all on one side, can be drawn even a pawn up. If you are only one pawn ahead, keep enough pieces to create a second target.',
+        'When ahead, an exchange that wrecks your own pawns or activates the opponent’s king can be worse than keeping the pieces on. The three questions of the last lesson still apply.',
+        'When behind, complications that simply lose more material faster are not chances. Pick the ones that set your opponent a real problem.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'When I am a piece up the game wins itself.', reality: 'It is won by exchanging the dangerous pieces and removing the last threat. Most lost "won games" are lost to one greedy move.' },
+    { myth: 'When I am ahead I should exchange everything, pawns included.', reality: 'Pieces, yes. Pawns are what the extra piece needs in order to win.' },
+    { myth: 'A piece down is the same as lost.', reality: 'With the pawns exchanged, a single extra minor piece cannot win, and a king with no moves is one sacrifice away from stalemate.' },
+  ],
+  takeaways: [
+    'Ahead: pieces off, pawns on, safety first.',
+    'Behind: pieces on, pawns off, stay active.',
+    'King and one minor piece cannot mate.',
+    'Before resigning: stalemate? perpetual check?',
+  ],
+  practice: { themes: ['trade-uneven', 'trade-decision'], count: 8, note: 'Positions from practice games in which one side is ahead in material and one equal exchange is on offer. You decide whether to make it, and then see how an engine rates each choice. Not every exchange is right for the side that is ahead: the three questions still apply.' },
+  related: ['b2-m3-trades', 'b1-m3-back-rank', 'b1-m5-mating-patterns'],
+});

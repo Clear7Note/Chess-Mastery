@@ -12,7 +12,7 @@ import { pawnStructure } from './insight';
 export type PositionalClass =
   | 'rook-open' | 'rook-half-open' | 'rook-double' | 'rook-seventh'
   | 'knight-outpost' | 'bishop-outpost' | 'knight-hole' | 'bishop-activity'
-  | 'passed-push' | 'pawn-lever' | 'space-gain' | 'hit-weak-pawn' | 'king-activity';
+  | 'passed-push' | 'pawn-lever' | 'space-gain' | 'hit-weak-pawn' | 'king-activity' | 'worst-piece-improved';
 
 export interface PositionalFact { cls: PositionalClass; text: string }
 
@@ -92,6 +92,19 @@ export function positionalFacts(c: Chess, m: Move): PositionalFact[] {
     if (hit) out.push({ cls: 'hit-weak-pawn', text: `The ${PIECE_NAME[m.piece]} now attacks the ${weak.isolated.includes(hit) ? 'isolated' : 'backward'} pawn on ${hit}, which no other pawn can defend.` });
   }
 
+  // the least mobile piece gets a much better square
+  if (m.piece !== 'p' && m.piece !== 'k') {
+    const scopeAt = (pos: Chess, sq: Square) => pos.moves({ square: sq, verbose: true }).length;
+    const others = board.filter((x) => x && x.color === us && x.type !== 'p' && x.type !== 'k' && x.square !== m.from).map((x) => scopeAt(c, x!.square));
+    const before = scopeAt(c, m.from);
+    const parts = played().fen().split(' '); parts[1] = us; parts[3] = '-';
+    let now = 0;
+    try { now = scopeAt(new Chess(parts.join(' ')), m.to); } catch { now = 0; }
+    if (others.length && others.every((o) => o >= before) && now - before >= 2) {
+      out.push({ cls: 'worst-piece-improved', text: `The ${PIECE_NAME[m.piece]} was your least mobile piece: on ${m.from} it had ${before === 0 ? 'no moves' : `${before} move${before === 1 ? '' : 's'}`}, on ${m.to} it has ${now}.` });
+    }
+  }
+
   if (m.piece === 'k' && board.filter((x) => x && x.type !== 'p' && x.type !== 'k').length <= 6) out.push({ cls: 'king-activity', text: 'With few pieces left, the king steps up as a fighting piece.' });
   return out;
 }
@@ -114,6 +127,7 @@ export const CLASS_THEME: Partial<Record<PositionalClass, string>> = {
   'knight-outpost': 'outpost', 'bishop-outpost': 'outpost', 'knight-hole': 'outpost',
   'hit-weak-pawn': 'weak-pawn', 'passed-push': 'passed-pawn', 'pawn-lever': 'pawn-lever',
   'bishop-activity': 'bishop-activity', 'rook-seventh': 'seventh-rank', 'space-gain': 'space',
+  'worst-piece-improved': 'worst-piece',
 };
 /** the practice themes a quiet move belongs to, in a stable order */
 export function positionalThemesFor(fen: string, uci: string): string[] {

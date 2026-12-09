@@ -27,6 +27,8 @@ The fastest way to learn the format is to read a finished lesson next to this gu
 
    The positional practice set is built from the same miner output: `npx tsx scripts/add-positional-practice.ts --verify --shard 0/1 --out /tmp/v.json /tmp/pos-*.jsonl`, then `--merge /tmp/v*.json`. The header of that script lists the filters. The labels and the sentences shown after an answer both come from `src/chess/positional.ts`.
 
+   The two decision drills of the planning module have their own builders. "Trade or keep?": mine with `npx tsx scripts/authoring/minetrade.ts --seed 1 --games 100 --out /tmp/trade/t-1.jsonl` (add `--odds` to start half the games a piece down), then `npx tsx scripts/add-trade-practice.ts --verify --shard 0/1 --out /tmp/tv.json /tmp/trade/*.jsonl` and `--merge /tmp/tv*.json`. "Is this pawn move safe?": `npx tsx scripts/add-pawn-practice.ts --mine --shard 0/1 --out /tmp/pawn/part-0.json`, then `--merge /tmp/pawn/part-*.json`; it searches the calm positions already in the bank. The header of each script lists its filters. The sentences shown after an answer come from `src/chess/tradefacts.ts` and `src/chess/pawnmove.ts`, and an unsafe pawn move is kept only when that code can name what the pawn gave up.
+
    A band is marked `available` when every chapter has a lesson, `partial` when at least one whole module is written, and `outlined` otherwise (`src/content/bands.ts`). A module is either wholly written or wholly an outline; a unit test enforces both rules.
 2. **Write the lesson file.**
 3. **Validate:** `npm run -s validate:content -- --lesson <lesson-id>` (a few seconds).

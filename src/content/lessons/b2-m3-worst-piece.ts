@@ -1,0 +1,170 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b2-m3-worst-piece', band: 2, module: 'b2-m3', order: 2,
+  title: 'The worst piece, yours and theirs',
+  summary: 'You know to improve your own worst piece. The other half of the idea is to find the opponent’s worst piece and keep it that way: do not exchange it, do not open lines for it, and play on the part of the board it cannot reach.',
+  objectives: [
+    'Compare the worst piece on each side to judge a position with equal material',
+    'Refuse to exchange a good piece for the opponent’s bad one',
+    'Avoid pawn exchanges that open lines for a shut-in piece',
+    'Count the pieces on each side of the board and play where the opponent has fewer',
+  ],
+  concepts: ['planning.worst-piece', 'activity.worst-piece', 'pieces.bishops'],
+  prerequisites: ['b2-m3-purpose', 'b2-m2-bishops', 'b1-m1-worst-piece'],
+  minutes: 28, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'Equal material, unequal pieces',
+      fen: '8/pp3k1p/2b1p1p1/3pP3/3N1P2/6P1/PP3K1P/8 w - - 0 1',
+      beats: [
+        b('A knight and six pawns against a bishop and six pawns. By points this is dead level.'),
+        b('Now look at the two pieces. The knight stands on d4, in the middle of the board, on a square no black pawn can attack. From there it eyes c6, e6, b5 and f5.', 'G@d4', 'Y:c6,e6,b5,f5'),
+        b('The bishop is a light-squared bishop, and Black’s centre pawns stand on light squares: d5 and e6. They are fixed there by the white pawn on e5. The bishop can move, but wherever it goes it finds its own pawns in the way.', 'R:d5,e6', 'R@c6'),
+        b('In the first stage you learned to find **your** worst piece and improve it. This lesson adds the other half: find **theirs**. Here Black’s worst piece is his only piece, and White’s whole advantage consists of the difference between that bishop and this knight.'),
+        b('An engine gives White an advantage of somewhat less than a pawn. That is not a win. It is a position White can press for a long time without any risk, as long as the difference between the pieces stays on the board.'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'Three ways to treat a bad piece',
+      prompt: 'You are White. Compare three moves, and ask of each: what does it do for Black’s bishop?',
+      moves: [
+        { san: 'Ke3', verdict: 'best', text: 'The king comes towards the centre and nothing changes for the bishop. This is the patient choice, and patience is the point: the bishop is not going to get better by itself. Several other quiet moves are just as good.', ann: ['G:f2>e3'] },
+        { san: 'Nxc6', verdict: 'inferior', text: 'The knight can take the bishop, and the instinct to "win" a bishop for a knight is strong. But look at what leaves the board: your best piece and his worst. What stays is a pawn ending that an engine rates as about level. You have exchanged your advantage away.', line: 'Nxc6 bxc6', ann: ['R:d4>c6'] },
+        { san: 'f5', verdict: 'inferior', text: 'A pawn break, and normally breaks are good. This one trades off the pawns that were shutting the bishop in, and afterwards the bishop has open diagonals on both sides of the board. An engine again rates the position as about level. You have done the bishop’s work for it.', line: 'f5 exf5', ann: ['R:f4>f5'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'Three rules for their worst piece',
+      beats: [
+        b('Those three moves give three rules. When your opponent has a piece that is clearly worse than its opposite number:'),
+        b('**1. Do not exchange it.** Above all, not for your own good piece. An exchange is judged by what stays on the board.'),
+        b('**2. Do not open lines for it.** A piece is usually bad because pawns are in its way. Think twice before a pawn exchange that removes them.'),
+        b('**3. Play where it is not.** A bad piece often cannot get to the other side of the board in time. On that side you are, in effect, a piece ahead.'),
+        b('The first two were on the board just now. The third needs a fuller position.'),
+      ],
+    },
+    {
+      kind: 'squares', title: 'Where are Black’s pieces?', what: 'pieces',
+      fen: 'r2q1rk1/pb3ppp/1p2p3/n2pP3/1b1P4/3B1N2/PP3PPP/R1BQ1RK1 w - - 0 1',
+      prompt: 'Material is equal. Black has three minor pieces: two bishops and a knight. Tap each of them, and notice where they stand.',
+      answer: ['a5', 'b7', 'b4'],
+      right: 'All three are on the queenside. The knight on a5 is on the edge of the board. The bishop on b7 looks at its own pawn on d5. The bishop on b4 attacks nothing. Not one of them defends a square near the black king, and not one can get there in a single move.',
+      wrongText: 'Minor pieces are bishops and knights. Black has a knight and two bishops, and all three are on the same side of the board.',
+      revealAnn: ['R@a5', 'R@b7', 'R@b4'],
+      hints: ['Look at the a- and b-files.'],
+    },
+    {
+      kind: 'explain', title: 'Count each side of the board',
+      beats: [
+        b('Now count the kingside. Black’s king has a rook beside it and three pawns in front. That is all. The usual defender, a knight on f6, is missing: White’s pawn on e5 has taken that square away.', 'Y:f6', 'G@e5'),
+        b('White has a bishop on d3 that looks straight at h7, a knight one jump from g5, a queen one move from h5, and a bishop on c1 that covers g5.', 'G:d3>h7', 'P:f3>g5', 'P:d1>h5', 'G:c1>g5'),
+        b('Four attackers against a king with no minor piece to help. On this side of the board White is three pieces ahead. That is rule three, and you have already met the pattern that cashes it in.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Play where they are not',
+      prompt: 'White to move. Black’s minor pieces are all on the other side. Use that.',
+      accept: [{ san: 'Bxh7+', text: 'The bishop sacrifice on h7 from the first module. Then the conditions were a list to check. Now you can see where they come from: no knight on f6, no bishop that can take on g5, no piece that can come back in time. Black’s worst pieces made the sacrifice work.', grade: 'best' }],
+      wrong: [
+        { san: 'a3', text: 'This chases one of the three pieces you were happy to see on the queenside. If the bishop retreats to e7 it is back in the defence, covering g5.', tag: 'missed-plan', line: 'a3 Be7' },
+        { san: 'Bd2', text: 'This offers to exchange a piece that is doing Black no good. Rule one: do not exchange their bad pieces.', tag: 'wrong-exchange', line: 'Bd2 Bxd2' },
+      ],
+      otherwise: 'Three of your pieces can reach the black king in one or two moves, and one of them can do it with check.',
+      hints: ['Which black piece guards h7? Only the king.', 'After the king takes on h7, the knight comes to g5 with check and the queen follows to h5.', 'Bxh7+.'],
+      check: 'top',
+      reply: { move: 'Kxh7', beats: [b('Black takes. Declining leaves him a pawn down with a wrecked king’s position.')] },
+      ex: {
+        quick: 'With all three black minor pieces on the queenside, the standard sacrifice on h7 works.',
+        purpose: 'To bring knight and queen to the king with gain of time, before any defender can cross the board.',
+        opponent: 'After the knight check the king has to choose between g8 and g6. On g8 the queen comes to h5 and mate on h7 can only be stopped by giving up the queen. On g6 the queen comes to g4 with a winning attack.',
+        pattern: 'Their pieces on one wing, yours aimed at the other: look for a sacrifice that opens the king before the defenders arrive.',
+        deep: { lines: [
+          { name: 'The king goes back', moves: 'Bxh7+ Kxh7 Ng5+ Kg8 Qh5 Qxg5 Bxg5', verdict: 'Black has to give the queen for the knight to stop mate on h7. White has queen and pawn for bishop and knight, and the attack continues.' },
+          { name: 'The rook makes room instead', moves: 'Bxh7+ Kxh7 Ng5+ Kg8 Qh5 Re8 Qxf7+ Kh8 Qh5+ Kg8 Qh7+ Kf8 Qh8+ Ke7 Qxg7#', verdict: 'Mate.' },
+        ] },
+      },
+    },
+    {
+      kind: 'sequence', title: 'Before the defenders arrive',
+      beats: [b('The rest is forced.')],
+      moves: [
+        { san: 'Ng5+', text: 'Check. The queen could take the knight, but then the bishop on c1 takes the queen.', ann: ['G:c1>g5'] },
+        { san: 'Kg8', text: 'The king goes back.' },
+        { san: 'Qh5', text: 'Mate is threatened on h7. Look at the three pieces on the queenside: none of them can help.', ann: ['R:h5>h7', 'R@a5', 'R@b7', 'R@b4'] },
+        { san: 'Qxg5', text: 'The only way to stop the mate is to give up the queen for the knight.' },
+        { san: 'Bxg5', text: 'White has won a queen and a pawn for a bishop and a knight.' },
+      ],
+    },
+    {
+      kind: 'move', title: 'And your own worst piece',
+      fen: 'r1b2rk1/p3ppbp/n2p1np1/2pP4/2P1P3/2N4P/PP1B1PP1/R3KBNR b KQ - 2 11', orient: 'b',
+      prompt: 'You are Black. This position is from a practice game: you have given up a pawn on the queenside for open lines there. Which of your pieces is doing least, and what one move gives it a job?',
+      accept: [{ san: 'Rb8', text: 'The rook on a8 had no moves at all. On b8 it stands on a half-open file, since you have no b-pawn, and looks down it at the pawn on b2. White now has to keep a piece tied to that pawn.', grade: 'best' }],
+      wrong: [
+        { san: 'Nb4', text: 'The knight leaves the edge of the board, which is a sensible wish, and the move is not bad. But on b4 it attacks nothing that is not protected, and the rook on a8 still has not a single move. There is a piece that needs help more.', tag: 'missed-plan', soft: true },
+        { san: 'Nd7', text: 'This knight was not the problem: on f6 it attacked e4 and watched d5. Moving your active pieces around while a rook sits at home is the habit this lesson is trying to break.', tag: 'missed-plan' },
+      ],
+      otherwise: 'Count the moves each of your pieces has. One of them has none.',
+      hints: ['The rook on a8 is shut in by the pawn on a7 and the bishop on c8.', 'Which file has no black pawn on it?', 'Rb8: the b-file is half-open and leads to b2.'],
+      check: 'top',
+      ex: {
+        quick: 'The rook goes from a square with no moves to a half-open file with a target at the end of it.',
+        purpose: 'To give the worst piece a job, and to make a white piece do guard duty on b2.',
+        opponent: 'White will defend b2, usually with the rook, which is then no better placed than yours was a move ago.',
+        pattern: 'A rook with no moves and a file with no pawn of yours on it: put the one on the other.',
+      },
+    },
+    {
+      kind: 'choice', title: 'An exchange is offered',
+      prompt: 'Your knight stands on a protected outpost in the centre. Your opponent’s bishop, which was shut in behind its own pawns, comes out and attacks the knight, offering an exchange. You can take the bishop, let the knight be taken and recapture, or move the knight away to another good square. Nothing else is going on. What is the usual answer?',
+      options: [
+        { text: 'Take the bishop. A bishop is worth a little more than a knight.', why: 'In general, perhaps. In this position your knight is the best piece on the board and that bishop is the worst. Rule one: do not exchange their bad piece for your good one.' },
+        { text: 'Keep the pieces on if you can: move the knight to another good square, or defend it so that a recapture brings a new piece to the outpost.', correct: true, why: 'Yes. Your opponent is offering the exchange because it helps him. If the knight has another good square, use it. If it does not, make sure that whatever recaptures on the outpost is also well placed there. And if the bishop has become active on its new square, that is a new fact to weigh: the rule is about the bad piece, not about the bishop’s name.' },
+        { text: 'It makes no difference. Equal exchanges are neutral.', why: 'Exchanges are never neutral. Every one of them changes which pieces are left, and the lesson after next is about nothing else.' },
+      ],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: '8/pp3k1p/2b1p1p1/3pP3/3N1P2/6P1/PP3K1P/8 w - - 0 1',
+      prompt: 'Back to the knight against the bishop. Explain why taking the bishop was wrong, and why the pawn push to f5 was wrong too.',
+      ideas: [
+        { label: 'The knight is White’s best piece and the bishop is Black’s worst', keywords: ['best piece', 'good knight', 'bad bishop', 'worst piece', 'strong knight', 'outpost'] },
+        { label: 'After the exchange only a level pawn ending is left', keywords: ['pawn ending', 'pawn endgame', 'equal', 'level', 'draw', 'advantage is gone', 'nothing left'] },
+        { label: 'f5 exchanges the pawns that shut the bishop in', keywords: ['opens', 'open lines', 'open diagonal', 'frees', 'free the bishop', 'shut in', 'blocked', 'e6'] },
+        { label: 'Judge an exchange by what stays on the board', keywords: ['what stays', 'what remains', 'what is left', 'stays on the board', 'remains on the board'] },
+      ],
+      model: 'White’s advantage was the difference between a strong knight in the centre and a bishop blocked by its own pawns on d5 and e6. Taking the bishop exchanges White’s best piece for Black’s worst and leaves a pawn ending that is about level. Pushing the pawn to f5 lets Black exchange the pawn on e6, and then the bishop has open diagonals and is no longer bad. Both moves solve Black’s problem for him. The right way was to keep the pieces and the pawns where they were and bring the king up.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'In a quiet position compare the worst piece on each side. Improve yours. Keep theirs bad: do not exchange it, do not open lines for it, and play on the side of the board it cannot reach.',
+      points: [
+        'With equal material, the side whose **worst piece is better** usually stands better.',
+        '**Your worst piece:** count the moves each piece has; the one with fewest needs a new square, a file or a diagonal.',
+        '**Their worst piece, rule one:** do not exchange it, least of all for your good piece.',
+        '**Rule two:** do not open the lines that would free it. Look at which pawns are in its way before you exchange pawns.',
+        '**Rule three:** count pieces on each side of the board. Where their pieces are missing, you are ahead.',
+        'A sacrifice like the one on h7 works **because** the defenders are elsewhere. The pattern and the plan are the same thing seen from two sides.',
+      ],
+      exceptions: [
+        'If their bad piece is doing an important defensive job, such as guarding a weak pawn or the squares round the king, removing it can be right. Ask what it defends before you refuse to take it.',
+        'A piece is bad because of where the pawns are, and pawns move. Check again after every pawn exchange: yesterday’s bad bishop can be today’s best piece.',
+        'When you are clearly ahead in material, exchanging pieces helps you even if the piece you take is a poor one. That is the subject of a later lesson.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'Winning a bishop for a knight is always a small gain.', reality: 'It depends on which bishop and which knight. Exchanging your best piece for their worst gives your advantage away.' },
+    { myth: 'Pawn breaks are always good for the side that makes them.', reality: 'A break that exchanges the pawns shutting in an enemy piece frees that piece.' },
+    { myth: 'Material is counted over the whole board.', reality: 'What decides an attack is how many pieces each side has where the fight is.' },
+  ],
+  takeaways: [
+    'Compare the worst pieces, not only the points.',
+    'Improve yours; keep theirs bad.',
+    'Do not exchange it, do not free it, play where it is not.',
+    'An exchange is judged by what stays on the board.',
+  ],
+  practice: { themes: ['worst-piece', 'bishop-activity', 'trapped-piece'], count: 8, note: 'Quiet positions from practice games in which the best move takes the least mobile piece to a much better square, followed by positions that activate a bishop and positions where a piece with no squares is trapped.' },
+  related: ['b1-m1-worst-piece', 'b2-m2-bishops', 'b2-m1-greek-gift', 'b2-m3-purpose'],
+});

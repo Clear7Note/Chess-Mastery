@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DRILL_THEMES, OPENING_QUIET, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
 import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
@@ -10,13 +10,13 @@ import { conceptCategory } from '../../learning/selectors';
 import { useLearner } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, pct } from '../../ui/kit';
-import { BlunderItem, DetectItem, OpeningItem, RecallItem, VisualiseItem } from './items';
+import { BlunderItem, DetectItem, OpeningItem, PawnMoveItem, RecallItem, TradeItem, VisualiseItem } from './items';
 import { PuzzlePlayer, type ItemResult } from './PuzzlePlayer';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number;
-  puzzle?: Puzzle; quiet?: QuietPosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
+  puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
 
 const MODES: { id: string; title: string; text: string; icon: string; to: string; count: () => number }[] = [
@@ -25,7 +25,18 @@ const MODES: { id: string; title: string; text: string; icon: string; to: string
   { id: 'blunder', title: 'Blunder check', text: 'Two natural moves; one loses material. Train the safety check you should make before every move.', icon: 'x', to: '/practice/drill?mode=blunder&n=8', count: () => PUZZLES.filter((p) => p.pre).length },
   { id: 'visualise', title: 'Visualisation', text: 'Follow a short line in your head without moving the pieces, then say where a piece ends up.', icon: 'bulb', to: '/practice/drill?mode=visualise&n=6', count: () => PUZZLES.filter((p) => p.solution.length >= 3).length },
   { id: 'opening', title: 'Opening principles', text: 'Quiet opening positions. Choose a sound developing move; several answers can be right.', icon: 'opening', to: '/practice/drill?mode=opening&n=6', count: () => OPENING_QUIET.length },
-];
+  { id: 'trade', title: 'Trade or keep?', text: 'An equal exchange is on offer. Decide whether to make it, then compare both choices as the engine sees them.', icon: 'flip', to: `/practice/drill?themes=${TRADE_THEME}&concept=planning.trades&n=8`, count: () => TRADES.length },
+  { id: 'pawn', title: 'Is this pawn move safe?', text: 'Pawns never go back. Half of these pawn moves lose something the pawn was guarding or open a line it was closing.', icon: 'shield', to: `/practice/drill?themes=${PAWN_MOVE_THEME}&concept=planning.irreversible&n=8`, count: () => PAWN_MOVES.length },
+].filter((m) => m.count() >= 8);
+
+/** half tactical positions, half quiet ones: is there a combination here at all? */
+function detectItems(n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  const ps = pickPuzzles({ n: Math.ceil(n / 2), rating: o.rating, seen: o.seen, exclude: o.exclude }); const qs = pickQuiet(Math.floor(n / 2), false, o.exclude);
+  const items: Item[] = [...ps.map((p): Item => ({ key: `det-${p.id}`, kind: 'detect', concept, unfamiliar: true, showTheme: false, source, difficulty: p.rating, puzzle: p })), ...qs.map((x): Item => ({ key: `det-${x.id}`, kind: 'detect', concept, unfamiliar: true, showTheme: false, source, quiet: x }))];
+  return items.map((i) => ({ i, k: Math.random() })).sort((a, b) => a.k - b.k).map((x) => x.i);
+}
+const tradeItem = (t: TradePosition, concept: string, source: EvidenceSource, seen: Record<string, unknown>): Item => ({ key: t.id, kind: 'trade', concept, unfamiliar: !seen[t.id], showTheme: true, source, difficulty: t.rating, trade: t });
+const pawnItem = (p: PawnMovePosition, concept: string, source: EvidenceSource, seen: Record<string, unknown>): Item => ({ key: p.id, kind: 'pawnmove', concept, unfamiliar: !seen[p.id], showTheme: true, source, difficulty: p.rating, pawn: p });
 
 function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getState>): { title: string; items: Item[]; note?: string } {
   const n = Math.max(1, Math.min(20, parseInt(q.get('n') ?? '8', 10) || 8));
@@ -46,6 +57,22 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const credit = concept && bankCovers(concept, BLUNDER_CHECK_THEME) ? concept : 'awareness.blunder-check';
       return { title: 'Is this move safe?', items: pickPuzzles({ n, rating, seen, needPre: true }).map((p) => P(p, { kind: 'blunder', concept: credit, key: `bl-${p.id}` })) };
     }
+    if (themes.includes(DETECT_THEME)) {
+      return { title: 'Tactic or no tactic?', items: detectItems(n, concept && bankCovers(concept, DETECT_THEME) ? concept : 'calc.ghosts', 'practice', { rating, seen }) };
+    }
+    if (themes.includes(TRADE_UNEVEN_THEME) || themes.includes(TRADE_THEME)) {
+      const uneven = themes.includes(TRADE_UNEVEN_THEME);
+      const first = pickTrades({ n, uneven, seen });
+      const rest = uneven && first.length < n ? pickTrades({ n: n - first.length, seen, exclude: new Set(first.map((t) => t.id)) }) : [];
+      const credit = (theme: string) => (concept && bankCovers(concept, theme) ? concept : 'planning.trades');
+      return { title: uneven ? 'Trade or keep, when material is uneven' : 'Trade or keep?',
+        items: [...first.map((t) => tradeItem(t, credit(uneven ? TRADE_UNEVEN_THEME : TRADE_THEME), 'practice', seen)), ...rest.map((t) => tradeItem(t, 'planning.trades', 'practice', seen))],
+        note: uneven ? `In ${first.length === n ? 'each of these positions' : `${first.length} of these positions`} one side is at least ${UNEVEN_MATERIAL} points ahead${rest.length ? '; the rest are level and count towards trading in general' : ''}. Being ahead is a reason to exchange, but not every exchange is right: the engine prefers keeping the pieces on in many of them.` : undefined };
+    }
+    if (themes.includes(PAWN_MOVE_THEME)) {
+      const credit = concept && bankCovers(concept, PAWN_MOVE_THEME) ? concept : 'planning.irreversible';
+      return { title: 'Is this pawn move safe?', items: pickPawnMoves({ n, seen }).map((p) => pawnItem(p, credit, 'practice', seen)) };
+    }
     // positions tagged with the idea itself come first; related themes only fill the set if the bank runs short
     const own = concept ? themes.filter((t) => (CONCEPT_THEMES[concept] ?? []).includes(t)) : [];
     const first = own.length && own.length < themes.length ? pickPuzzles({ themes: own, n, rating, seen }) : [];
@@ -55,11 +82,7 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     return { title: themes.map(themeLabel).join(', '), items: ps.map((p) => P(p, { showTheme: true, unfamiliar: !seen[p.id], concept: concept && bankCovers(concept, p.themes) ? concept : conceptOf(p) })),
       note: ps.length < n ? `Only ${ps.length} verified positions exist for this theme so far.` : filled ? `This set has ${ownCount} position${ownCount === 1 ? '' : 's'} for ${own.map(themeLabel).join(', ')}; the rest comes from related themes and is credited to those.` : undefined };
   }
-  if (mode === 'detect') {
-    const ps = pickPuzzles({ n: Math.ceil(n / 2), rating, seen }); const qs = pickQuiet(Math.floor(n / 2));
-    const items: Item[] = [...ps.map((p) => P(p, { kind: 'detect', concept: 'calc.ghosts' })), ...qs.map((x): Item => ({ key: x.id, kind: 'detect', concept: 'calc.ghosts', unfamiliar: true, showTheme: false, source: 'practice', quiet: x }))];
-    return { title: 'Tactic or no tactic?', items: items.map((i) => ({ i, k: Math.random() })).sort((a, b) => a.k - b.k).map((x) => x.i) };
-  }
+  if (mode === 'detect') return { title: 'Tactic or no tactic?', items: detectItems(n, 'calc.ghosts', 'practice', { rating, seen }) };
   if (mode === 'blunder') return { title: 'Blunder check', items: pickPuzzles({ n, rating, seen, needPre: true }).map((p) => P(p, { kind: 'blunder', concept: 'awareness.blunder-check', key: `bl-${p.id}` })) };
   if (mode === 'visualise') return { title: 'Visualisation', items: pickPuzzles({ n, rating: rating + 150, seen, minMoves: 3 }).map((p) => P(p, { kind: 'visualise', concept: 'calc.visualise', source: 'calc', key: `vis-${p.id}` })) };
   if (mode === 'opening') return { title: 'Opening principles', items: pickQuiet(n, true).map((x) => ({ key: x.id, kind: 'opening', concept: 'opening.development', unfamiliar: true, showTheme: true, source: 'practice', quiet: x })) };
@@ -71,6 +94,10 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const themes = CONCEPT_THEMES[d.concept] ?? [];
       if (themes.includes('opening-principles')) { for (const x of pickQuiet(1, true, used)) { used.add(x.id); items.push({ key: `${d.concept}-${x.id}`, kind: 'opening', concept: d.concept, unfamiliar: true, showTheme: true, source: 'review', quiet: x }); } continue; }
       if (themes.includes(BLUNDER_CHECK_THEME)) { for (const p of pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used })) { used.add(p.id); items.push(P(p, { kind: 'blunder', concept: d.concept, source: 'review', key: `${d.concept}-bl-${p.id}` })); } continue; }
+      if (themes.includes('quiet')) { for (const x of pickQuiet(2, false, used)) { used.add(x.id); items.push({ key: `${d.concept}-${x.id}`, kind: 'opening', concept: d.concept, unfamiliar: true, showTheme: true, source: 'review', quiet: x }); } continue; }
+      if (themes.includes(DETECT_THEME)) { for (const it of detectItems(2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.quiet!.id); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
+      if (themes.includes(TRADE_THEME) || themes.includes(TRADE_UNEVEN_THEME)) { for (const t of pickTrades({ n: 2, uneven: themes.includes(TRADE_UNEVEN_THEME), seen, exclude: used })) { used.add(t.id); items.push({ ...tradeItem(t, d.concept, 'review', seen), key: `${d.concept}-${t.id}` }); } continue; }
+      if (themes.includes(PAWN_MOVE_THEME)) { for (const p of pickPawnMoves({ n: 2, seen, exclude: used })) { used.add(p.id); items.push({ ...pawnItem(p, d.concept, 'review', seen), key: `${d.concept}-${p.id}` }); } continue; }
       const ps = themes.length ? pickPuzzles({ themes, n: 2, rating, seen, exclude: used }) : [];
       if (ps.length) { for (const p of ps) { used.add(p.id); items.push(P(p, { concept: d.concept, source: 'review', key: `${d.concept}-${p.id}` })); } continue; }
       const lesson = lessonsForConcept(d.concept)[0];
@@ -111,7 +138,7 @@ function Drill() {
     if (!item || results[idx]) return;
     setResults((rs) => { const c = [...rs]; c[idx] = r; return c; });
     record({ concept: item.concept, source: item.source, ok: r.ok, firstTry: r.firstTry, hints: r.hints, unfamiliar: item.unfamiliar, ms: r.ms, itemId: item.key, difficulty: item.difficulty, category: conceptCategory(item.concept) });
-    seeItem(item.puzzle?.id ?? item.quiet?.id ?? item.key, r.ok);
+    seeItem(item.puzzle?.id ?? item.quiet?.id ?? item.trade?.id ?? item.pawn?.id ?? item.key, r.ok);
   };
   const next = () => setIdx((i) => i + 1);
   const restart = () => { setIdx(0); setResults([]); setRound((r) => r + 1); startRef.current = Date.now(); };
@@ -165,6 +192,8 @@ function Drill() {
         {item.kind === 'visualise' && <VisualiseItem puzzle={item.puzzle!} {...common} />}
         {item.kind === 'opening' && <OpeningItem quiet={item.quiet!} {...common} />}
         {item.kind === 'recall' && <RecallItem {...item.recall!} {...common} />}
+        {item.kind === 'trade' && <TradeItem trade={item.trade!} {...common} />}
+        {item.kind === 'pawnmove' && <PawnMoveItem pos={item.pawn!} {...common} />}
       </div>
     </div>
   );
@@ -230,7 +259,7 @@ function Hub() {
       </>)}
       {positional.length > 0 && (<>
         <h2>Positional play</h2>
-        <p className="muted">The ideas from the positional foundations module of the 1200–1400 stage. In each position one quiet move, neither a capture nor a check, is clearly the best according to the engine, and the theme tells you what kind of move it is.</p>
+        <p className="muted">The ideas from the positional foundations and planning modules of the 1200–1400 stage. In each position one quiet move, neither a capture nor a check, is clearly the best according to the engine, and the theme tells you what kind of move it is.</p>
         <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="positional-themes">
           {positional.map(({ t, concept, m }) => (
             <Link key={t} to={`/practice/drill?themes=${t}${concept ? `&concept=${concept}` : ''}&n=8`} className="tile" data-testid={`theme-${t}`}>
@@ -242,7 +271,7 @@ function Hub() {
         </div>
       </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions and {PAWN_MOVES.length} pawn-move decisions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>
