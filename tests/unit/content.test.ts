@@ -7,6 +7,7 @@ import { PAWN_MOVES, POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZ
 import { material } from '../../src/chess/insight';
 import { pawnMoveReason, pawnMoveView } from '../../src/chess/pawnmove';
 import { OPENINGS } from '../../src/content/openings';
+import { ENDGAME_EXERCISES, ENDGAME_RULES, endgameItemId, endgameOfTheme, endgameSolved, isEndgameItem, materialLead, pawnOnRank, startsOf } from '../../src/content/endgames';
 import { MODEL_GAMES } from '../../src/content/modelGames';
 import validation from '../../src/content/data/validation.json';
 
@@ -64,7 +65,30 @@ describe('curriculum structure', () => {
     expect(open.chapters).toHaveLength(9);
     expect(open.chapters.every((c) => !!c.lessonId)).toBe(true);
     expect(LESSONS.filter((l) => l.module === 'b2-m4')).toHaveLength(9);
-    expect(BANDS.find((b) => b.id === 2)!.status).toBe('partial');
+    const end = MODULES.find((m) => m.id === 'b2-m5')!;
+    expect(end.chapters).toHaveLength(7);
+    expect(end.chapters.every((c) => !!c.lessonId)).toBe(true);
+    expect(LESSONS.filter((l) => l.module === 'b2-m5')).toHaveLength(7);
+    // every chapter of the stage has a lesson, so the stage is open in full and ends in a stage check
+    expect(BANDS.find((b) => b.id === 2)!.status).toBe('available');
+    expect(LESSONS.filter((l) => l.band === 2)).toHaveLength(40);
+  });
+  it('each endgame lesson of stage 2 is practised by playing out its own exercise, and every such exercise belongs to one lesson', () => {
+    const lessons = LESSONS.filter((l) => l.module === 'b2-m5');
+    const seen = new Set<string>();
+    for (const l of lessons) {
+      const ex = endgameOfTheme(l.practice!.themes[0]);
+      expect(ex, `${l.id}: ${l.practice!.themes[0]} names no endgame exercise`).toBeDefined();
+      // a solved position is recorded against the exercise's concept, which must be the lesson's own
+      expect(ex!.concept, l.id).toBe(l.concepts[0]);
+      expect(ex!.band).toBe(2);
+      expect(l.practice!.count, l.id).toBe(startsOf(ex!).length);
+      seen.add(ex!.id);
+    }
+    expect([...seen].sort()).toEqual(ENDGAME_EXERCISES.filter((e) => e.band === 2).map((e) => e.id).sort());
+    expect(endgameOfTheme('fork')).toBeUndefined();
+    expect(endgameOfTheme('endgame-drill:no-such-exercise')).toBeUndefined();
+    expect(themeLabel('endgame-drill:rook-pawn')).toContain('play it out');
   });
   it('each opening lesson is practised on the line of its own opening study, from the side that chooses the opening', () => {
     const lessons = LESSONS.filter((l) => l.module === 'b2-m4');
@@ -91,6 +115,63 @@ describe('curriculum structure', () => {
       for (const p of l.prerequisites ?? []) expect(getLesson(p), `${l.id}: unknown prerequisite ${p}`).toBeDefined();
       for (const r of l.related ?? []) expect(getLesson(r), `${l.id}: unknown related lesson ${r}`).toBeDefined();
     }
+  });
+});
+
+describe('endgame exercises', () => {
+  it('every starting position is legal, unfinished, and has the learner’s side, goal and move limit filled in', () => {
+    for (const ex of ENDGAME_EXERCISES) {
+      expect(CONCEPT_BY_ID[ex.concept], ex.id).toBeDefined();
+      const starts = startsOf(ex);
+      if (!ex.random) expect(starts.length, ex.id).toBeGreaterThan(0);
+      for (const st of starts) {
+        expect(validatePosition(st.fen).ok, `${ex.id}: ${st.fen}`).toBe(true);
+        expect(new Chess(st.fen).isGameOver(), `${ex.id}: ${st.fen}`).toBe(false);
+        expect(['w', 'b']).toContain(st.you);
+        expect(st.maxMoves).toBeGreaterThan(0);
+        // a position to be won on material must leave room to gain it
+        if (st.goal === 'win') expect(st.gain).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+  it('stage-2 exercises teach from both sides: each has several positions and most include one to hold', () => {
+    const b2 = ENDGAME_EXERCISES.filter((e) => e.band === 2);
+    expect(b2).toHaveLength(7);
+    for (const ex of b2) { expect(ex.starts, `${ex.id}: fixed starts, so that every position has to be solved`).toBeDefined(); expect(startsOf(ex).length, ex.id).toBeGreaterThanOrEqual(2); }
+    expect(b2.filter((ex) => startsOf(ex).some((s) => s.goal === 'draw')).length).toBeGreaterThanOrEqual(5);
+    expect(b2.reduce((n, ex) => n + startsOf(ex).length, 0)).toBe(21);
+  });
+  it('finds a pawn on a rank counted from its own side', () => {
+    expect(pawnOnRank('4K3/4P3/8/8/1k6/8/8/4r3 b - - 0 1', 'w', 7)).toBe(true);
+    expect(pawnOnRank('4K3/4P3/8/8/1k6/8/8/4r3 b - - 0 1', 'w', 6)).toBe(false);
+    expect(pawnOnRank('4K3/4P3/8/8/1k6/8/8/4r3 b - - 0 1', 'b', 2)).toBe(false);
+    expect(pawnOnRank('8/8/8/8/8/1K6/4p3/4k3 w - - 0 1', 'b', 7)).toBe(true);
+    expect(pawnOnRank(START_FEN, 'w', 2)).toBe(true);
+    expect(pawnOnRank(START_FEN, 'b', 2)).toBe(true);
+  });
+  it('a win that stops at a pawn rank says what comes after', () => {
+    for (const ex of ENDGAME_EXERCISES) for (const st of startsOf(ex)) if (st.pawnTo) { expect(st.goal, ex.id).toBe('win'); expect(st.after, ex.id).toBeTruthy(); expect(st.pawnTo).toBeGreaterThanOrEqual(5); expect(st.pawnTo).toBeLessThanOrEqual(7); }
+  });
+  it('counts material from the learner’s side', () => {
+    expect(materialLead(START_FEN, 'w')).toBe(0);
+    expect(materialLead('8/1r3pk1/1P4p1/7p/7P/6P1/1R3PK1/8 w - - 0 1', 'w')).toBe(1);
+    expect(materialLead('8/1r3pk1/1P4p1/7p/7P/6P1/1R3PK1/8 w - - 0 1', 'b')).toBe(-1);
+    expect(materialLead('7k/8/6K1/7P/8/8/8/3B4 w - - 0 1', 'w')).toBe(4);
+    expect(ENDGAME_RULES.WIN_SLIP).toBeLessThan(ENDGAME_RULES.START_WIN);
+    expect(ENDGAME_RULES.DRAW_SLIP).toBeLessThan(ENDGAME_RULES.START_DRAW);
+  });
+  it('tracks each fixed position separately, and the older exercises as one item', () => {
+    const kp = ENDGAME_EXERCISES.find((e) => e.id === 'kp-technique')!;
+    const kqk = ENDGAME_EXERCISES.find((e) => e.id === 'kqk')!;
+    expect(endgameItemId(kp, 2)).toBe('end-kp-technique#2');
+    expect(endgameItemId(kqk, 0)).toBe('end-kqk');
+    expect(isEndgameItem('end-kp-technique#2', 'kp-technique')).toBe(true);
+    expect(isEndgameItem('end-kp-win', 'kp')).toBe(false);
+    expect(isEndgameItem('end-kp-technique#2', 'kp-win')).toBe(false);
+    const ev = [{ itemId: 'end-kp-technique#0', ok: true }, { itemId: 'end-kp-technique#0', ok: true }, { itemId: 'end-kp-technique#1', ok: false }, { itemId: 'end-kp-technique#3', ok: true }];
+    expect(endgameSolved(kp, ev)).toEqual({ solved: 2, of: 4 });
+    expect(endgameSolved(kqk, [{ itemId: 'end-kqk', ok: true }])).toEqual({ solved: 1, of: 1 });
+    expect(endgameSolved(kqk, [])).toEqual({ solved: 0, of: 1 });
   });
 });
 
@@ -123,7 +204,7 @@ describe('every lesson is complete and legal', () => {
 });
 
 describe('engine validation report', () => {
-  const report = validation as { engine: string | null; depth: number | null; lessons: Record<string, { errors: number; warnings: number; checks: number }> };
+  const report = validation as { engine: string | null; depth: number | null; lessons: Record<string, { errors: number; warnings: number; checks: number }>; other: Record<string, { errors: number; warnings: number; checks: number }> };
   it('was produced with the engine, not rules only', () => {
     expect(report.engine).toMatch(/Stockfish/);
     expect(report.depth).toBeGreaterThanOrEqual(12);
@@ -134,6 +215,14 @@ describe('engine validation report', () => {
       expect(r, `${l.id} is missing from validation.json: run npm run validate:content`).toBeDefined();
       expect(r.errors, `${l.id} has validation errors`).toBe(0);
       expect(r.checks).toBeGreaterThan(0);
+    }
+  });
+  it('covers every endgame exercise with zero errors', () => {
+    for (const ex of ENDGAME_EXERCISES) {
+      const r = report.other[`endgame:${ex.id}`];
+      expect(r, `endgame:${ex.id} is missing from validation.json: run npm run validate:content`).toBeDefined();
+      expect(r.errors, `endgame:${ex.id} has validation errors`).toBe(0);
+      if (ex.band === 2) expect(r.checks, ex.id).toBe(2 * startsOf(ex).length); // the starting evaluation and the play-out of every position
     }
   });
 });

@@ -1,0 +1,155 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b2-m5-rook-activity', band: 2, module: 'b2-m5', order: 4,
+  title: 'Rook endings: active and passive rooks',
+  summary: 'Rook endings are the most common endings of all, and they are decided less by the number of pawns than by what the rooks and kings are doing. A rook that attacks is worth far more than a rook that only guards.',
+  objectives: [
+    'Tell an active rook from a passive one',
+    'Put a rook on the seventh rank when it attacks two things there',
+    'Recognise a rook stuck in front of a passed pawn, and beat it by walking the king up',
+    'Use the king as a second attacker in a rook ending',
+    'As the defender, prefer counterattack to passive defence',
+  ],
+  concepts: ['endgame.rook-activity', 'pieces.seventh-rank', 'endgame.king-activity'],
+  prerequisites: ['b2-m2-seventh-rank', 'b1-m5-king-pawn-race'],
+  minutes: 24, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'A pawn up, and no better',
+      fen: '7R/1kp5/1p6/p6P/P7/1P6/1KP4r/8 b - - 0 1',
+      beats: [
+        b('White has an extra pawn, a passed pawn on h5. In a pawn ending that would win easily. Here it is probably not enough, and the reason is where the rooks stand.', 'Y:h5'),
+        b('White’s rook is in front of its own pawn. It guards the pawn, and that is all it does. If it leaves the h-file, the pawn is lost. A rook with one job that it cannot leave is a **passive** rook.', 'G:h8>h5'),
+        b('Black’s rook is behind the pawn. From there it attacks the pawn, it attacks c2, and it holds the white king to the defence of c2. It does three things at once and can still move freely. That is an **active** rook.', 'R:h2>h5', 'R:h2>c2'),
+        b('If White’s king walks across to help the h-pawn, the pawn on c2 is left behind and falls. The engine calls this position level.'),
+      ],
+    },
+    {
+      kind: 'choice', title: 'What the pawn is worth',
+      prompt: 'White is a clear pawn ahead. Why is that not winning here?',
+      options: [
+        { text: 'Because rook endings are always drawn.', why: 'They are not. Many are won. But an extra pawn is not enough by itself: it depends on which rook is active.' },
+        { text: 'Because White’s rook is tied to guarding the pawn while Black’s rook attacks from behind and ties the white king down as well.', correct: true, why: 'Right. Count what each rook does. White’s does one job and cannot leave it. Black’s does three.' },
+        { text: 'Because the pawn is on the edge of the board.', why: 'A rook’s pawn is a little harder to win with, but that is not the main point. Put White’s rook behind the pawn instead and the same position wins, as the next lesson shows.' },
+      ],
+    },
+    {
+      kind: 'move', title: 'The seventh rank',
+      fen: 'r6k/pp3p1p/6p1/8/8/6P1/PP3P1P/3R2K1 w - - 0 1',
+      prompt: 'Material is level and it is your move. Make your rook active. White to play.',
+      accept: [{ san: 'Rd7', text: 'On the seventh rank the rook attacks b7 and f7 at the same time. Black can guard only one. And the black rook now has to stay back to guard what is left.', grade: 'best' }],
+      wrong: [
+        { san: 'Kf1', text: 'Bringing the king is a good idea in general, but it gives Black the one move he needs: his king comes to g7 and guards f7. Then the rook on the seventh attacks only one pawn, and that one can be defended.', tag: 'passive-play', line: 'Kf1 Kg7 Rd7 b5' },
+        { san: 'Rc1', text: 'This also heads for the seventh rank, but a move later. Black uses the move to bring his king to g7, and then only one pawn is attacked.', tag: 'passive-play', line: 'Rc1 Kg7 Rc7 b5' },
+      ],
+      otherwise: 'Look at the rank where Black’s pawns still stand on their starting squares. Which of them have no guard?',
+      hints: ['Your rook has an open file.', 'Where does that file lead? Count the pawns the rook attacks when it arrives.', 'Rook to d7.'],
+      reply: { move: 'Kg7', beats: [b('Black saves the f-pawn. The b-pawn cannot be saved as well.', 'G:g7>f7')] },
+      check: 'top',
+      ex: {
+        quick: 'A rook on the seventh rank attacks pawns from the side, where other pawns cannot protect them.',
+        purpose: 'Win a pawn at once, and keep the rook where it ties the black rook to defence.',
+        pattern: 'An open file leading to the seventh rank, with two unguarded pawns on it.',
+        exceptions: 'If only one pawn is attacked and it can be guarded or pushed, the seventh rank is still a good post but wins nothing by force.',
+      },
+    },
+    {
+      kind: 'sequence', title: 'Active after the capture too',
+      beats: [b('Take the pawn, and look at the rooks again.')],
+      moves: [
+        { san: 'Rxb7', text: 'A pawn ahead. And the rook is still on the seventh rank, attacking a7. Black’s rook must stay on a8 to guard it: your rook is active and his is passive.', ann: ['R:b7>a7', 'G:a8>a7'] },
+      ],
+    },
+    {
+      kind: 'sequence', title: 'A rook stuck in front of a pawn',
+      fen: '8/1kp3r1/1p4P1/p7/P7/1P6/1KP3R1/8 w - - 0 1',
+      beats: [
+        b('White has a passed pawn on g6. Black’s rook stands right in front of it and blocks it.', 'Y:g6'),
+        b('That rook cannot leave. If it steps off the g-file the pawn goes to g7 and g8. It is as passive as a rook can be.', 'R:g7>g6'),
+        b('White’s rook defends the pawn from behind, so White’s king has nothing to guard. It can simply walk to the pawn.', 'G:g2>g6', 'P:b2>c3>d4>e5>f6'),
+      ],
+      moves: [
+        { san: 'Kc3', text: 'The king sets off.' },
+        { san: 'Kc8', text: 'The black king sets off too, to help its rook.' },
+        { san: 'Kd4', text: 'One step each.' },
+        { san: 'Kd8', text: 'Black keeps pace along the back rank.' },
+        { san: 'Ke5', text: 'White is nearer the pawn.' },
+        { san: 'Ke8', text: 'Black is nearly there.' },
+        { san: 'Kf6', text: 'The king attacks the rook, and the rook has no good square.', ann: ['R:f6>g7'] },
+        { san: 'Rg8', text: 'The only square on the g-file.' },
+        { san: 'g7', text: 'The pawn follows. The rook is now shut in on g8.', ann: ['Y:g8'] },
+        { san: 'Kd7', text: 'Black has no useful move.' },
+        { san: 'Kf7', text: 'The rook is attacked and cannot move away without letting the pawn queen. It must give itself up for the pawn, and White is a rook ahead. If Black’s king had stayed on the queenside instead, the white king would have reached f6 even faster.', ann: ['R:f7>g8'] },
+      ],
+    },
+    {
+      kind: 'reason', title: 'Say it in your own words',
+      prompt: 'In that last line the white rook never moved. Explain why White won anyway. What was the difference between the two rooks, and which piece did the winning?',
+      ideas: [
+        { label: 'Black’s rook was passive: stuck in front of the pawn', keywords: ['passive', 'stuck', 'in front', 'block', 'tied', 'could not move', 'cannot move', 'couldn’t move', "couldn't move", 'cannot leave', 'could not leave'] },
+        { label: 'White’s rook defended the pawn from behind', keywords: ['behind', 'defend', 'guard', 'protect', 'support'] },
+        { label: 'So the king was free to walk up and attack the rook', keywords: ['king', 'walk', 'free', 'march', 'attack the rook', 'second attacker'] },
+      ],
+      model: 'Black’s rook was stuck in front of the pawn and could not leave. White’s rook guarded the pawn from behind, so the white king had nothing to defend and was free to walk up the board. When the king reached the rook, the rook had to give itself up for the pawn.',
+    },
+    {
+      kind: 'move', title: 'The king is a fighting piece',
+      fen: '8/1kp5/1p3RP1/p7/P7/1P6/1KP3r1/8 w - - 0 1',
+      prompt: 'Here Black’s rook is the active one: it is behind your pawn and attacks c2. Your rook guards the pawn from the side. One white piece is still doing nothing. White to play.',
+      accept: [{ san: 'Kc3', text: 'The king guards c2 and steps forward in the same move. It is heading for d4 and e5, to help the pawn. In a rook ending the king is your second attacker.', grade: 'best' }],
+      wrong: [
+        { san: 'Kc1', text: 'This guards c2, but backwards. The king hides on the first rank and takes no part in the game, and without it the pawn on g6 cannot advance.', tag: 'passive-play', line: 'Kc1 Kc8 Kb2 Kd7' },
+        { san: 'g7', text: 'Too soon. The pawn runs away from its defender and is simply taken.', tag: 'hanging-piece', line: 'g7 Rxg7' },
+        { san: 'Rf7', text: 'The rook was guarding the pawn. When it leaves, the pawn is taken.', tag: 'hanging-piece', line: 'Rf7 Rxg6' },
+        { san: 'Ka3', text: 'A king move, but in the wrong direction: it leaves c2 without a guard.', tag: 'hanging-piece', line: 'Ka3 Rxc2' },
+      ],
+      otherwise: 'Your rook and pawn are fine where they are. Which piece has not started working yet?',
+      hints: ['The pawn on c2 is attacked. How can you guard it and make progress at the same time?', 'The king wants to go towards the g-pawn.', 'King to c3.'],
+      check: 'unique',
+      ex: {
+        quick: 'When the rooks hold each other in balance, the more active king decides the game.',
+        purpose: 'Bring the king to the passed pawn. King, rook and pawn together are too much for one rook.',
+        opponent: 'Black’s rook is well placed behind the pawn, but his king is far away on b7.',
+        thinking: 'In every rook ending ask: what is my king doing?',
+      },
+    },
+    {
+      kind: 'choice', title: 'As the defender',
+      prompt: 'You are a pawn down in a rook ending. Your opponent attacks one of your pawns. As a general rule, which is the better way to meet it?',
+      options: [
+        { text: 'Put the rook next to the pawn and guard it. Losing a second pawn would be fatal.', why: 'Sometimes there is no choice. But a rook that only guards is passive, and you have seen what happens to passive rooks: the enemy king walks in. Look for something else first.' },
+        { text: 'Look for a counterattack first: a rook behind his passed pawn, on his second rank, or attacking his pawns. Defend passively only if that fails.', correct: true, why: 'Right. An active rook often holds the game a pawn down, as in the first position of this lesson. Activity comes first; count pawns second. Always check the concrete line, though: a counterattack that is one move too slow just loses a pawn.' },
+        { text: 'Exchange rooks as soon as possible.', why: 'That is what the side with the extra pawn wants. A pawn ending a pawn down is usually lost; a rook ending a pawn down is often drawn.' },
+      ],
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'In a rook ending, activity comes before material. Ask of each rook and each king: what is it attacking, and can it move?',
+      points: [
+        '**Active rook:** attacks pawns, gives checks, cuts off the king, and is free to move.',
+        '**Passive rook:** guards one thing and cannot leave it. The worst case is a rook stuck in front of an enemy passed pawn.',
+        '**The seventh rank:** a rook there attacks pawns from the side and often ties the enemy rook to defence.',
+        '**The king is the second attacker.** Against a passive rook, walk the king up.',
+        '**Defender:** look for counterattack before passive defence, and do not exchange rooks when a pawn down.',
+      ],
+      exceptions: [
+        'Activity has to be real. A rook that leaves its post for an attack that wins nothing, while a pawn falls behind it, has simply lost a pawn.',
+        'Sometimes passive defence is right, when the position is closed enough that the enemy king has no road in. That is the exception; assume activity until you have checked.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'A pawn up in a rook ending is a win.', reality: 'Often it is not. With an active rook the defender holds many positions a pawn down. Rook endings with one extra pawn are drawn more often than any other kind.' },
+    { myth: 'In the endgame the king should stay safely at the back.', reality: 'With few pieces left there is little that can mate it. The king is a strong piece and has to take part.' },
+    { myth: 'The safest defence is to guard everything.', reality: 'A rook that guards everything can do nothing else. In rook endings passive defence is usually the losing method.' },
+  ],
+  takeaways: [
+    'Judge a rook ending by activity first, pawns second.',
+    'A rook in front of a passed pawn is stuck. A rook on the seventh rank is a monster.',
+    'Use the king. Against a passive rook, walk it up the board.',
+    'A pawn down: counterattack, and keep the rooks on.',
+  ],
+  practice: { themes: ['endgame-drill:rook-activity'], count: 2, note: 'Two positions to play out against the engine: beat a passive rook by walking the king up, then hold a pawn-down ending with an active rook.' },
+  related: ['b2-m2-seventh-rank', 'b2-m5-rook-behind'],
+});

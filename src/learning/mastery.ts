@@ -13,6 +13,8 @@ export type EvidenceSource = 'lesson' | 'practice' | 'assessment' | 'diagnostic'
 
 export interface Evidence {
   t: number;
+  /** for a stage check: which stage's check the answer belongs to (absent = stage 1) */
+  stage?: number;
   concept: string;
   source: EvidenceSource;
   ok: boolean;

@@ -2,6 +2,7 @@
  * Adaptive recommendations. Pure functions over the learner's stored evidence.
  * Every recommendation carries the reason it was made, in words, so the learner can see why.
  */
+import { endgameOfTheme, endgameSolved } from '../content/endgames';
 import { BANDS, CONCEPTS, CONCEPT_BY_ID, LESSONS, MODULES, conceptName, lessonsForConcept } from '../content/index';
 import type { CategoryId, Lesson } from '../content/schema';
 import { CATEGORIES } from '../content/schema';
@@ -79,6 +80,10 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'opening.italian': ['opening-line:italian'], 'opening.ruy-lopez': ['opening-line:ruy-lopez'], 'opening.scotch': ['opening-line:scotch'], 'opening.queens-gambit': ['opening-line:qgd'],
   'opening.caro-kann': ['opening-line:caro-kann'], 'opening.french': ['opening-line:french'], 'opening.sicilian': ['opening-line:sicilian'], 'opening.london': ['opening-line:london'],
   'opening.kings-indian': ['opening-line:kings-indian'],
+  // stage 2 endgames: each is practised by playing its positions out against the engine in the Endgame Academy
+  'endgame.kp-technique': ['endgame-drill:kp-technique'], 'endgame.passed-pawns': ['endgame-drill:passed-pawns'], 'endgame.breakthrough': ['endgame-drill:breakthrough'],
+  'endgame.rook-activity': ['endgame-drill:rook-activity'], 'endgame.rook-behind': ['endgame-drill:rook-behind'], 'endgame.rook-pawn': ['endgame-drill:rook-pawn'],
+  'endgame.bishop-knight': ['endgame-drill:bishop-knight'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?
@@ -94,6 +99,9 @@ export function bankCovers(concept: string, theme?: string | string[]): boolean 
   if (theme === undefined) return true;
   return (Array.isArray(theme) ? theme : [theme]).some((t) => themes.includes(t));
 }
+
+/** the stage the learner is working in: that of the next lesson, or the last written stage once everything is finished */
+export const currentStageId = (s: S): number => nextLesson(s)?.band ?? ([...BANDS].reverse().find((b) => b.status !== 'outlined')?.id ?? 1);
 
 export function recommendations(s: S, now = Date.now()): Recommendation[] {
   const out: Recommendation[] = [];
@@ -123,8 +131,14 @@ export function recommendations(s: S, now = Date.now()): Recommendation[] {
   // an opening lesson is practised by playing its line from memory; it counts once a run has been passed
   const isLine = (l: (typeof LESSONS)[number]) => !!l.practice?.themes[0]?.startsWith('opening-line:');
   const linePassed = (l: (typeof LESSONS)[number]) => s.evidence.some((e) => e.concept === l.concepts[0] && e.ok && e.itemId?.startsWith('open-'));
-  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && (isLine(l) ? !linePassed(l) : l.concepts.some((c) => bankCovers(c) && conceptMastery(c, s.evidence, now).unfamiliarOk < 2)));
-  if (untested.length && isLine(untested[untested.length - 1])) {
+  // an endgame lesson of stage 2 is practised by playing its positions out; it counts once each position has been solved
+  const drillOf = (l: (typeof LESSONS)[number]) => endgameOfTheme(l.practice?.themes[0] ?? '');
+  const drillPassed = (l: (typeof LESSONS)[number]) => { const p = endgameSolved(drillOf(l)!, s.evidence); return p.solved >= p.of; };
+  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && (isLine(l) ? !linePassed(l) : drillOf(l) ? !drillPassed(l) : l.concepts.some((c) => bankCovers(c) && conceptMastery(c, s.evidence, now).unfamiliarOk < 2)));
+  if (untested.length && drillOf(untested[untested.length - 1])) {
+    const l = untested[untested.length - 1]; const ex = drillOf(l)!; const p = endgameSolved(ex, s.evidence);
+    out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Play out “${l.title}” against the engine`, why: p.solved ? `You have solved ${p.solved} of the ${p.of} positions that go with this lesson. An endgame idea is yours when you can carry it out on the board, move by move.` : 'You finished the lesson. An endgame idea is yours when you can carry it out on the board, move by move, against an opponent who defends well.', to: `/endgames/train/${ex.id}`, minutes: 8, priority: 65 });
+  } else if (untested.length && isLine(untested[untested.length - 1])) {
     const l = untested[untested.length - 1];
     out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Play the line of “${l.title}” from memory`, why: 'You finished the lesson. Playing the moves yourself, one at a time with the reason for each, is what makes an opening stay.', to: `/practice/drill?themes=${l.practice!.themes.join(',')}&concept=${l.concepts[0]}`, minutes: 6, priority: 65 });
   } else if (untested.length) {

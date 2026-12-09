@@ -130,12 +130,13 @@ async function run() {
     assert(n >= 28, `expected at least 28 lesson links in the path, found ${n}`);
   });
 
-  await test('learning path: the second band is marked partly written and its first module opens as ten lessons', desktop, true, async (page) => {
+  await test('learning path: the second band is fully written, all five modules open as lessons, and it ends in its own stage check', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-2]');
-    assert(/Partly written/i.test((await band.textContent()) ?? ''), 'band 2 should say it is partly written');
+    assert(/Available/i.test((await band.textContent()) ?? '') && !/Partly written/i.test((await band.textContent()) ?? ''), 'band 2 should be marked available, not partly written');
     await band.locator('button').first().click();
-    await page.waitForSelector('[data-testid=partial-note]');
+    await band.locator('[data-testid=stage-check]').waitFor();
+    assert(!(await page.locator('[data-testid=partial-note]').count()), 'a fully written band must not carry the partly-written note');
     const n = await band.locator('a[href*="#/lesson/b2-m1-"]').count();
     assert(n === 10, `expected 10 lesson links in the first module of band 2, found ${n}`);
     const m2 = await band.locator('a[href*="#/lesson/b2-m2-"]').count();
@@ -144,10 +145,16 @@ async function run() {
     assert(m3 === 6, `expected 6 lesson links in the third module of band 2, found ${m3}`);
     const m4 = await band.locator('a[href*="#/lesson/b2-m4-"]').count();
     assert(m4 === 9, `expected 9 lesson links in the fourth module of band 2, found ${m4}`);
-    const outlineLinks = await page.locator('[data-testid=module-b2-m5] a').count();
-    assert(outlineLinks === 0, 'an outlined module must not link to lessons');
-    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m5]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
-    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band must not offer a stage check');
+    const m5 = await band.locator('a[href*="#/lesson/b2-m5-"]').count();
+    assert(m5 === 7, `expected 7 lesson links in the fifth module of band 2, found ${m5}`);
+    assert(!/Planned/.test((await page.locator('[data-testid=module-b2-m5]').textContent()) ?? ''), 'a written module must not be marked as planned');
+    const check = band.locator('[data-testid=stage-check]');
+    assert(/stage=2/.test((await check.locator('[data-testid=stage-check-link-2]').getAttribute('href')) ?? ''), 'the stage check of band 2 must open the set for that stage');
+    const crit = await check.locator('li').count();
+    assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
+    assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
+    const outline = page.locator('[data-testid=band-3]');
+    assert(!(await outline.locator('a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
     const tiles = await page.locator('[data-testid=lessons-band-2] a[href*="#/lesson/b2-m1-"]').count();
@@ -515,6 +522,90 @@ async function run() {
     assert(run && run.ok && run.concept === 'opening.caro-kann', 'a clean run of the line should count for the Caro-Kann');
     assert(run.unfamiliar === false, 'recalling a line must not be recorded as an unfamiliar position');
     await page.screenshot({ path: join(SHOTS, 'opening-quiz-desktop.png') });
+  });
+
+  await test('stage check for 1200 to 1400: fourteen questions from that stage, recorded against it', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=2`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 1200 to 1400/.test(text), 'the stage-2 check should be titled as such');
+    assert(/of 14/.test(text), `the stage-2 check should have fourteen questions; page says: ${text.slice(0, 160)}`);
+    assert(/Opening Academy/.test(text) && /Endgame Academy/.test(text), 'the note should say where openings and endgames are checked');
+  });
+
+  await test('endgame academy: two stages; the second has seven exercises and seven lessons', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
+    const s2 = page.locator('[data-testid=endgame-stage-2]');
+    const ex = await s2.locator('a[href*="#/endgames/train/"]').count();
+    const ls = await s2.locator('a[href*="#/lesson/b2-m5-"]').count();
+    assert(ex === 7 && ls === 7, `stage 2 should list 7 exercises and 7 lessons, found ${ex} and ${ls}`);
+    const s1 = page.locator('[data-testid=endgame-stage-1]');
+    assert((await s1.locator('a[href*="#/endgames/train/"]').count()) === 6, 'stage 1 should still list its six exercises');
+    assert(/Both sides/.test((await s2.locator('[data-testid=endgame-rook-pawn]').textContent()) ?? ''), 'an exercise with winning and drawing positions should say it is played from both sides');
+    await page.screenshot({ path: join(SHOTS, 'endgames-desktop.png'), fullPage: true });
+    // a win whose finish belongs to the next stage stops where this stage's method ends, and says so
+    await page.goto(`${BASE}/#/endgames/train/rook-pawn?start=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/Position 3 of 3/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'the asked position should open');
+    assert(/You play White/.test((await page.locator('[data-testid=endgame-side]').textContent()) ?? ''), 'position 3 of the rook and pawn exercise is played as White');
+    assert(/seventh rank/.test((await page.locator('[data-testid=endgame-goal]').textContent()) ?? ''), 'the goal should be to bring the pawn to the seventh rank');
+  });
+
+  await test('endgame practice: the lesson leads to its exercise; a losing move is stopped and can be taken back; a clean win is counted', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=endgame-drill:kp-technique&concept=endgame.kp-technique&n=4`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/endgames\/train\/kp-technique/.test(page.url()), `an endgame idea should be practised in the Endgame Academy, got ${page.url()}`);
+    assert(/Position 1 of 4/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'the exercise should open on its first unsolved position');
+    assert(/Win it/.test((await page.locator('[data-testid=endgame-goal]').textContent()) ?? ''), 'the first position is one to win');
+    const fenNow = () => page.locator('[data-testid=board]').first().getAttribute('data-fen');
+    const start = await fenNow();
+    assert(start?.startsWith('8/8/8/3p1K2/3P4/1k6/8/8 w'), `unexpected first position: ${start}`);
+    const feedback = page.locator('[data-testid=endgame-trainer] [data-testid=feedback]');
+    // the mined square: stepping onto e5 first loses the d4-pawn
+    await move(page, 'f5', 'e5');
+    await feedback.waitFor({ timeout: 30000 });
+    assert(/lets the win slip/.test((await feedback.textContent()) ?? ''), `the trainer should stop at the move that throws the win away; it said: ${await feedback.textContent()}`);
+    await page.locator('[data-testid=endgame-takeback]').click();
+    await page.waitForFunction((f) => document.querySelector('[data-testid=board]')?.getAttribute('data-fen') === f, start);
+    // play it properly: next to the mined square, onto it only after Black, then take the pawn
+    const square = (fen: string, piece: string) => { const rows = fen.split(' ')[0].split('/'); for (let r = 0; r < 8; r++) { let f = 0; for (const ch of rows[r]) { if (/\d/.test(ch)) f += +ch; else { if (ch === piece) return `${'abcdefgh'[f]}${8 - r}`; f++; } } } return ''; };
+    const near = (a: string, b: string) => Math.abs(a.charCodeAt(0) - b.charCodeAt(0)) <= 1 && Math.abs(+a[1] - +b[1]) <= 1;
+    const win = async () => {
+      for (let i = 0; i < 8 && !(await feedback.count()); i++) {
+        const fen = (await fenNow())!; const wk = square(fen, 'K'), bk = square(fen, 'k');
+        const to = !square(fen, 'p') ? '' : near(wk, 'd5') && !near(bk, 'd5') ? 'd5' : wk === 'f5' ? 'e6' : wk === 'e6' ? 'e5' : '';
+        assert(to, `no scripted move for ${fen}`);
+        await move(page, wk, to);
+        await page.waitForFunction((f) => !!document.querySelector('[data-testid=endgame-trainer] [data-testid=feedback]') || (document.querySelector('[data-testid=board]')?.getAttribute('data-fen') !== f && document.querySelector('[data-testid=board]')?.getAttribute('data-fen')?.split(' ')[1] === 'w'), fen, { timeout: 30000 });
+        await page.waitForTimeout(150);
+      }
+      await feedback.waitFor({ timeout: 30000 });
+    };
+    await win();
+    assert(/Won in/.test((await feedback.textContent()) ?? '') && /stays recorded as a miss/.test((await feedback.textContent()) ?? ''), `a win after a take-back must not be counted; it said: ${await feedback.textContent()}`);
+    await page.locator('[data-testid=endgame-again]').click();
+    await page.waitForFunction((f) => document.querySelector('[data-testid=board]')?.getAttribute('data-fen') === f && !document.querySelector('[data-testid=endgame-trainer] [data-testid=feedback]'), start);
+    await win();
+    assert(/1 of 4 positions/.test((await feedback.textContent()) ?? ''), `a clean win should be counted towards the exercise; it said: ${await feedback.textContent()}`);
+    const ev = await page.evaluate(() => (JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}').state?.evidence ?? []) as { concept: string; ok: boolean; itemId?: string; source: string }[]);
+    const mine = ev.filter((e) => e.itemId === 'end-kp-technique#0');
+    assert(mine.length === 2 && !mine[0].ok && mine[1].ok && mine.every((e) => e.concept === 'endgame.kp-technique' && e.source === 'endgame'), `expected one miss and one win for the first position, got ${JSON.stringify(mine)}`);
+    await page.screenshot({ path: join(SHOTS, 'endgame-trainer-desktop.png') });
+    await page.locator('[data-testid=endgame-next]').click();
+    await page.waitForFunction(() => /Position 2 of 4/.test(document.querySelector('[data-testid=endgame-position]')?.textContent ?? ''));
+    await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
+    assert(/1 of 4 positions solved/.test((await page.locator('[data-testid=endgame-kp-technique]').textContent()) ?? ''), 'the academy should show how many positions of the exercise are solved');
+  });
+
+  await test('endgame lesson finished: the home page offers its exercise against the engine', desktop, true, async (page) => {
+    await page.addInitScript(() => {
+      const raw = JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}');
+      if (raw.state && !raw.state.lessons?.['b2-m5-kp-technique']) { raw.state.lessons = { ...(raw.state.lessons ?? {}), 'b2-m5-kp-technique': { step: 0, done: true, visits: 1, correct: 0, answered: 0, results: {} } }; localStorage.setItem('chess-mastery-learner', JSON.stringify(raw)); }
+    });
+    await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' });
+    const rec = page.locator('a[href*="#/endgames/train/kp-technique"]');
+    assert(await rec.count(), 'after the lesson, the home page should offer its endgame exercise');
+    assert(/against the engine/.test((await rec.first().textContent()) ?? ''), 'the recommendation should say the positions are played out against the engine');
   });
 
   await test('model game: step through with notes', desktop, true, async (page) => {

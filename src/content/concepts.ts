@@ -89,6 +89,13 @@ export const CONCEPTS: Concept[] = [
   c('opening.sicilian', 'The Sicilian Defence', 'openings', 'An unbalanced exchange of a wing pawn for a centre pawn: what each side gets from it.', 2),
   c('opening.london', 'The London System', 'openings', 'A set-up played against almost anything: the bishop outside the pawns, the triangle, and the b2 pawn.', 2),
   c('opening.kings-indian', "King's Indian set-ups", 'openings', 'Letting the opponent build a centre and then striking at it; where each side plays once the centre is closed.', 2),
+  c('endgame.kp-technique', 'King-and-pawn technique', 'endgames', 'Mined squares, shouldering, the king that does two jobs, and the rook-pawn exceptions.', 2),
+  c('endgame.passed-pawns', 'Outside and protected passed pawns', 'endgames', 'A far-away passed pawn as a decoy; a protected one as an anchor.', 2),
+  c('endgame.breakthrough', 'Pawn breakthrough', 'endgames', 'Giving up pawns to force one of them through.', 2),
+  c('endgame.rook-activity', 'Active and passive rooks', 'endgames', 'In rook endings an active rook is worth more than a pawn; a rook tied to defence can only wait.', 2),
+  c('endgame.rook-behind', 'Rooks behind passed pawns', 'endgames', 'Behind your own passed pawn or behind your opponent’s: the rook’s best post in either case.', 2),
+  c('endgame.rook-pawn', 'Rook and pawn against rook', 'endgames', 'Where the defending king stands decides the result: in front of the pawn, or cut off from it.', 2),
+  c('endgame.bishop-knight', 'Bishop against knight', 'endgames', 'Which minor piece is better depends on the pawns: open play on two wings, or fixed pawns and an outpost.', 2),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

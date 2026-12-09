@@ -18,6 +18,7 @@ import { Chess, START_FEN, playLine, sanTokens, tryChess, tryMove, uciOf } from 
 import { compileLesson } from '../src/content/compile';
 import { CONCEPT_BY_ID } from '../src/content/concepts';
 import { DIAGNOSTIC_ITEMS } from '../src/content/diagnostic';
+import { ENDGAME_EXERCISES, ENDGAME_RULES, materialLead, pawnOnRank, startsOf } from '../src/content/endgames';
 import { LESSONS } from '../src/content/index';
 import { MODEL_GAMES } from '../src/content/modelGames';
 import { OPENINGS } from '../src/content/openings';
@@ -33,10 +34,17 @@ const rulesOnly = process.argv.includes('--rules-only');
 
 let engine: UciEngine | null = null;
 const cache = new Map<string, EngineLine[]>();
+/** Kings and pawns only: evaluations settle late (a win is often a race many moves long) and searching is cheap, so look deeper. */
+const depthFor = (fen: string) => (/[qrbnQRBN]/.test(fen.split(' ')[0]) ? depth : Math.max(depth, 22));
+/**
+ * Start every lesson, study and exercise from a clean engine. The search reuses what it remembers from earlier positions,
+ * so without this the same lesson can get slightly different scores in a full run and when checked on its own.
+ */
+const fresh = () => { cache.clear(); engine?.newGame(); };
 async function top(fen: string, n = 6): Promise<EngineLine[]> {
   const k = `${fen}|${n}`;
   if (process.env.VDEBUG) console.log('top', fen, n);
-  if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth, multipv: n })).lines);
+  if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth: depthFor(fen), multipv: n })).lines);
   return cache.get(k)!;
 }
 async function lossOf(fen: string, san: string): Promise<{ loss: number; best: EngineLine; played: EngineLine; rank: number } | null> {
@@ -51,7 +59,7 @@ async function lossOf(fen: string, san: string): Promise<{ loss: number; best: E
   if (!played) {
     const k = `${fen}|only|${uci}`;
     if (process.env.VDEBUG) console.log('only', fen, uci);
-    if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth, multipv: 1, searchmoves: [uci] })).lines);
+    if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth: depthFor(fen), multipv: 1, searchmoves: [uci] })).lines);
     played = cache.get(k)![0];
   }
   if (!played) return null;
@@ -77,6 +85,7 @@ async function validate(): Promise<Report[]> {
     const rep: Report = { id: lesson.id, errors: [...comp.errors], warnings: [...comp.warnings], checks: 0 };
     out.push(rep);
     if (rulesOnly || comp.errors.length) continue;
+    fresh();
     for (const cs of comp.steps) {
       const step = cs.step;
       const where = `${lesson.id} step ${cs.index + 1} (${step.kind}${step.title ? `: ${step.title}` : ''})`;
@@ -202,6 +211,7 @@ async function validateExtras(): Promise<Report[]> {
     conceptCheck(rep, o.id, o.concepts);
     const line = playLine(START_FEN, o.moves.map((m) => m.san));
     if (!line.ok) { rep.errors.push(`study line: ${line.error}`); continue; }
+    fresh();
     o.moves.forEach((m, i) => annCheck(rep, `move ${i + 1} (${m.san})`, m.ann, line.fens[i + 1]));
     const mistakes = (o.mistakes ?? []).map((m) => ({ m, r: playLine(START_FEN, sanTokens(m.line)) }));
     for (const { m, r } of mistakes) if (!r.ok) rep.errors.push(`mistake line "${m.title}": ${r.error}`);
@@ -230,6 +240,7 @@ async function validateExtras(): Promise<Report[]> {
     conceptCheck(rep, g.id, g.concepts);
     const line = playLine(START_FEN, sanTokens(g.moves));
     if (!line.ok) { rep.errors.push(`game moves: ${line.error}`); continue; }
+    fresh();
     const last = new Chess(line.fens[line.fens.length - 1]);
     if (g.result === '1-0' && !(last.isCheckmate() && last.turn() === 'b')) rep.warnings.push('result is 1-0 but the final position is not checkmate (resignation?)');
     for (const n of g.notes) {
@@ -258,6 +269,7 @@ async function validateExtras(): Promise<Report[]> {
   }
 
   const rep: Report = { id: 'diagnostic', errors: [], warnings: [], checks: 0 }; out.push(rep);
+  fresh();
   for (const d of DIAGNOSTIC_ITEMS) {
     if (!tryChess(d.fen)) { rep.errors.push(`${d.id}: illegal position`); continue; }
     conceptCheck(rep, d.id, [d.concept]);
@@ -284,6 +296,64 @@ async function validateExtras(): Promise<Report[]> {
   return out;
 }
 
+/**
+ * Endgame exercises: each fixed starting position must be what the exercise says it is (won, or holdable), and the
+ * move limit must leave room. The engine plays the position out against itself to find how long the job takes.
+ */
+async function validateEndgames(): Promise<Report[]> {
+  const out: Report[] = [];
+  const R = ENDGAME_RULES;
+  for (const ex of ENDGAME_EXERCISES) {
+    if (only && only !== `endgame:${ex.id}`) continue;
+    const rep: Report = { id: `endgame:${ex.id}`, errors: [], warnings: [], checks: 0 }; out.push(rep);
+    if (!CONCEPT_BY_ID[ex.concept]) rep.errors.push(`unknown concept "${ex.concept}"`);
+    for (const [i, st] of startsOf(ex).entries()) {
+      const where = `start ${i + 1} (${st.goal}, ${st.you === 'w' ? 'White' : 'Black'})`;
+      const c0 = tryChess(st.fen);
+      if (!c0 || c0.isGameOver()) { rep.errors.push(`${where}: illegal or finished position`); continue; }
+      if (rulesOnly) continue;
+      fresh();
+      const deep = (await engine!.analyze(st.fen, { depth: Math.max(depth, 20), multipv: 1 })).lines[0];
+      const e0 = deep ? scoreFor(deep, st.you) : 0; rep.checks++;
+      if (st.goal === 'draw' ? e0 < R.START_DRAW : e0 < R.START_WIN) { rep.errors.push(`${where}: the engine evaluation at the start is ${e0}cp for the learner`); continue; }
+      if (st.goal === 'draw' && e0 > 150) rep.warnings.push(`${where}: the learner is asked to draw but stands better (${e0}cp)`);
+      // self-play
+      const c = new Chess(st.fen); const lead0 = materialLead(st.fen, st.you);
+      let mine = 0, done = '', sans: string[] = [];
+      for (let ply = 0; ply < 160 && !done; ply++) {
+        const fen = c.fen(); const mover = c.turn();
+        // the opponent searches as deep as it does in the trainer; the learner's side a little deeper, so that it does not drift
+        const a = await engine!.analyze(fen, { depth: mover === st.you ? 16 : 13, multipv: 1 });
+        const dead = () => c.isStalemate() || c.isInsufficientMaterial() || (st.goal === 'draw' && c.isDraw());
+        const m = tryMove(c, a.bestmove ?? a.lines[0]?.pv[0] ?? ''); if (!m) { done = 'engine gave no move'; break; }
+        sans.push(m.san);
+        if (mover === st.you) {
+          mine++;
+          if (c.isCheckmate()) done = 'ok';
+          else if (dead()) done = st.goal === 'draw' ? 'ok' : 'drawn';
+          else if (st.goal === 'promote' && m.promotion && !c.moves({ verbose: true }).some((x) => x.to === m.to)) done = 'ok';
+          else if (st.goal === 'draw' && !c.board().flat().some((p) => p && p.type === 'p') && materialLead(c.fen(), st.you) >= 0) done = 'ok';
+          else if (st.goal === 'draw' && mine >= st.maxMoves) { const e = await evalFor(c.fen(), st.you); done = e !== null && e > R.DRAW_SLIP ? 'ok' : `lost the thread (${e}cp)`; }
+          else if (st.goal !== 'draw' && mine >= 80) done = 'no result in 80 moves';
+        } else {
+          if (c.isCheckmate()) done = 'learner side was mated';
+          else if (dead()) done = st.goal === 'draw' ? 'ok' : 'drawn';
+          else if (st.goal === 'win' && materialLead(c.fen(), st.you) - lead0 >= st.gain) { const e = await evalFor(c.fen(), st.you); if (e !== null && e >= R.WIN_SURE) done = 'ok'; }
+          if (!done && st.goal === 'win' && st.pawnTo && pawnOnRank(c.fen(), st.you, st.pawnTo)) { const e = await evalFor(c.fen(), st.you); if (e !== null && e >= R.START_WIN) done = 'ok'; }
+        }
+      }
+      rep.checks++;
+      if (only || process.env.VDEBUG) console.log(`    ${ex.id} ${where}: start ${e0}cp, engine against itself: ${done} after ${mine} learner moves (limit ${st.maxMoves})\n      ${sans.join(' ')}`);
+      if (done !== 'ok') { rep.errors.push(`${where}: engine against itself did not reach the goal: ${done || 'no result'}`); continue; }
+      if (st.goal !== 'draw') {
+        if (mine > st.maxMoves) rep.errors.push(`${where}: the engine itself needs ${mine} moves; the limit is ${st.maxMoves}`);
+        else if (st.maxMoves < Math.ceil(mine * 1.3) + 3) rep.warnings.push(`${where}: the engine needs ${mine} moves and the limit is ${st.maxMoves}: little room for a learner`);
+      }
+    }
+  }
+  return out;
+}
+
 (async () => {
   if (!rulesOnly) { engine = createNodeEngine(); await engine.init(); }
   const t0 = Date.now();
@@ -291,6 +361,8 @@ async function validateExtras(): Promise<Report[]> {
   // --lesson opening:<id> checks one opening study
   const extras = only && !only.startsWith('opening:') ? [] : await validateExtras();
   reports.push(...extras);
+  // --lesson endgame:<id> checks one endgame exercise
+  if (!only || only.startsWith('endgame:')) { const e = await validateEndgames(); extras.push(...e); reports.push(...e); }
   let errors = 0, warnings = 0, checks = 0;
   for (const r of reports) {
     errors += r.errors.length; warnings += r.warnings.length; checks += r.checks;

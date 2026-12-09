@@ -2,9 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, OPENING_LINE_PREFIX, openingOfTheme, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, OPENING_LINE_PREFIX, openingOfTheme, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, conceptOf, mainTheme, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
+import { endgameOfTheme } from '../../content/endgames';
 import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
 import { conceptCategory } from '../../learning/selectors';
 import { useLearner } from '../../learning/store';
@@ -15,7 +16,7 @@ import { PuzzlePlayer, type ItemResult } from './PuzzlePlayer';
 
 type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove';
 interface Item {
-  key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number;
+  key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
 
@@ -107,6 +108,28 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     }
     return { title: 'Spaced review', items, note: due.length ? undefined : 'Nothing is due for review right now.' };
   }
+  if (mode === 'assessment' && q.get('stage') === '2') {
+    // Stage 2: the ideas of that stage that a drill can test. Openings and endgames are tested where they are practised.
+    const used = new Set<string>();
+    const take = (ps: Puzzle[]) => { ps.forEach((p) => used.add(p.id)); return ps; };
+    const own = (p: Puzzle) => Object.keys(CONCEPT_THEMES).find((c) => (CONCEPT_BY_ID[c]?.band ?? 1) === 2 && CONCEPT_THEMES[c].includes(mainTheme(p))) ?? conceptOf(p);
+    const A = (i: Item): Item => ({ ...i, source: 'assessment', stage: 2, showTheme: false });
+    const tactics = take(pickPuzzles({ themes: ADVANCED_DRILL_THEMES, n: 4, rating: rating + 100, seen, exclude: used }));
+    const positional = take(pickPuzzles({ themes: POSITIONAL_DRILL_THEMES, n: 3, rating, seen, exclude: used }));
+    const blunder = take(pickPuzzles({ n: 1, rating, seen, needPre: true, exclude: used }));
+    const vis = take(pickPuzzles({ n: 1, rating: rating + 150, seen, minMoves: 3, exclude: used }));
+    const items: Item[] = [
+      ...tactics.map((p) => A(P(p, { concept: own(p) }))),
+      ...detectItems(2, 'planning.threats', 'assessment', { rating, seen, exclude: used }).map(A),
+      ...positional.map((p) => A(P(p, { concept: own(p) }))),
+      ...pickTrades({ n: 2, seen }).map((t) => A(tradeItem(t, 'planning.trades', 'assessment', seen))),
+      ...pickPawnMoves({ n: 1, seen }).map((p) => A(pawnItem(p, 'planning.irreversible', 'assessment', seen))),
+      ...blunder.map((p) => A(P(p, { kind: 'blunder', concept: 'awareness.blunder-check', key: `bl-${p.id}` }))),
+      ...vis.map((p) => A(P(p, { kind: 'visualise', concept: 'calc.visualise', key: `vis-${p.id}` }))),
+    ];
+    return { title: 'Stage check: 1200 to 1400', items,
+      note: 'Fourteen questions on the tactics, structures and decisions of this stage, with the theme hidden. Answer without hints if you can: this session is weighted more heavily than ordinary practice. Opening lines and endgames are checked where you practise them, in the Opening Academy and the Endgame Academy.' };
+  }
   if (mode === 'assessment') {
     const a = pickPuzzles({ n: 8, rating, seen }); const used = new Set(a.map((p) => p.id));
     const b = pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used }); b.forEach((p) => used.add(p.id));
@@ -123,6 +146,9 @@ function Drill() {
   // an opening line is practised in the Opening Academy, where each move comes with its reason
   const line = (q.get('themes') ?? '').split(',').find((t) => t.startsWith(OPENING_LINE_PREFIX));
   const study = line ? openingOfTheme(line) : undefined;
+  // an endgame idea of stage 2 is practised in the Endgame Academy, played out against the engine
+  const drill = (q.get('themes') ?? '').split(',').map(endgameOfTheme).find(Boolean);
+  if (drill) return <Navigate to={`/endgames/train/${drill.id}`} replace />;
   return line ? <Navigate to={`/openings/${line.slice(OPENING_LINE_PREFIX.length)}?quiz=${study?.mainSide ?? 'w'}`} replace /> : <DrillSession />;
 }
 
@@ -145,7 +171,7 @@ function DrillSession() {
   const onResult = (r: ItemResult) => {
     if (!item || results[idx]) return;
     setResults((rs) => { const c = [...rs]; c[idx] = r; return c; });
-    record({ concept: item.concept, source: item.source, ok: r.ok, firstTry: r.firstTry, hints: r.hints, unfamiliar: item.unfamiliar, ms: r.ms, itemId: item.key, difficulty: item.difficulty, category: conceptCategory(item.concept) });
+    record({ concept: item.concept, source: item.source, ok: r.ok, firstTry: r.firstTry, hints: r.hints, unfamiliar: item.unfamiliar, ms: r.ms, itemId: item.key, difficulty: item.difficulty, category: conceptCategory(item.concept), ...(item.stage ? { stage: item.stage } : {}) });
     seeItem(item.puzzle?.id ?? item.quiet?.id ?? item.trade?.id ?? item.pawn?.id ?? item.key, r.ok);
   };
   const next = () => setIdx((i) => i + 1);

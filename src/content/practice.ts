@@ -2,6 +2,7 @@
  * Practice bank. Positions here are produced by program (see scripts/gen-practice.ts) and verified by
  * Stockfish search. They are NOT hand-reviewed lesson content, and the UI says so wherever they appear.
  */
+import { endgameOfTheme } from './endgames';
 import data from './data/practice.generated.json';
 import imported from './data/practice.imported.json';
 import { MOTIF_LABEL } from '../chess/motifs';
@@ -64,7 +65,7 @@ export const THEME_LABEL: Record<string, string> = {
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
 export const openingOfTheme = (t: string) => (t.startsWith(OPENING_LINE_PREFIX) ? OPENINGS.find((o) => o.id === t.slice(OPENING_LINE_PREFIX.length)) : undefined);
-export const themeLabel = (t: string) => THEME_LABEL[t] ?? (openingOfTheme(t) ? `${openingOfTheme(t)!.name}: play the line` : t.replace(/-/g, ' '));
+export const themeLabel = (t: string) => THEME_LABEL[t] ?? (openingOfTheme(t) ? `${openingOfTheme(t)!.name}: play the line` : endgameOfTheme(t) ? `${endgameOfTheme(t)!.title}: play it out` : t.replace(/-/g, ' '));
 
 /** the theme a puzzle is "about": the most specific label the detector found */
 const SPECIFICITY = ['smothered-mate', 'greek-gift', 'interference', 'zwischenzug', 'decoy', 'clearance', 'exchange-sacrifice', 'back-rank-mate', 'double-check', 'discovered-check', 'discovered-attack', 'knight-fork', 'fork', 'skewer', 'pin', 'remove-defender', 'deflection', 'trapped-piece', 'promotion', 'mate-in-2', 'mate-in-1', 'mate', 'hanging-piece', 'material', ...POSITIONAL_THEMES];

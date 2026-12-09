@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T22:00:50.118Z",
+ "generatedAt": "2026-12-09T23:28:06.921Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -30,7 +30,7 @@
   },
   "b1-m2-hanging": {
    "errors": 0,
-   "warnings": 2,
+   "warnings": 0,
    "checks": 20
   },
   "b1-m2-what-changed": {
@@ -130,7 +130,7 @@
   },
   "b1-m5-king-pawn-race": {
    "errors": 0,
-   "warnings": 1,
+   "warnings": 0,
    "checks": 21
   },
   "b1-m5-opposition": {
@@ -205,7 +205,7 @@
   },
   "b2-m2-weak-pawns": {
    "errors": 0,
-   "warnings": 1,
+   "warnings": 0,
    "checks": 11
   },
   "b2-m2-passed-pawns": {
@@ -240,7 +240,7 @@
   },
   "b2-m3-worst-piece": {
    "errors": 0,
-   "warnings": 1,
+   "warnings": 0,
    "checks": 9
   },
   "b2-m3-threats": {
@@ -307,6 +307,41 @@
    "errors": 0,
    "warnings": 0,
    "checks": 14
+  },
+  "b2-m5-kp-technique": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 38
+  },
+  "b2-m5-passed-pawns": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "b2-m5-breakthrough": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 31
+  },
+  "b2-m5-rook-activity": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 9
+  },
+  "b2-m5-rook-behind": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "b2-m5-rook-pawn": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b2-m5-bishop-knight": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
   }
  },
  "other": {
@@ -389,6 +424,71 @@
    "errors": 0,
    "warnings": 0,
    "checks": 5
+  },
+  "endgame:ladder": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:kqk": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 0
+  },
+  "endgame:krk": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 0
+  },
+  "endgame:kp-win": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:kp-hold": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:square": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:kp-technique": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "endgame:passed-pawns": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:breakthrough": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:rook-activity": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 4
+  },
+  "endgame:rook-behind": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:rook-pawn": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:bishop-knight": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
   }
  }
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ENDGAME_EXERCISES, endgameSolved } from '../../content/endgames';
 import { BANDS, LESSONS, getLesson, modulesInBand } from '../../content/index';
+import { OPENINGS } from '../../content/openings';
 import type { BandDef } from '../../content/schema';
 import { conceptMastery } from '../../learning/mastery';
 import { bandProgress, lessonUnlocked, nextLesson } from '../../learning/recommend';
@@ -15,7 +17,7 @@ function StageCheck({ band }: { band: number }) {
   const ms = concepts.map((c) => conceptMastery(c, s.evidence));
   const strong = ms.filter((m) => m.level === 'proficient' || m.level === 'mastered').length;
   const retained = ms.filter((m) => m.retained).length;
-  const assessed = s.evidence.filter((e) => e.source === 'assessment');
+  const assessed = s.evidence.filter((e) => e.source === 'assessment' && (e.stage ?? 1) === band);
   const recent = assessed.slice(-24);
   const acc = recent.length ? recent.filter((e) => e.ok && e.firstTry && e.hints === 0).length / recent.length : 0;
   const crit = [
@@ -24,13 +26,21 @@ function StageCheck({ band }: { band: number }) {
     { ok: concepts.length > 0 && retained / concepts.length >= 0.5, text: `Half of the ideas confirmed after a delay of two days or more (${retained}/${concepts.length})` },
     { ok: recent.length >= 12 && acc >= 0.7, text: `Stage check: 70% unaided over the last 12+ questions (${recent.length ? `${Math.round(acc * 100)}% of ${recent.length}` : 'not taken'})` },
   ];
+  if (band === 2) {
+    // what a drill cannot test is counted where it is practised
+    const lines = OPENINGS.filter((o) => o.kind === 'opening' && s.evidence.some((e) => e.ok && e.itemId?.startsWith(`open-${o.id}-`))).length;
+    const ends = ENDGAME_EXERCISES.filter((e) => e.band === 2).map((e) => endgameSolved(e, s.evidence));
+    const solved = ends.reduce((a, x) => a + x.solved, 0), of = ends.reduce((a, x) => a + x.of, 0);
+    crit.push({ ok: lines >= 3, text: `At least three opening lines played from memory in the Opening Academy (${lines} so far)` });
+    crit.push({ ok: of > 0 && solved / of >= 0.8, text: `At least 80% of this stage’s endgame positions solved against the engine (${solved}/${of})` });
+  }
   const ready = crit.every((c) => c.ok);
   const nextBand = BANDS.find((b) => b.id === band + 1);
   const nextWritten = nextBand && nextBand.status !== 'outlined' ? modulesInBand(nextBand.id).filter((m) => m.chapters.every((c) => c.lessonId)) : [];
   return (
     <div className="card flat" data-testid="stage-check">
-      <div className="row between"><h3 style={{ margin: 0 }}>Ready for the next stage?</h3><Link className="btn sm" to="/practice/drill?mode=assessment">Take a stage check</Link></div>
-      <p className="small muted">Moving on is decided by evidence, not by reaching the last page. All four must hold:</p>
+      <div className="row between"><h3 style={{ margin: 0 }}>Ready for the next stage?</h3><Link className="btn sm" to={`/practice/drill?mode=assessment&stage=${band}`} data-testid={`stage-check-link-${band}`}>Take a stage check</Link></div>
+      <p className="small muted">Moving on is decided by evidence, not by reaching the last page. All {crit.length === 4 ? 'four' : crit.length} must hold:</p>
       <ul className="list-plain stack" style={{ gap: 4 }}>{crit.map((c, i) => <li key={i} className="small"><span className={`chip ${c.ok ? 'good' : ''}`} style={{ marginRight: 8 }}>{c.ok ? '✓ met' : 'not yet'}</span>{c.text}</li>)}</ul>
       {ready && (nextWritten.length
         ? <div className="note good" style={{ marginTop: 10 }}>You meet the criteria for this stage. Stage {nextBand!.id} is open below{nextBand!.status === 'partial' ? `: ${nextWritten.map((m) => m.title).join(', ')} is written, and the rest of the stage is still an outline` : ''}.</div>

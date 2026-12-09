@@ -2,7 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Band 1 is fully authored. Band 2 is "partial": its first two modules are written to the same depth and the other modules are outlines.
+ * Bands 1 and 2 are fully authored: every chapter has a lesson, and each band ends in a stage check.
  * Bands 3–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until their lessons are written.
  */
@@ -22,7 +22,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Rarely leaves a piece en prise', 'Punishes simple errors', 'Reaches a sound middlegame from any sensible opening', 'Converts a clear material advantage in simple endings'],
   },
   {
-    id: 2, range: '1200 → 1400', from: 1200, to: 1400, title: 'Beginning to play purposeful chess', status: 'partial',
+    id: 2, range: '1200 → 1400', from: 1200, to: 1400, title: 'Beginning to play purposeful chess', status: 'available',
     tagline: 'Every move gets a purpose: multi-move tactics, the language of pawn structure, and first real plans.',
     prerequisites: ['Band 1 competencies demonstrated, especially blunder checking and basic motifs'],
     objectives: ['Calculate and execute multi-move combinations', 'Read a pawn structure for weaknesses and targets', 'Form a simple plan and choose exchanges deliberately', 'Understand the ideas behind the main openings', 'Handle passed pawns and basic rook endings'],
@@ -186,7 +186,15 @@ export const MODULES: ModuleDef[] = [
     ch('The London System', 'A set-up for White: bishop out first, the pawn triangle, the e5 square and the weak pawn on b2.', 'b2-m4-london', ['opening.london', 'structure.outposts', 'pieces.bishops', 'awareness.threats']),
     ch('King’s Indian set-ups', 'Letting White build the centre and then striking at it; closed centres and play on opposite wings.', 'b2-m4-kings-indian', ['opening.kings-indian', 'opening.exceptions', 'structure.chains', 'tactics.zwischenzug']),
   ]),
-  m('b2-m5', 2, 5, 'Endgames', 'Passed pawns and first rook endings.', outline(['Advanced king-and-pawn endings', 'Outside and protected passed pawns', 'Pawn breakthroughs', 'Active and passive rooks', 'Rooks behind passed pawns', 'Introduction to rook-and-pawn endings', 'Bishop versus knight fundamentals'])),
+  m('b2-m5', 2, 5, 'Endgames', 'Pawn-ending technique, the first rules of rook endings, and bishop against knight. Each chapter ends in positions to play out against the engine.', [
+    ch('Pawn endings: where the king must not step', 'Mined squares, shouldering, the second way a rook’s pawn fails, and a king that walks towards two goals at once.', 'b2-m5-kp-technique', ['endgame.kp-technique', 'endgame.king-activity', 'endgame.square']),
+    ch('Outside and protected passed pawns', 'One drags the enemy king away, the other nails it down. How to use each, and what happens when they meet.', 'b2-m5-passed-pawns', ['endgame.passed-pawns', 'structure.passed-pawns', 'endgame.square']),
+    ch('The pawn breakthrough', 'Three pawns against three: give up two to queen the third. When it works, when it fails, and how to stop it.', 'b2-m5-breakthrough', ['endgame.breakthrough', 'endgame.square', 'structure.passed-pawns']),
+    ch('Rook endings: active and passive rooks', 'Why an extra pawn is often not enough, what a rook on the seventh does, and the king as second attacker.', 'b2-m5-rook-activity', ['endgame.rook-activity', 'pieces.seventh-rank', 'endgame.king-activity']),
+    ch('Rooks belong behind passed pawns', 'Behind your own pawn and behind your opponent’s, and the two tricks with a pawn on the seventh rank.', 'b2-m5-rook-behind', ['endgame.rook-behind', 'endgame.rook-activity', 'structure.passed-pawns']),
+    ch('Rook and pawn against rook: where is the king?', 'In front of the pawn it is a draw, cut off from it a loss. The third-rank defence and the cut-off.', 'b2-m5-rook-pawn', ['endgame.rook-pawn', 'endgame.rook-activity', 'endgame.rook-behind']),
+    ch('Bishop against knight', 'A trapped knight, pawns on two wings, a bad bishop, and the rook’s pawn with the wrong bishop.', 'b2-m5-bishop-knight', ['endgame.bishop-knight', 'pieces.bishops', 'structure.outposts']),
+  ]),
 
   m('b3-m1', 3, 1, 'Calculation', 'Candidate moves, trees and honest evaluation.', outline(['Candidate move generation', 'Calculation trees', 'Forcing variations', 'Evaluating the end of a line', 'Not stopping too early', 'Visualising without moving pieces', 'Finding defensive resources', 'Intuition versus calculation', 'Eliminating candidates'])),
   m('b3-m2', 3, 2, 'Middlegame strategy', 'Imbalances and the plans they suggest.', outline(['Static and dynamic advantages', 'Identifying imbalances', 'Pawn majorities and minority attacks', 'Central pawn breaks', 'Playing against the isolated queen\'s pawn', 'Hanging pawns', 'Outposts: creating and using', 'Weak colour complexes', 'Prophylaxis and restricting counterplay', 'Switching the direction of attack'])),

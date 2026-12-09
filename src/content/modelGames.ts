@@ -112,7 +112,7 @@ export const MODEL_GAMES: ModelGame[] = [
       { ply: 11, text: 'The pawn recaptures and now stands between the queen and the king. Whenever it moves, it will uncover a check.', ann: ['P:h5>e8', 'Y:g6'],
         guess: { prompt: 'The g-pawn has blocked the check. How do you keep the attack going?', concept: 'tactics.discovered' } },
       { ply: 12, text: 'Attacking the queen is a natural reflex, and it loses at once. The only defence was 6…Bg7, which gives the king the f8 square. White would still be clearly better, but there would be no mate.', ann: ['R:f6>h5'],
-        side: { label: 'The defence Black missed', kind: 'instead', line: 'Bg7 gxh7+ Kf8', text: 'With the bishop on g7 the king has f8. White wins material and keeps a strong attack, but the game goes on.', better: 'w', by: 150 } },
+        side: { label: 'The defence Black missed', kind: 'instead', line: 'Bg7 gxh7+ Kf8', text: 'With the bishop on g7 the king has f8. White wins material and keeps a strong attack, but the game goes on.', better: 'w', by: 110 } },
       { ply: 13, text: 'Discovered check from the queen. Nothing can block and the king has no square, so Black has to take the queen.', ann: ['R:h5>e8', 'G:g6>h7'],
         guess: { prompt: 'Your queen is attacked by the knight. Is there anything stronger than moving it?', concept: 'tactics.discovered' } },
       { ply: 15, text: 'Checkmate by a bishop, with the king walled in by its own unmoved pieces. White is a queen down.', ann: ['R:g6>e8', 'R@d8,f8,d7,e7'],
