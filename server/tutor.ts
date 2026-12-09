@@ -8,6 +8,7 @@
  *  - move-like text that could not be tied to a checked line is reported back as "unverified".
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { realFetch } from './net';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { existsSync } from 'node:fs';
@@ -30,7 +31,7 @@ export function tutorClient(): Anthropic | null {
   if (client || clientError) return client;
   if (process.env.CHESS_TUTOR_DISABLED === '1') { clientError = 'Disabled by CHESS_TUTOR_DISABLED=1.'; return null; }
   try {
-    client = new Anthropic();
+    client = new Anthropic({ fetch: realFetch }); // not the global: the engine package nulls that while it loads
   } catch (err) {
     clientError = `No Claude API credentials found (${String((err as Error)?.message ?? err).split('\n')[0]}).`;
   }

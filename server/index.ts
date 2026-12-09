@@ -4,6 +4,7 @@
  *  - /api/health          : what is configured (never exposes secrets)
  *  - /api/tutor           : AI coach (Claude API, key stays here)
  *  - /api/tutor/grade     : assessment of a written explanation
+ *  - /api/games/import    : a player's recent public games from Lichess or Chess.com
  */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,8 +16,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(root, '.env');
 if (existsSync(envFile)) { try { process.loadEnvFile(envFile); } catch { /* ignore a malformed file; health reports "not configured" */ } }
 
+await import('./net'); // first, so that it keeps the network function before the engine package can replace it
 const { GradeRequest, TutorError, TutorRequest, runGrade, runTutor, tutorStatus, verifyTutor } = await import('./tutor');
 const { engineFailure, serverEngine } = await import('./engine');
+const { ImportError, importGames } = await import('./gameImport');
 
 const app = express();
 app.disable('x-powered-by');
@@ -63,6 +66,22 @@ app.post('/api/tutor/grade', rateLimit, async (req, res) => {
   const parsed = GradeRequest.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: 'Invalid request.' }); return; }
   try { res.json(await runGrade(parsed.data)); } catch (err) { fail(res, err); }
+});
+
+// --- games by username: each call goes out to another site, so it is limited too ---------------------
+const importHits = new Map<string, number[]>();
+app.get('/api/games/import', async (req, res) => {
+  const key = req.ip ?? 'local', now = Date.now();
+  const list = (importHits.get(key) ?? []).filter((t) => now - t < 60_000);
+  if (list.length >= 12) { res.status(429).json({ error: 'Too many imports in a minute. Wait a moment and try again.', code: 'rate-limited' }); return; }
+  list.push(now); importHits.set(key, list);
+  try {
+    res.json(await importGames({ site: String(req.query.site ?? ''), user: String(req.query.user ?? ''), max: Number(req.query.max) }));
+  } catch (err) {
+    if (err instanceof ImportError) { res.status(err.status).json({ error: err.message, code: err.code }); return; }
+    console.error('[api] import failed', err);
+    res.status(500).json({ error: 'The import failed unexpectedly.', code: 'upstream' });
+  }
 });
 
 app.use('/api', (_req, res) => { res.status(404).json({ error: 'Unknown API route.' }); });

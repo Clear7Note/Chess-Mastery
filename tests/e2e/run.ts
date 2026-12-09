@@ -7,9 +7,11 @@
  * Needs a Chromium-family browser. Set CHROME_PATH if it is not found automatically.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer, type Server } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
+import { CHESSCOM_ARCHIVES, CHESSCOM_MONTHS, LICHESS_PGN } from '../fixtures/gameImport';
 
 const root = join(import.meta.dirname, '..', '..');
 const PORT = process.env.E2E_PORT || '8799';
@@ -22,9 +24,30 @@ if (!existsSync(join(root, 'dist', 'index.html'))) { console.error('No build fou
 if (!chromePath) { console.error('No Chrome or Chromium found. Set CHROME_PATH to the browser executable.'); process.exit(2); }
 mkdirSync(SHOTS, { recursive: true });
 
+/**
+ * A local stand-in for the public game APIs of Lichess and Chess.com, so that the import is tested from the button to the
+ * saved game without calling either site. It knows one invented player, study_player.
+ */
+const SITES_PORT = process.env.E2E_SITES_PORT || '8796';
+const SITES = `http://127.0.0.1:${SITES_PORT}`;
+let sites: Server | null = null;
+function startSites() {
+  sites = createServer((req, res) => {
+    const path = new URL(req.url ?? '/', SITES).pathname;
+    const send = (status: number, type: string, body: string) => { res.writeHead(status, { 'content-type': type }); res.end(body); };
+    if (path === '/api/games/user/study_player') return send(200, 'application/x-chess-pgn', LICHESS_PGN);
+    if (path === '/pub/player/study_player/games/archives') return send(200, 'application/json', JSON.stringify(CHESSCOM_ARCHIVES(SITES, 'study_player')));
+    const m = /^\/pub\/player\/study_player\/games\/(\d{4}\/\d{2})$/.exec(path);
+    if (m && CHESSCOM_MONTHS[m[1]]) return send(200, 'application/json', JSON.stringify(CHESSCOM_MONTHS[m[1]]));
+    return send(404, 'application/json', '{"error":"Not found."}');
+  });
+  return new Promise<void>((resolve) => sites!.listen(Number(SITES_PORT), '127.0.0.1', () => resolve()));
+}
+
 let server: ChildProcess | null = null;
 async function startServer() {
-  server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: root, env: { ...process.env, PORT, NODE_ENV: 'production' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  await startSites();
+  server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: root, env: { ...process.env, PORT, NODE_ENV: 'production', CHESS_IMPORT_LICHESS_URL: SITES, CHESS_IMPORT_CHESSCOM_URL: SITES }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr?.on('data', (d) => process.stderr.write(`[server] ${d}`));
   for (let i = 0; i < 80; i++) {
     try { const r = await fetch(`${BASE}/api/health`); if (r.ok) return; } catch { /* not up yet */ }
@@ -451,6 +474,58 @@ async function run() {
     await page.waitForSelector('[data-testid=engine-panel]');
   });
 
+  await test('game import: games are fetched by username, saved once, and one opens for review', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/analysis`, { waitUntil: 'networkidle' });
+    const card = page.locator('[data-testid=import-games]');
+    await card.waitFor();
+    await card.locator('[data-testid=import-user]').fill('study_player');
+    await card.locator('[data-testid=import-fetch]').click();
+    await card.locator('[data-testid=import-count]').waitFor({ timeout: 15000 });
+    const rows = card.locator('[data-testid=import-row]');
+    assert((await rows.count()) === 2, `the two standard Lichess games should be listed (the variant and the aborted game left out), found ${await rows.count()}`);
+    assert(/won/.test((await rows.nth(0).textContent()) ?? '') && /as White against river_knight \(1298\)/.test((await rows.nth(0).textContent()) ?? ''), `the first row should say how the game went for the player: ${await rows.nth(0).textContent()}`);
+    assert(/draw/.test((await rows.nth(1).textContent()) ?? '') && /as Black/.test((await rows.nth(1).textContent()) ?? ''), 'the second row is a draw with Black');
+    await card.locator('[data-testid=import-save-all]').click();
+    const savedList = page.locator('[data-testid=saved-games]');
+    await page.waitForFunction(() => (document.querySelector('[data-testid=saved-games]')?.textContent ?? '').includes('river_knight'));
+    assert(/Lichess/.test((await savedList.textContent()) ?? ''), 'a saved game should say which site it came from');
+    // a second import recognises what is already there
+    await card.locator('[data-testid=import-fetch]').click();
+    await page.waitForFunction(() => /2 already saved/.test(document.querySelector('[data-testid=import-count]')?.textContent ?? ''), null, { timeout: 15000 });
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}').state);
+    assert(stored.games.length === 2, `saving twice must not duplicate games, found ${stored.games.length}`);
+    assert(stored.profile.accounts?.lichess === 'study_player', 'the username should be remembered for the next import');
+    // Chess.com: several months, newest first, variants left out
+    await card.getByRole('button', { name: 'Chess.com' }).click();
+    await card.locator('[data-testid=import-user]').fill('Study_Player');
+    await card.locator('[data-testid=import-fetch]').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=import-row]').length === 4, null, { timeout: 15000 });
+    assert(/correspondence/.test((await card.locator('[data-testid=import-list]').textContent()) ?? ''), 'the daily game should be listed as correspondence');
+    await page.screenshot({ path: join(SHOTS, 'import-desktop.png') });
+    // a player who does not exist
+    await card.locator('[data-testid=import-user]').fill('nobody_here');
+    await card.locator('[data-testid=import-fetch]').click();
+    await card.locator('[data-testid=import-error]').waitFor({ timeout: 15000 });
+    assert(/no player with that name/.test((await card.locator('[data-testid=import-error]').textContent()) ?? ''), 'a missing player should be reported in plain words');
+    // open one for review: it is saved and loaded with the right colour
+    await card.locator('[data-testid=import-user]').fill('study_player');
+    await card.locator('[data-testid=import-fetch]').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=import-row]').length === 4, null, { timeout: 15000 });
+    await card.locator('[data-testid=import-open]').first().click();
+    await page.waitForSelector('[data-testid=analysis] [data-testid=board]');
+    assert(/far_rook/.test((await page.locator('[data-testid=analysis]').textContent()) ?? ''), 'the opened game should be the newest Chess.com game');
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}').state.games);
+    assert(after.length === 3 && after[0].site === 'chesscom' && after[0].you === 'b' && !/clk/.test(after[0].pgn), 'the reviewed game should be saved with its site, the player’s colour and no clock comments');
+  });
+
+  await test('game import API refuses a name that is not a username', desktop, false, async () => {
+    const r = await fetch(`${BASE}/api/games/import?site=lichess&user=${encodeURIComponent('../../account')}`);
+    const body = await r.json() as { code?: string; error?: string };
+    assert(r.status === 400 && body.code === 'bad-request', `expected a refusal, got ${r.status} ${JSON.stringify(body)}`);
+    const r2 = await fetch(`${BASE}/api/games/import?site=elsewhere&user=study_player`);
+    assert(r2.status === 400, 'an unknown site must be refused');
+  });
+
   await test('game analysis rejects a broken PGN with a message', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/analysis`, { waitUntil: 'networkidle' });
     await page.fill('[data-testid=pgn-input]', '1. e4 e5 2. Ke3 Qh4 3. Zz9');
@@ -710,7 +785,7 @@ async function run() {
 }
 
 run().catch((err) => { console.error(err); problems.push('test runner'); }).finally(() => {
-  server?.kill();
+  server?.kill(); sites?.close();
   console.log('');
   for (const r of results) console.log(`${r.ok ? '  ok  ' : ' FAIL '} ${r.name}  (${r.ms} ms)${r.detail ? `\n        ${r.detail}` : ''}`);
   const failed = results.filter((r) => !r.ok).length;

@@ -2,7 +2,7 @@
 
 This file is the honest inventory. If the app and this file disagree, treat it as a bug in one of them.
 
-Last updated when keyboard move entry was added, after the fifth and last module of the second stage (1200–1400, endgames), its play-out exercises and the stage check for that band. Numbers below come from the test and validation runs described at the end.
+Last updated when importing games by username was added, after keyboard move entry and the fifth and last module of the second stage (1200–1400, endgames), its play-out exercises and the stage check for that band. Numbers below come from the test and validation runs described at the end.
 
 ## Who wrote and checked the content
 
@@ -40,7 +40,7 @@ These work end to end and are covered by tests.
 | Middlegame Laboratory | Position X-ray (pawn structure, loose pieces, activity, control) for any position, and a guided evaluation worksheet. |
 | Endgame Academy | Thirteen play-it-out exercises against the engine in two stages. Stage one (six): ladder mate, king and queen, king and rook, escorting a pawn, holding the draw, catching a passed pawn. Stage two (seven, with 21 fixed starting positions): king and pawn technique, passed pawns, breakthroughs, rook activity, the rook behind the pawn, the basic rook and pawn ending, bishop against knight. Several positions are played from the defending side for a draw. In stage two the trainer stops you at the move that throws the win or the draw away, says so, and lets you take it back; the attempt still counts as a miss. One position, a rook and pawn win with the enemy king cut off, ends when the pawn reaches the seventh rank with the win intact, because the last step (Lucena's position) belongs to the next stage; the trainer says so. Every starting position is checked twice: by the validator (the engine must rate it won or holdable, and must reach the goal against itself within the move limit), and by a run in the real app in which the engine plays the learner's side in all 21 positions (`npm run test:endgames`). |
 | Play and Learn | Full games against four engine opponents of different strength, with optional guidance and a blunder guard that asks before a move that loses material. |
-| Game Analysis | Paste a PGN, or a position as FEN. Step through with live engine lines, a full-game engine review that finds the turning points and tags mistake types, and a guided review that asks you to find the better move first. Games are saved. |
+| Game Analysis | Paste a PGN or a position as FEN, or fetch your games by username (see Partial). Step through with live engine lines, a full-game engine review that finds the turning points and tags mistake types, and a guided review that asks you to find the better move first. Games are saved. |
 | Model Games | Three annotated classics with a guess-the-move mode. |
 | Progress and Analytics | Mastery per idea with the reason for each level, skill estimates with uncertainty, mistakes by type, study time, confidence calibration, and a place to log your real rating. |
 | Mastery model | Finishing a lesson is not mastery. A concept is "mastered" only after repeated unaided first-try success on unfamiliar positions on separate days. Hints and second attempts earn less. Spaced revision intervals grow only on unaided success. |
@@ -55,7 +55,8 @@ These exist and work, with the limits stated.
 
 | Area | State |
 |---|---|
-| **AI coach** | **Implemented, not tested live.** The server integration with the Claude API is complete: credentials stay on the server, the model receives facts computed from the board, it can check lines with the rules and Stockfish through a tool, and every line it returns is re-checked for legality before display. The build environment had no Claude API credentials, so **no real request to Claude has been made from this code**. What has been tested: the whole pipeline with a scripted stand-in client (unit tests), the error paths, and the "not configured" state in the browser. Expect to fix small things on first real use. See [AI-COACH.md](AI-COACH.md). |
+| **AI coach** | **Implemented, not tested live.** The server integration with the Claude API is complete: credentials stay on the server, the model receives facts computed from the board, it can check lines with the rules and Stockfish through a tool, and every line it returns is re-checked for legality before display. The build environment had no Claude API credentials, so **no real request to Claude has been made from this code**. What has been tested: the whole pipeline with a scripted stand-in client (unit tests), the error paths, and the "not configured" state in the browser. Expect to fix small things on first real use. One weakness was found and removed without a live call: the chess engine package switches off the global network function of the server process when it loads. The coach's client is created when the server starts, before the engine, so it most likely kept a working copy, but that depended on the order of two unrelated things, and every later network call in the server (the game import) did fail. The server now keeps its own copy of the network function and gives it to the coach's client, the engine wrapper puts the global one back, and a test covers both. See [AI-COACH.md](AI-COACH.md). |
+| **Importing your games by username** | **Implemented, not tested against the live sites.** On the Game Analysis page you enter a Lichess or Chess.com username and the app fetches that account's recent public games (10, 20 or 50), newest first, through its own server. You can save them all or open one for review; a second import recognises games already saved, and the username is remembered. Only standard chess from the normal starting position is kept, as moves and basic headers without clock times. No password or key is involved, and the username is sent only to the site you chose. The code follows the two sites' published interface descriptions, and the whole path from the button to the saved game is tested against a local stand-in that answers in the documented shapes. **The build environment could not reach lichess.org or api.chess.com, so no request to either site has been made from this code.** If a site answers differently from its documentation, the import will fail with a message and pasting a PGN still works. Chess.com asks clients to identify themselves; the app sends a generic name, and you can add your own contact with `CHESS_IMPORT_USER_AGENT` in `.env`. There is no automatic review of a whole batch yet: each game is reviewed when you open it. |
 | Written-answer assessment | Self-assessment against a model answer, with ticks pre-filled by keyword matching. When the coach is configured, a button asks Claude for a second opinion (labelled AI-generated; not recorded as the result). That button is also untested live. |
 | Mistake classification in game review | Rule-based: it reports what can be observed (a piece left hanging, a missed capture, a missed mate). It does not infer strategic mistakes such as a wrong plan. |
 | Opponent strength labels | "Roughly 1000–1200" and similar are approximations from engine settings, not measured ratings. |
@@ -75,7 +76,6 @@ These exist and work, with the limits stated.
 - All lessons for the 1400+ bands (bands 3 to 7 are outlines).
 - Real-game practice positions for the second-stage tactical ideas (the current sets are mostly composed; see Partial).
 - Accounts, cloud sync, or any multi-device storage. Progress lives in one browser unless you export it.
-- Importing games directly from Chess.com or Lichess accounts (paste PGN instead).
 - Opening explorer or database statistics; endgame tablebases.
 - Playing against other people.
 - Translations. The interface is in English.
@@ -95,7 +95,7 @@ Run these to reproduce the numbers above.
 | Command | Result at the time of writing |
 |---|---|
 | `npm run validate:content` | 68 lessons and 29 other content sets (12 opening studies, 3 model games, the starting assessment, 13 endgame exercises), 1,403 engine checks at depth 14 (22 in pawn endings), 0 errors, 0 warnings |
-| `npm test` | 231 unit tests passing |
-| `npm run build && npm run test:e2e` | 42 browser tests passing |
+| `npm test` | 248 unit tests passing |
+| `npm run build && npm run test:e2e` | 44 browser tests passing |
 | `npm run build && npm run test:endgames` | 21 of 21 second-stage endgame positions solved in the app with the engine as the learner (a few minutes; not part of the normal browser run) |
 | `npm run typecheck` | no errors |

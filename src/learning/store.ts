@@ -21,6 +21,8 @@ export interface Profile {
   style: string;
   onboarded: boolean;
   createdAt: number;
+  /** usernames last used to import games, so that the next import is one press */
+  accounts?: { lichess?: string; chesscom?: string };
 }
 
 export interface LessonProgress { step: number; done: boolean; doneAt?: number; visits: number; correct: number; answered: number; results: Record<number, { ok: boolean; firstTry: boolean; hints: number }> }
@@ -31,7 +33,11 @@ export interface NotebookEntry {
   title: string; note: string; fen?: string; ann?: string[]; line?: string; tags: string[]; source?: string;
 }
 
-export interface SavedGame { id: string; t: number; pgn: string; white: string; black: string; result: string; you: 'w' | 'b' | null; source: 'played' | 'imported'; review?: GameReviewSummary }
+export interface SavedGame {
+  id: string; t: number; pgn: string; white: string; black: string; result: string; you: 'w' | 'b' | null; source: 'played' | 'imported'; review?: GameReviewSummary;
+  /** for a game fetched by username: its address on the site (also how a second import recognises it), the site, and the day it was played */
+  url?: string; site?: 'lichess' | 'chesscom'; date?: string;
+}
 export interface GameReviewSummary { analysedAt: number; depth: number; moments: { ply: number; fen: string; played: string; best: string; loss: number; tags: MistakeTag[]; note?: string }[]; counts: Partial<Record<MistakeTag, number>> }
 
 export interface DiagnosticResult { t: number; items: number; byCategory: Partial<Record<CategoryId, { est: number; n: number; correct: number }>>; strengths: CategoryId[]; weaknesses: CategoryId[] }

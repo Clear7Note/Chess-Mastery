@@ -43,9 +43,9 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 231 unit tests: rules, PGN, annotations, keyboard moves, mastery, content, coach guard rails
+npm test                  # 248 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 9 minutes)
-npm run build && npm run test:e2e   # 42 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run build && npm run test:e2e   # 44 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 21 second-stage endgame positions in the app, engine as the learner (a few minutes)
 npm run typecheck
 ```
@@ -63,7 +63,7 @@ src/
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio
-server/         Express API: health, AI coach, written-answer assessment. Holds the credentials.
+server/         Express API: health, AI coach, written-answer assessment, game import by username. Holds the credentials.
 scripts/        content validator, practice-bank generator, Lichess puzzle importer
 tests/          unit tests (vitest) and browser tests (playwright-core)
 docs/           status, architecture, content guide, AI coach, licences

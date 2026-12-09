@@ -13,6 +13,7 @@ import { useLearner, type SavedGame } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, Progress, Seg, fmtDate } from '../../ui/kit';
 import { CoachDock } from '../coach/CoachDock';
+import { ImportGames } from './ImportGames';
 import { TAG_ADVICE, TAG_CONCEPT, TAG_LABEL, reviewGame, type Moment, type Review } from './review';
 
 const SAMPLE = `[Event "Paris Opera"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
@@ -142,7 +143,7 @@ export function AnalysisPage() {
     return (
       <div className="page" data-testid="analysis-start">
         <PageHead eyebrow="Game analysis" title="Learn from your own games">
-          Paste a game, and the review finds the moments that cost you the most, sorts them by the kind of mistake, and asks you to find a better move before it shows one. The results feed your training plan.
+          Import your games by username or paste one, and the review finds the moments that cost you the most, sorts them by the kind of mistake, and asks you to find a better move before it shows one. The results feed your training plan.
         </PageHead>
         <div className="grid cols-2" style={{ alignItems: 'start' }}>
           <div className="card">
@@ -161,18 +162,21 @@ export function AnalysisPage() {
               <button className="btn" disabled={!validatePosition(fenIn.trim()).ok} onClick={() => { setTree(newTree(new Chess(fenIn.trim()).fen())); setAt(0); }}>Open</button>
               <button className="btn ghost" onClick={() => { setTree(newTree(START_FEN)); setAt(0); }}>Empty board</button></div>
           </div>
-          <div className="card">
+          <div className="stack" style={{ gap: 16 }}>
+          <ImportGames onOpen={(g) => load(g.pgn, { gameId: g.id, you: g.you })} />
+          <div className="card" data-testid="saved-games">
             <h3>Saved games</h3>
             {games.length === 0 && <p className="muted small">Games you import here or play in <Link to="/play">Play and Learn</Link> are kept in this browser.</p>}
             <div className="stack" style={{ gap: 6 }}>
               {games.map((g: SavedGame) => (
                 <div key={g.id} className="row between" style={{ borderBottom: '1px solid var(--line)', padding: '6px 0' }}>
                   <button className="linklike" style={{ textAlign: 'left' }} onClick={() => load(g.pgn, { gameId: g.id, you: g.you })}>{g.white} – {g.black} <span className="muted">{g.result}</span></button>
-                  <span className="row" style={{ gap: 6 }}><span className="tiny muted">{fmtDate(g.t)} · {g.source}</span>{g.review ? <span className="chip good">reviewed</span> : <span className="chip">not reviewed</span>}
+                  <span className="row" style={{ gap: 6 }}><span className="tiny muted">{g.date ?? fmtDate(g.t)} · {g.site === 'lichess' ? 'Lichess' : g.site === 'chesscom' ? 'Chess.com' : g.source}</span>{g.review ? <span className="chip good">reviewed</span> : <span className="chip">not reviewed</span>}
                     <button className="btn sm ghost icon-only" aria-label="Delete game" onClick={() => { if (window.confirm('Delete this saved game?')) s.removeGame(g.id); }}><Icon name="trash" size={14} /></button></span>
                 </div>
               ))}
             </div>
+          </div>
           </div>
         </div>
       </div>

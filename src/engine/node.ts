@@ -8,7 +8,12 @@ export function createNodeEngine(flavor: 'lite-single' | 'single' = 'lite-single
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const init = require('stockfish');
   let cb: (l: string) => void = () => {};
-  const sf = init(flavor, (line: string) => cb(line));
+  // The stockfish package sets the global `fetch` to null when it starts under Node, so that its loader reads the engine
+  // file from disk. That would silently break every later network call in the same process (the AI coach, the game import),
+  // so the real function is put back once the engine has spoken, which means it is loaded.
+  const realFetch = globalThis.fetch;
+  const restore = () => { if (typeof globalThis.fetch !== 'function' && typeof realFetch === 'function') globalThis.fetch = realFetch; };
+  const sf = init(flavor, (line: string) => { restore(); cb(line); });
   const transport: UciTransport = {
     send: (cmd) => sf.processCommand ? sf.processCommand(cmd) : sf.postMessage(cmd),
     onLine: (fn) => { cb = fn; },
