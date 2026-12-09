@@ -196,14 +196,16 @@ function LessonSummary({ lesson, onRestart }: { lesson: Lesson; onRestart: () =>
       <h1>{lesson.title}</h1>
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="row between"><div><b style={{ fontSize: '1.4rem' }}>{unaided} of {interactive}</b> <span className="muted">exercises solved first time without hints</span></div><div style={{ width: 180 }}><Progress value={interactive ? unaided / interactive : 0} brass /></div></div>
-        <p className="muted small" style={{ margin: '8px 0 0' }}>Finishing a lesson is not the same as mastering it. Mastery is confirmed only when you solve fresh positions on this idea unaided, including after a few days. The practice set and your revision queue take care of that.</p>
+        <p className="muted small" style={{ margin: '8px 0 0' }}>{lesson.practice?.themes[0]?.startsWith('opening-line:')
+          ? 'Finishing a lesson is not the same as knowing an opening. Play the line from memory in the Opening Academy, and then use the opening in your own games: that is where it is really learned.'
+          : 'Finishing a lesson is not the same as mastering it. Mastery is confirmed only when you solve fresh positions on this idea unaided, including after a few days. The practice set and your revision queue take care of that.'}</p>
       </div>
       <div className="grid cols-2">
         <div className="card"><h3>Take with you</h3><ul className="bullets">{lesson.takeaways.map((t, i) => <li key={i}><Rich text={t} /></li>)}</ul></div>
         {!!lesson.misconceptions?.length && <div className="card"><h3>Common misconceptions</h3>{lesson.misconceptions.map((m, i) => <p key={i} className="small"><b>“{m.myth}”</b><br /><span className="muted"><Rich text={m.reality} /></span></p>)}</div>}
       </div>
       <div className="row" style={{ marginTop: 18 }}>
-        {lesson.practice && <Link className="btn primary" to={`/practice/drill?themes=${lesson.practice.themes.join(',')}&concept=${lesson.concepts[0]}&n=${lesson.practice.count}`}>Practise this on fresh positions</Link>}
+        {lesson.practice && <Link className="btn primary" to={`/practice/drill?themes=${lesson.practice.themes.join(',')}&concept=${lesson.concepts[0]}&n=${lesson.practice.count}`} data-testid="lesson-practice">{lesson.practice.themes[0]?.startsWith('opening-line:') ? 'Play the line from memory' : 'Practise this on fresh positions'}</Link>}
         {next && <Link className="btn" to={`/lesson/${next.id}`}>Next lesson: {next.title}</Link>}
         <button className="btn ghost" onClick={onRestart}>Review the lesson</button>
         <Link className="btn ghost" to="/">Home</Link>

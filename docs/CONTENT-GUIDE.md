@@ -162,7 +162,9 @@ Rules that keep exercises fair:
 | any move or line | it is illegal | |
 | `move` step | | fewer than three hints |
 
-It also validates the opening lines, the model games and the starting assessment. Results are written to `src/content/data/validation.json`, and a unit test fails if any lesson is missing from that file or has errors.
+It also validates the opening lines, the model games and the starting assessment. To check one opening study on its own, run `npm run -s validate:content -- --lesson opening:<id>` (for example `opening:french`): every move of the line must be within 1.1 pawns of the engine's first choice (a warning above 0.6), and every line under `mistakes` must reach the advantage given in `by` for the side named in `better`.
+
+An opening lesson (module `b2-m4`) takes its practice from the study of the same opening: set `practice.themes` to `['opening-line:<study id>']`, and make the lesson's first concept the same as the study's first concept, so that a passed run of the line is credited to the lesson's opening. A study with `mainSide: 'b'` is practised from Black's side. Results are written to `src/content/data/validation.json`, and a unit test fails if any lesson is missing from that file or has errors.
 
 Two things the validator cannot do: it cannot tell whether your explanation of *why* is right, and it cannot tell whether the example teaches the idea well. Read your own text against the board. The most common mistake while writing this course was a confident sentence about a position that the engine line did not support.
 

@@ -197,6 +197,7 @@ async function validateExtras(): Promise<Report[]> {
   const conceptCheck = (rep: Report, where: string, ids: string[]) => { for (const id of ids) if (!CONCEPT_BY_ID[id]) rep.errors.push(`${where}: unknown concept "${id}"`); };
 
   for (const o of OPENINGS) {
+    if (only && only !== `opening:${o.id}`) continue;
     const rep: Report = { id: `opening:${o.id}`, errors: [], warnings: [], checks: 0 }; out.push(rep);
     conceptCheck(rep, o.id, o.concepts);
     const line = playLine(START_FEN, o.moves.map((m) => m.san));
@@ -223,6 +224,7 @@ async function validateExtras(): Promise<Report[]> {
     }
   }
 
+  if (only) return out;
   for (const g of MODEL_GAMES) {
     const rep: Report = { id: `game:${g.id}`, errors: [], warnings: [], checks: 0 }; out.push(rep);
     conceptCheck(rep, g.id, g.concepts);
@@ -286,7 +288,8 @@ async function validateExtras(): Promise<Report[]> {
   if (!rulesOnly) { engine = createNodeEngine(); await engine.init(); }
   const t0 = Date.now();
   const reports = await validate();
-  const extras = only ? [] : await validateExtras();
+  // --lesson opening:<id> checks one opening study
+  const extras = only && !only.startsWith('opening:') ? [] : await validateExtras();
   reports.push(...extras);
   let errors = 0, warnings = 0, checks = 0;
   for (const r of reports) {

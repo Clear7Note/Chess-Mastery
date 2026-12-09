@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T21:10:01.129Z",
+ "generatedAt": "2026-12-09T22:00:50.118Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -262,6 +262,51 @@
    "errors": 0,
    "warnings": 0,
    "checks": 19
+  },
+  "b2-m4-italian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 23
+  },
+  "b2-m4-ruy-lopez": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 16
+  },
+  "b2-m4-scotch": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "b2-m4-queens-gambit": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 16
+  },
+  "b2-m4-caro-kann": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 21
+  },
+  "b2-m4-french": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
+  },
+  "b2-m4-sicilian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b2-m4-london": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b2-m4-kings-indian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
   }
  },
  "other": {
@@ -279,6 +324,36 @@
    "errors": 0,
    "warnings": 0,
    "checks": 16
+  },
+  "opening:ruy-lopez": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "opening:scotch": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 21
+  },
+  "opening:caro-kann": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 22
+  },
+  "opening:french": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "opening:sicilian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "opening:kings-indian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
   },
   "opening:scholars-mate": {
    "errors": 0,

@@ -83,12 +83,14 @@ export function conceptMastery(concept: string, all: Evidence[], now = Date.now(
   const recentMisses = recent.filter((e) => !e.ok).length;
   const hintRate = ev.filter((e) => e.hints > 0).length / ev.length;
 
+  // an opening studied by playing its line from memory (Opening Academy): that practice is never 'unfamiliar'
+  const lineOnly = ev.some((e) => e.itemId?.startsWith('open-'));
   let level: MasteryLevel = 'learning';
   let why = '';
   if (score >= 0.8 && indep.length >= 6 && unfamiliarOk >= 2 && retained && recentMisses <= 1) { level = 'mastered'; why = 'Consistent unaided answers on unfamiliar positions, repeated after a delay.'; }
   else if (score >= 0.68 && indep.length >= 4) {
     level = 'proficient';
-    why = !retained ? 'Strong so far — needs unaided success after a few days to confirm retention.' : unfamiliarOk < 2 ? 'Needs more unaided success on unfamiliar positions.' : 'Close to mastery; keep it consistent.';
+    why = !retained ? 'Strong so far — needs unaided success after a few days to confirm retention.' : unfamiliarOk < 2 ? (lineOnly ? 'You can play the line and give its reasons. Recalling a line is not the same as handling a new position, so this is as far as line practice goes; the rest comes from using the opening in your own games.' : 'Needs more unaided success on unfamiliar positions.') : 'Close to mastery; keep it consistent.';
   } else if (score >= 0.45) { level = 'developing'; why = hintRate > 0.4 ? 'Often solved with hints — aim for unaided answers.' : 'Some unaided success; not yet consistent.'; }
   else { why = ev.length < 3 ? 'Too little evidence yet.' : 'Frequent misses — revisit the idea with simpler positions.'; }
   return { concept, score, level, attempts: ev.length, independent: indep.length, unfamiliarOk, hintRate, retained, lastSeen: ev[ev.length - 1].t, recentMisses, why };

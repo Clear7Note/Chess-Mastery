@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../../src/content';
 import { CONCEPTS } from '../../src/content/concepts';
 import { PAWN_MOVES, POSITIONAL, PUZZLES, QUIET, THEME_COUNTS, TRADES, UNEVEN_MATERIAL } from '../../src/content/practice';
-import { CONCEPT_THEMES, bankCovers, bandProgress, nextLesson } from '../../src/learning/recommend';
+import { CONCEPT_THEMES, bankCovers, bandProgress, nextLesson, recommendations } from '../../src/learning/recommend';
+import { conceptMastery, type Evidence } from '../../src/learning/mastery';
 
 const done = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, { done: true, step: 0 }])) as never;
 
@@ -75,8 +76,46 @@ describe('the course continues into stage 2', () => {
   });
   it('stage-2 progress counts written lessons against all planned chapters', () => {
     const bp = bandProgress(2, { lessons: done(['b2-m1-multi-move']), evidence: [] });
-    expect(bp.lessons).toBe(24);
+    expect(bp.lessons).toBe(33);
     expect(bp.done).toBe(1);
     expect(bp.planned).toBeGreaterThan(bp.lessons);
+  });
+});
+
+describe('opening lessons are followed by playing the line from memory', () => {
+  const NOW = Date.UTC(2026, 11, 9);
+  const DAY = 86400000;
+  const base = (over: object) => ({
+    profile: { name: '', rating: null, platform: '', timeControl: '', experience: '', studyMinutes: 30, goals: [], style: '', onboarded: true, createdAt: NOW },
+    settings: { theme: 'system', depth: 'full', overlays: true, coords: true, engineInLessons: true, coaching: 'full', sessionMinutes: 30 },
+    evidence: [], concepts: {}, skill: {}, lessons: {}, games: [], time: {}, diagnostic: { t: NOW }, mistakes: [], ...over,
+  }) as never;
+  const run = (over: Partial<Evidence>): Evidence => ({ t: NOW, concept: 'opening.italian', source: 'practice', ok: true, firstTry: true, hints: 0, unfamiliar: false, itemId: 'open-italian-w', ...over });
+
+  it('each of the nine openings has exactly one practice theme, the line of its study', () => {
+    const ids = CONCEPTS.filter((c) => c.id.startsWith('opening.') && c.band === 2).map((c) => c.id);
+    expect(ids).toHaveLength(9);
+    for (const id of ids) {
+      expect(CONCEPT_THEMES[id], id).toHaveLength(1);
+      expect(CONCEPT_THEMES[id][0].startsWith('opening-line:'), id).toBe(true);
+      expect(bankCovers(id, 'fork'), id).toBe(false);
+    }
+  });
+  it('after an opening lesson the plan offers the line, and stops offering it once a run has been passed', () => {
+    const lessons = done(['b2-m4-italian']);
+    const before = recommendations(base({ lessons }), NOW).find((r) => r.id === 'transfer-b2-m4-italian');
+    expect(before?.title).toContain('from memory');
+    expect(before?.to).toContain('opening-line:italian');
+    const failed = recommendations(base({ lessons, evidence: [run({ ok: false, firstTry: false })] }), NOW);
+    expect(failed.some((r) => r.id === 'transfer-b2-m4-italian')).toBe(true);
+    const passed = recommendations(base({ lessons, evidence: [run({})] }), NOW);
+    expect(passed.some((r) => r.id === 'transfer-b2-m4-italian')).toBe(false);
+  });
+  it('line practice can make an opening proficient but never mastered, and says why', () => {
+    const ev = [0, 0, 3, 3, 6, 6, 9, 9].map((d) => run({ t: NOW - d * DAY }));
+    const m = conceptMastery('opening.italian', ev, NOW);
+    expect(m.level).toBe('proficient');
+    expect(m.unfamiliarOk).toBe(0);
+    expect(m.why).toContain('own games');
   });
 });

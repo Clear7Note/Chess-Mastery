@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, OPENING_LINE_PREFIX, openingOfTheme, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
 import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
@@ -119,6 +119,14 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
 }
 
 function Drill() {
+  const [q] = useSearchParams();
+  // an opening line is practised in the Opening Academy, where each move comes with its reason
+  const line = (q.get('themes') ?? '').split(',').find((t) => t.startsWith(OPENING_LINE_PREFIX));
+  const study = line ? openingOfTheme(line) : undefined;
+  return line ? <Navigate to={`/openings/${line.slice(OPENING_LINE_PREFIX.length)}?quiz=${study?.mainSide ?? 'w'}`} replace /> : <DrillSession />;
+}
+
+function DrillSession() {
   useTimeLog('practice');
   const [q] = useSearchParams();
   const nav = useNavigate();

@@ -3,7 +3,7 @@ import { Chess, PIECE_VALUE, START_FEN, playLine, tryMove, uciLineToSan, validat
 import { BANDS, CONCEPT_BY_ID, LESSONS, MODULES, getLesson } from '../../src/content';
 import { compileLesson } from '../../src/content/compile';
 import { resolveAnnotations } from '../../src/board/annotations';
-import { PAWN_MOVES, POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZZLES, QUIET, TRADES, UNEVEN_MATERIAL, conceptOf, pickPawnMoves, pickTrades } from '../../src/content/practice';
+import { PAWN_MOVES, POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZZLES, QUIET, TRADES, UNEVEN_MATERIAL, conceptOf, openingOfTheme, pickPawnMoves, pickTrades, themeLabel } from '../../src/content/practice';
 import { material } from '../../src/chess/insight';
 import { pawnMoveReason, pawnMoveView } from '../../src/chess/pawnmove';
 import { OPENINGS } from '../../src/content/openings';
@@ -60,7 +60,30 @@ describe('curriculum structure', () => {
     expect(plan.chapters).toHaveLength(6);
     expect(plan.chapters.every((c) => !!c.lessonId)).toBe(true);
     expect(LESSONS.filter((l) => l.module === 'b2-m3')).toHaveLength(6);
+    const open = MODULES.find((m) => m.id === 'b2-m4')!;
+    expect(open.chapters).toHaveLength(9);
+    expect(open.chapters.every((c) => !!c.lessonId)).toBe(true);
+    expect(LESSONS.filter((l) => l.module === 'b2-m4')).toHaveLength(9);
     expect(BANDS.find((b) => b.id === 2)!.status).toBe('partial');
+  });
+  it('each opening lesson is practised on the line of its own opening study, from the side that chooses the opening', () => {
+    const lessons = LESSONS.filter((l) => l.module === 'b2-m4');
+    const defences = ['caro-kann', 'french', 'sicilian', 'kings-indian'];
+    for (const l of lessons) {
+      const theme = l.practice!.themes[0];
+      const study = openingOfTheme(theme);
+      expect(study, `${l.id}: ${theme} names no opening study`).toBeDefined();
+      expect(study!.kind).toBe('opening');
+      // a passed run of the line is recorded against the study's first concept, which must be the lesson's own
+      expect(study!.concepts[0], l.id).toBe(l.concepts[0]);
+      expect(study!.mainSide ?? 'w', study!.id).toBe(defences.includes(study!.id) ? 'b' : 'w');
+      expect(study!.moves.length, study!.id).toBeGreaterThanOrEqual(12);
+      expect(study!.mistakes?.length ?? 0, `${study!.id}: at least one typical mistake`).toBeGreaterThan(0);
+      expect(themeLabel(theme)).toContain(study!.name);
+    }
+    expect(new Set(lessons.map((l) => l.practice!.themes[0])).size).toBe(9);
+    expect(openingOfTheme('fork')).toBeUndefined();
+    expect(openingOfTheme('opening-line:no-such-opening')).toBeUndefined();
   });
   it('lessons reference known concepts, prerequisites and related lessons', () => {
     for (const l of LESSONS) {

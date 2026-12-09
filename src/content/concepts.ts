@@ -79,6 +79,16 @@ export const CONCEPTS: Concept[] = [
   c('planning.trades', 'Trading intelligently', 'evaluation', 'Judge an exchange by what stays on the board, not by what leaves it.', 2),
   c('planning.simplify', 'Simplify when ahead, complicate when behind', 'decisions', 'Exchange pieces with extra material; keep them, and exchange pawns, when short of it.', 2),
   c('planning.irreversible', 'Irreversible moves', 'decisions', 'Pawn moves, exchanges and commitments cannot be taken back: ask what you give up for good.', 2),
+
+  c('opening.italian', 'The Italian Game', 'openings', 'The fight for d4: the quick centre with c3 and d4, the slow build-up with d3, and Black\'s break with d5.', 2),
+  c('opening.ruy-lopez', 'The Ruy Lopez', 'openings', 'Pressure on the defender of e5, and why the pawn cannot be won at once.', 2),
+  c('opening.scotch', 'The Scotch Game', 'openings', 'Opening the centre on move three: free development for both sides and a queen that cannot be chased.', 2),
+  c('opening.queens-gambit', "The Queen's Gambit", 'openings', 'A wing pawn offered for the centre: why it is not a real gambit, and the tension between c4 and d5.', 2),
+  c('opening.caro-kann', 'The Caro-Kann Defence', 'openings', 'Supporting d5 with the c-pawn so that the queen\'s bishop stays free.', 2),
+  c('opening.french', 'The French Defence', 'openings', 'A solid centre with a shut-in bishop: the pawn chain and the attack on its base.', 2),
+  c('opening.sicilian', 'The Sicilian Defence', 'openings', 'An unbalanced exchange of a wing pawn for a centre pawn: what each side gets from it.', 2),
+  c('opening.london', 'The London System', 'openings', 'A set-up played against almost anything: the bishop outside the pawns, the triangle, and the b2 pawn.', 2),
+  c('opening.kings-indian', "King's Indian set-ups", 'openings', 'Letting the opponent build a centre and then striking at it; where each side plays once the centre is closed.', 2),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

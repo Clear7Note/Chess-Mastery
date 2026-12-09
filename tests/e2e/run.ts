@@ -142,9 +142,11 @@ async function run() {
     assert(m2 === 8, `expected 8 lesson links in the second module of band 2, found ${m2}`);
     const m3 = await band.locator('a[href*="#/lesson/b2-m3-"]').count();
     assert(m3 === 6, `expected 6 lesson links in the third module of band 2, found ${m3}`);
-    const outlineLinks = await page.locator('[data-testid=module-b2-m4] a').count();
+    const m4 = await band.locator('a[href*="#/lesson/b2-m4-"]').count();
+    assert(m4 === 9, `expected 9 lesson links in the fourth module of band 2, found ${m4}`);
+    const outlineLinks = await page.locator('[data-testid=module-b2-m5] a').count();
     assert(outlineLinks === 0, 'an outlined module must not link to lessons');
-    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m4]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
+    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m5]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band must not offer a stage check');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -464,6 +466,55 @@ async function run() {
     await page.waitForTimeout(300);
     assert(before !== await page.locator('[data-testid=board]').first().getAttribute('data-fen'), 'the opening line should advance');
     assert(((await page.locator('[data-testid=op-why]').first().textContent()) ?? '').length > 5, 'each opening move should show its reason');
+  });
+
+  await test('opening academy: nine openings, each linked to the lesson on its ideas', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/openings`, { waitUntil: 'networkidle' });
+    const ideas = await page.locator('[data-testid=opening-idea-lessons] a[href*="#/lesson/b2-m4-"]').count();
+    assert(ideas === 9, `expected 9 idea lessons on the Opening Academy page, found ${ideas}`);
+    for (const id of ['italian', 'ruy-lopez', 'scotch', 'qgd', 'caro-kann', 'french', 'sicilian', 'london', 'kings-indian'])
+      assert(await page.locator(`[data-testid=openings] a[href$="#/openings/${id}"]`).count(), `the ${id} study should be listed`);
+    await page.goto(`${BASE}/#/openings/french`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=opening-study]');
+    assert(/b2-m4-french/.test((await page.locator('[data-testid=study-lesson-link]').first().getAttribute('href')) ?? ''), 'the French study should link to its lesson');
+    await page.screenshot({ path: join(SHOTS, 'opening-french-desktop.png') });
+  });
+
+  await test('opening lesson: count the attackers of d4 in the Scotch Game', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b2-m4-scotch`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 120 && !(await page.locator('[data-testid=check-btn]').count()); guard++) {
+      const advance = (await page.locator('[data-testid=advance-btn]').count()) || (await page.locator('[data-testid=next-btn]').count());
+      const option = page.locator('.option button.btn.sm').first();
+      if (advance) { for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; } }
+      else if (await option.count()) await option.click();
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=check-btn]');
+    for (const sq of ['c5', 'c6', 'f6']) { const xy = await squareXY(page, sq); await page.mouse.click(xy.x, xy.y); await page.waitForTimeout(120); }
+    await page.locator('[data-testid=check-btn]').click();
+    await page.waitForSelector('[data-testid=feedback]');
+    assert(/Correct/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), 'bishop, knight and queen should be accepted as the attackers of d4');
+    await page.screenshot({ path: join(SHOTS, 'lesson-opening-desktop.png') });
+  });
+
+  await test('opening practice: the Caro-Kann lesson leads to its line, played from memory as Black and counted', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=opening-line:caro-kann&concept=opening.caro-kann`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=opening-quiz]');
+    assert(/openings\/caro-kann\?quiz=b/.test(page.url()), `a defence should be practised from Black's side, got ${page.url()}`);
+    const mine: [string, string][] = [['c7', 'c6'], ['d7', 'd5'], ['d5', 'e4'], ['c8', 'f5'], ['f5', 'g6'], ['h7', 'h6'], ['b8', 'd7'], ['g6', 'h7'], ['h7', 'd3'], ['e7', 'e6']];
+    for (const [from, to] of mine) {
+      await move(page, from, to);
+      await page.waitForSelector('[data-testid=quiz-next]', { timeout: 8000 });
+      await page.locator('[data-testid=quiz-next]').click();
+      await page.waitForTimeout(200);
+    }
+    await page.waitForSelector('[data-testid=quiz-done]');
+    const ev = await page.evaluate(() => (JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}').state?.evidence ?? []) as { concept: string; ok: boolean; itemId?: string; unfamiliar?: boolean }[]);
+    const run = ev.find((e) => e.itemId === 'open-caro-kann-b');
+    assert(run && run.ok && run.concept === 'opening.caro-kann', 'a clean run of the line should count for the Caro-Kann');
+    assert(run.unfamiliar === false, 'recalling a line must not be recorded as an unfamiliar position');
+    await page.screenshot({ path: join(SHOTS, 'opening-quiz-desktop.png') });
   });
 
   await test('model game: step through with notes', desktop, true, async (page) => {

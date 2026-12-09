@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AnnBoard } from '../../board/AnnBoard';
 import type { BoardMove } from '../../board/Board';
 import { Chess, START_FEN, formatLine, normSan, playLine, sanTokens, tryMove, uciOf, type Square } from '../../chess/core';
@@ -105,8 +105,10 @@ function Study({ study }: { study: OpeningStudy }) {
   const line = useMemo(() => playLine(START_FEN, study.moves.map((m) => m.san)), [study]);
   const mistakes = useMemo(() => (study.mistakes ?? []).map((m) => ({ ...m, played: playLine(START_FEN, sanTokens(m.line)) })), [study]);
   const [ply, setPly] = useState(0); // number of study moves shown
-  const [mode, setMode] = useState<Mode>({ kind: 'study' });
-  const [flip, setFlip] = useState<'w' | 'b'>(study.learnSide ?? 'w');
+  const [sp] = useSearchParams();
+  // ?quiz=w or ?quiz=b opens straight in practice: lessons and the review list link here
+  const [mode, setMode] = useState<Mode>(() => { const qz = sp.get('quiz'); return qz === 'w' || qz === 'b' ? { kind: 'quiz', side: study.learnSide ?? qz } : { kind: 'study' }; });
+  const [flip, setFlip] = useState<'w' | 'b'>(study.learnSide ?? study.mainSide ?? 'w');
   const [saved, setSaved] = useState(false);
   const ex = useExplorer();
 
@@ -133,6 +135,7 @@ function Study({ study }: { study: OpeningStudy }) {
     if (mode.kind === 'study' && next && normSan(m.san) === normSan(next.san)) { setPly(ply + 1); return; }
     ex.start(fen, bm);
   };
+  const ideaLesson = LESSONS.find((l) => l.practice?.themes[0] === `opening-line:${study.id}`);
   const quizEvidence = evidence.filter((e) => e.itemId?.startsWith(`open-${study.id}-`));
   const sides: ('w' | 'b')[] = study.learnSide ? [study.learnSide] : ['w', 'b'];
 
@@ -181,6 +184,7 @@ function Study({ study }: { study: OpeningStudy }) {
             </div>
           )}
           {saved && <div className="feedback info small" role="status">Saved to your notebook. <Link to="/notebook">Open it</Link></div>}
+          {ideaLesson && <Link className="tile" to={`/lesson/${ideaLesson.id}`} data-testid="study-lesson-link"><div className="row between"><span className="chip accent">Lesson</span><span className="tiny muted">{ideaLesson.minutes} min</span></div><h3 style={{ margin: '6px 0 2px' }}>{ideaLesson.title}</h3><p className="small" style={{ margin: 0 }}>The ideas behind these moves, with exercises.</p></Link>}
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Practise the moves</h3>
             <p className="small muted" style={{ marginTop: 0 }}>Play the line yourself, one side at a time. You are asked for the move and shown the reason.</p>
@@ -222,6 +226,8 @@ function Hub() {
   const evidence = useLearner((s) => s.evidence);
   const lessonState = useLearner((s) => s.lessons);
   const lessons = LESSONS.filter((l) => l.module === 'b1-m4');
+  const ideaLessons = LESSONS.filter((l) => l.module === 'b2-m4');
+  const studies = OPENINGS.filter((o) => o.kind === 'opening');
   const runs = (id: string) => { const ev = evidence.filter((e) => e.itemId?.startsWith(`open-${id}-`)); return ev.length ? `${ev.filter((e) => e.ok).length} of ${ev.length} practice runs passed` : 'Not practised yet'; };
   const tile = (o: OpeningStudy) => (
     <Link key={o.id} to={`/openings/${o.id}`} className="tile" data-testid={`opening-${o.id}`}>
@@ -239,12 +245,20 @@ function Hub() {
         {lessons.map((l) => <Link key={l.id} to={`/lesson/${l.id}`} className="tile"><div className="row between"><span className="tiny muted">{l.minutes} min lesson</span>{lessonState[l.id]?.done ? <span className="chip good">Finished</span> : <span className="chip">Not started</span>}</div><h3>{l.title}</h3><p>{l.summary}</p></Link>)}
         <Link to="/practice/drill?mode=opening" className="tile"><div className="row between"><span className="tiny muted">Practice</span><span className="chip accent">Drill</span></div><h3>Which move develops best?</h3><p>Positions from the first twelve moves of real games. Choose a move; the engine checks it.</p></Link>
       </div>
-      <h2>Three openings, move by move</h2>
-      <div className="grid cols-3" style={{ marginBottom: 24 }}>{OPENINGS.filter((o) => o.kind === 'opening').map(tile)}</div>
+      <h2>{studies.length} openings, move by move</h2>
+      <p className="muted">Each line is short on purpose. Every move comes with its reason, and you can then play the line from memory from either side.</p>
+      <div className="grid cols-3" style={{ marginBottom: 24 }}>{studies.map(tile)}</div>
+      {ideaLessons.length > 0 && (<>
+        <h2>The ideas behind each opening</h2>
+        <p className="muted">The lessons of the opening module in the 1200–1400 stage: what each side is playing for, the typical pawn structure, and the mistakes that are punished most often.</p>
+        <div className="grid cols-3" style={{ marginBottom: 24 }} data-testid="opening-idea-lessons">
+          {ideaLessons.map((l) => <Link key={l.id} to={`/lesson/${l.id}`} className="tile"><div className="row between"><span className="tiny muted">{l.minutes} min lesson</span>{lessonState[l.id]?.done ? <span className="chip good">Finished</span> : null}</div><h3>{l.title}</h3><p>{l.summary}</p></Link>)}
+        </div>
+      </>)}
       <h2>Traps worth knowing</h2>
       <div className="grid cols-3">{OPENINGS.filter((o) => o.kind === 'trap').map(tile)}</div>
       <div className="note" style={{ marginTop: 20 }}>
-        <b>Scope today.</b> Three openings and three traps, each explained move by move and checked with Stockfish. The wider opening library of the next stage (Ruy Lopez, Scotch, Caro-Kann, French, Sicilian, King's Indian set-ups), a repertoire builder and an opening explorer backed by a games database are not built yet.
+        <b>Scope today.</b> {studies.length} openings and {OPENINGS.length - studies.length} traps, each explained move by move and checked with Stockfish. One short line is given for each opening, not a repertoire: the other variations are named in the lessons but not taught. A repertoire builder and an opening explorer backed by a games database are not built.
       </div>
     </div>
   );

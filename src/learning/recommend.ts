@@ -75,6 +75,10 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'planning.purpose': ['quiet'], 'planning.worst-piece': ['worst-piece'],
   // the other planning ideas are practised as decisions: is there a tactic at all, exchange or keep, is this pawn move safe
   'planning.threats': ['tactic-or-not'], 'planning.trades': ['trade-decision'], 'planning.simplify': ['trade-uneven'], 'planning.irreversible': ['pawn-move-check'],
+  // stage 2 openings: each is practised by playing its study line from memory in the Opening Academy
+  'opening.italian': ['opening-line:italian'], 'opening.ruy-lopez': ['opening-line:ruy-lopez'], 'opening.scotch': ['opening-line:scotch'], 'opening.queens-gambit': ['opening-line:qgd'],
+  'opening.caro-kann': ['opening-line:caro-kann'], 'opening.french': ['opening-line:french'], 'opening.sicilian': ['opening-line:sicilian'], 'opening.london': ['opening-line:london'],
+  'opening.kings-indian': ['opening-line:kings-indian'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?
@@ -116,8 +120,14 @@ export function recommendations(s: S, now = Date.now()): Recommendation[] {
   }
 
   // lessons finished but never tested on unfamiliar positions
-  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && l.concepts.some((c) => bankCovers(c) && conceptMastery(c, s.evidence, now).unfamiliarOk < 2));
-  if (untested.length) {
+  // an opening lesson is practised by playing its line from memory; it counts once a run has been passed
+  const isLine = (l: (typeof LESSONS)[number]) => !!l.practice?.themes[0]?.startsWith('opening-line:');
+  const linePassed = (l: (typeof LESSONS)[number]) => s.evidence.some((e) => e.concept === l.concepts[0] && e.ok && e.itemId?.startsWith('open-'));
+  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && (isLine(l) ? !linePassed(l) : l.concepts.some((c) => bankCovers(c) && conceptMastery(c, s.evidence, now).unfamiliarOk < 2)));
+  if (untested.length && isLine(untested[untested.length - 1])) {
+    const l = untested[untested.length - 1];
+    out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Play the line of “${l.title}” from memory`, why: 'You finished the lesson. Playing the moves yourself, one at a time with the reason for each, is what makes an opening stay.', to: `/practice/drill?themes=${l.practice!.themes.join(',')}&concept=${l.concepts[0]}`, minutes: 6, priority: 65 });
+  } else if (untested.length) {
     const l = untested[untested.length - 1];
     out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Test “${l.title}” on new positions`, why: 'You finished the lesson, but finishing is not mastery. Unfamiliar positions show whether you can use the idea on your own.', to: `/practice/drill?themes=${l.practice!.themes.join(',')}&concept=${l.concepts[0]}&n=${l.practice!.count}`, minutes: 7, priority: 65 });
   }

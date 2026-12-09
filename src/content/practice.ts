@@ -7,6 +7,7 @@ import imported from './data/practice.imported.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
+import { OPENINGS } from './openings';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -60,7 +61,10 @@ export const THEME_LABEL: Record<string, string> = {
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
-export const themeLabel = (t: string) => THEME_LABEL[t] ?? t.replace(/-/g, ' ');
+/** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
+export const OPENING_LINE_PREFIX = 'opening-line:';
+export const openingOfTheme = (t: string) => (t.startsWith(OPENING_LINE_PREFIX) ? OPENINGS.find((o) => o.id === t.slice(OPENING_LINE_PREFIX.length)) : undefined);
+export const themeLabel = (t: string) => THEME_LABEL[t] ?? (openingOfTheme(t) ? `${openingOfTheme(t)!.name}: play the line` : t.replace(/-/g, ' '));
 
 /** the theme a puzzle is "about": the most specific label the detector found */
 const SPECIFICITY = ['smothered-mate', 'greek-gift', 'interference', 'zwischenzug', 'decoy', 'clearance', 'exchange-sacrifice', 'back-rank-mate', 'double-check', 'discovered-check', 'discovered-attack', 'knight-fork', 'fork', 'skewer', 'pin', 'remove-defender', 'deflection', 'trapped-piece', 'promotion', 'mate-in-2', 'mate-in-1', 'mate', 'hanging-piece', 'material', ...POSITIONAL_THEMES];

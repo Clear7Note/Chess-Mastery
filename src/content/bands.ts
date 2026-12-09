@@ -175,7 +175,17 @@ export const MODULES: ModuleDef[] = [
     ch('Simplify when ahead, complicate when behind', 'Bringing an extra piece home safely, and what the side that is behind should look for instead.', 'b2-m3-simplify', ['planning.simplify', 'planning.trades', 'endgame.stalemate']),
     ch('Irreversible moves', 'Pawns never go back: what a pawn was guarding, the lines it opens, and the four questions before a pawn move.', 'b2-m3-irreversible', ['planning.irreversible', 'structure.outposts', 'awareness.what-changed']),
   ]),
-  m('b2-m4', 2, 4, 'Opening education', 'Representative positions and the ideas behind them.', outline(['Italian Game', 'Ruy Lopez', 'Scotch Game', "Queen's Gambit", 'Caro-Kann Defence', 'French Defence', 'Sicilian Defence', 'London System', "King's Indian setups"])),
+  m('b2-m4', 2, 4, 'Opening education', 'Nine openings: what each side is trying to do, the key moves, and the traps you will meet.', [
+    ch('The Italian Game', 'The bishop on c4, the plan c3 and d4, and Black’s answer: a check on b4 and the strike …d5.', 'b2-m4-italian', ['opening.italian', 'opening.center', 'opening.development', 'opening.tempo']),
+    ch('The Ruy Lopez', 'Pressure on the defender of e5: why the threat is empty at first, and the move on which it becomes real.', 'b2-m4-ruy-lopez', ['opening.ruy-lopez', 'awareness.threats', 'opening.center', 'tactics.remove-defender']),
+    ch('The Scotch Game', 'The centre opens on move three. Count attackers and defenders on d4.', 'b2-m4-scotch', ['opening.scotch', 'awareness.counting', 'opening.center', 'opening.tempo']),
+    ch('The Queen’s Gambit', 'A wing pawn offered for a centre pawn, pawn tension, and a pin that is not real.', 'b2-m4-queens-gambit', ['opening.queens-gambit', 'opening.center', 'tactics.pin', 'pieces.bishops']),
+    ch('The Caro-Kann Defence', 'Supporting …d5 with the c-pawn so that the bishop comes out first, and how to look after it.', 'b2-m4-caro-kann', ['opening.caro-kann', 'pieces.bishops', 'awareness.threats', 'opening.center']),
+    ch('The French Defence', 'A solid centre, a shut-in bishop, and the fight for the base of the chain on d4.', 'b2-m4-french', ['opening.french', 'structure.chains', 'awareness.counting', 'tactics.discovered']),
+    ch('The Sicilian Defence', 'A wing pawn for a centre pawn: the extra centre pawn, the c-file, and the check on b5.', 'b2-m4-sicilian', ['opening.sicilian', 'structure.files', 'opening.center', 'awareness.blunder-check']),
+    ch('The London System', 'A set-up for White: bishop out first, the pawn triangle, the e5 square and the weak pawn on b2.', 'b2-m4-london', ['opening.london', 'structure.outposts', 'pieces.bishops', 'awareness.threats']),
+    ch('King’s Indian set-ups', 'Letting White build the centre and then striking at it; closed centres and play on opposite wings.', 'b2-m4-kings-indian', ['opening.kings-indian', 'opening.exceptions', 'structure.chains', 'tactics.zwischenzug']),
+  ]),
   m('b2-m5', 2, 5, 'Endgames', 'Passed pawns and first rook endings.', outline(['Advanced king-and-pawn endings', 'Outside and protected passed pawns', 'Pawn breakthroughs', 'Active and passive rooks', 'Rooks behind passed pawns', 'Introduction to rook-and-pawn endings', 'Bishop versus knight fundamentals'])),
 
   m('b3-m1', 3, 1, 'Calculation', 'Candidate moves, trees and honest evaluation.', outline(['Candidate move generation', 'Calculation trees', 'Forcing variations', 'Evaluating the end of a line', 'Not stopping too early', 'Visualising without moving pieces', 'Finding defensive resources', 'Intuition versus calculation', 'Eliminating candidates'])),
