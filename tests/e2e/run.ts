@@ -7,7 +7,7 @@
  * Needs a Chromium-family browser. Set CHROME_PATH if it is not found automatically.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 
@@ -138,9 +138,11 @@ async function run() {
     await page.waitForSelector('[data-testid=partial-note]');
     const n = await band.locator('a[href*="#/lesson/b2-m1-"]').count();
     assert(n === 10, `expected 10 lesson links in the first module of band 2, found ${n}`);
-    const outlineLinks = await page.locator('[data-testid=module-b2-m2] a').count();
+    const m2 = await band.locator('a[href*="#/lesson/b2-m2-"]').count();
+    assert(m2 === 8, `expected 8 lesson links in the second module of band 2, found ${m2}`);
+    const outlineLinks = await page.locator('[data-testid=module-b2-m3] a').count();
     assert(outlineLinks === 0, 'an outlined module must not link to lessons');
-    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m2]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
+    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m3]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band must not offer a stage check');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -192,13 +194,13 @@ async function run() {
   await test('practice drill: a puzzle is shown and a move gets feedback', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/practice/drill?mode=themes&themes=mate-in-1&n=3`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=puzzle]');
+    await page.waitForTimeout(1100); // when the position starts with the opponent's last move, that move is replayed first
     const fen = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
     assert(fen && fen.split(' ').length === 6, 'the puzzle board should carry a position');
     // play any legal-looking move: click a piece of the side to move, then its first highlighted target
     const turn = fen.split(' ')[1];
     const piece = page.locator(`[data-testid=board] .piece[data-piece^="${turn}"]`);
     let moved = false;
-    await page.waitForTimeout(900); // the opponent's last move is replayed first
     for (let i = 0; i < await piece.count() && !moved; i++) {
       const sq = await piece.nth(i).getAttribute('data-square');
       const p = await squareXY(page, sq!); await page.mouse.click(p.x, p.y); await page.waitForTimeout(100);
@@ -218,6 +220,39 @@ async function run() {
     const fen = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
     assert(fen && fen.split(' ').length === 6, 'the decoy drill should show a position');
     await page.screenshot({ path: join(SHOTS, 'practice-decoy-desktop.png') });
+  });
+
+  await test('positional lesson: tap the pawns a rook on the seventh attacks', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b2-m2-seventh-rank`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 60 && !(await page.locator('[data-testid=check-btn]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=check-btn]');
+    for (const sq of ['b7', 'f7']) { const xy = await squareXY(page, sq); await page.mouse.click(xy.x, xy.y); await page.waitForTimeout(120); }
+    await page.locator('[data-testid=check-btn]').click();
+    await page.waitForSelector('[data-testid=feedback]');
+    assert(/Correct/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), 'b7 and f7 should be accepted');
+    await page.screenshot({ path: join(SHOTS, 'lesson-positional-desktop.png') });
+  });
+
+  await test('practice arena: positional sets are offered and an open-file drill opens', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=positional-themes]');
+    for (const t of ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    await page.locator('[data-testid=theme-open-file]').click();
+    await page.waitForSelector('[data-testid=puzzle]');
+    assert(/quiet move/i.test((await page.locator('[data-testid=prompt]').textContent()) ?? ''), 'a positional position should say the answer is a quiet move');
+    // play the stored answer: the app should then say what the move does on the board
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const bank = JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { positional: { id: string; solution: string[] }[] };
+    const answer = bank.positional.find((p) => p.id === id)?.solution[0];
+    assert(answer, `position ${id} is not in the positional set`);
+    await move(page, answer.slice(0, 2), answer.slice(2, 4));
+    await page.waitForSelector('[data-testid=positional-why]');
+    assert(/file/i.test((await page.locator('[data-testid=positional-why]').textContent()) ?? ''), 'after an open-file answer the explanation should name the file');
+    await page.screenshot({ path: join(SHOTS, 'practice-positional-desktop.png') });
   });
 
   await test('anticipation practice: choose the safe move, then see what the other one allowed', desktop, true, async (page) => {

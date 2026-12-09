@@ -68,6 +68,9 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'tactics.smothered': ['smothered-mate'], 'tactics.greek-gift': ['greek-gift'], 'tactics.exchange-sac': ['exchange-sacrifice'],
   // seeing a tactic before it appears is practised from the other chair: judge the move that allowed it
   'tactics.anticipation': ['blunder-check'],
+  // positional foundations: quiet positions in which one positional move of that kind is clearly best
+  'structure.files': ['open-file'], 'structure.outposts': ['outpost'], 'structure.weak-pawns': ['weak-pawn'], 'structure.passed-pawns': ['passed-pawn'],
+  'structure.chains': ['pawn-lever'], 'pieces.bishops': ['bishop-activity'], 'pieces.seventh-rank': ['seventh-rank'], 'strategy.space': ['space'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?

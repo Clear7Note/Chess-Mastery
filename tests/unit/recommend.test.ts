@@ -31,8 +31,8 @@ describe('which practice positions count as evidence for an idea', () => {
     expect(bankCovers('tactics.anticipation', 'fork')).toBe(false);
     expect(PUZZLES.filter((p) => p.pre).length).toBeGreaterThan(100);
   });
-  it('every stage-2 idea has a real practice set behind it', () => {
-    const stage2 = CONCEPTS.filter((c) => c.band === 2);
+  it('every idea of the stage-2 tactical module has a real practice set behind it', () => {
+    const stage2 = CONCEPTS.filter((c) => c.band === 2 && c.id.startsWith('tactics.'));
     expect(stage2.length).toBe(10);
     for (const c of stage2) {
       const themes = CONCEPT_THEMES[c.id];
@@ -60,7 +60,7 @@ describe('the course continues into stage 2', () => {
   });
   it('stage-2 progress counts written lessons against all planned chapters', () => {
     const bp = bandProgress(2, { lessons: done(['b2-m1-multi-move']), evidence: [] });
-    expect(bp.lessons).toBe(10);
+    expect(bp.lessons).toBe(18);
     expect(bp.done).toBe(1);
     expect(bp.planned).toBeGreaterThan(bp.lessons);
   });

@@ -3,6 +3,7 @@ import { AnnBoard } from '../../board/AnnBoard';
 import type { BoardMove } from '../../board/Board';
 import { Chess, formatLine, tryChess, tryMove, uciLineToSan, uciOf, type Square } from '../../chess/core';
 import { describeChange, whatChanged } from '../../chess/insight';
+import { positionalFactsFor } from '../../chess/positional';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
@@ -118,17 +119,22 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   };
 
   const fromSq = firstMove.slice(0, 2);
+  const positional = puzzle.kind === 'positional';
   const hintTexts = [
-    `Look at forcing moves first: every check, every capture, every direct threat. Which of ${solver === 'w' ? "Black's" : "White's"} pieces are undefended, or lined up with the king?`,
+    positional
+      ? 'No forcing move wins here, so ask the positional questions. Which file has no pawns on it? Which enemy pawn has no pawn to defend it? Which square can no enemy pawn attack? Which of your pieces is doing the least?'
+      : `Look at forcing moves first: every check, every capture, every direct threat. Which of ${solver === 'w' ? "Black's" : "White's"} pieces are undefended, or lined up with the king?`,
     `The idea is **${themeLabel(theme).toLowerCase()}**${concept ? `: ${concept.blurb}` : '.'}`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ];
   const ann = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : undefined;
   const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
   const done = status === 'solved' || status === 'shown';
+  // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
+  const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
 
   return (
-    <div className="trainer" data-testid="puzzle">
+    <div className="trainer" data-testid="puzzle" data-puzzle-id={puzzle.id}>
       <div className="trainer-board">
         <div className="board-box">
           <AnnBoard fen={ex.active && ex.fen ? ex.fen : fen} orientation={solver} interactive={ex.active || (status === 'solving' && !busy)} onMove={onMove}
@@ -149,7 +155,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               </span>
             </div>
             <div className="prompt" data-testid="prompt">
-              {status === 'intro' ? 'Watch the last move…' : prompt ?? (puzzle.pre ? `Your opponent just played ${uciLineToSan(puzzle.pre.fen, [puzzle.pre.blunder])[0] ?? 'a move'}. What changed, and how do you take advantage?` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
+              {status === 'intro' ? 'Watch the last move…' : prompt ?? (puzzle.pre ? `Your opponent just played ${uciLineToSan(puzzle.pre.fen, [puzzle.pre.blunder])[0] ?? 'a move'}. What changed, and how do you take advantage?` : puzzle.kind === 'positional' ? `Find the best move for ${sideName(puzzle.fen)}. It is a quiet move, not a capture and not a check: look for the move that improves your position most.` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
             </div>
             {fb && (
               <div className={`feedback ${fb.type} fade-in`} role="status" data-testid="feedback">
@@ -161,6 +167,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             {done && (
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
+                {why.length > 0 && <div data-testid="positional-why"><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What this move does (read off the board)</div><ul className="bullets small">{why.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 {facts.length > 0 && <div><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What the first move did (computed from the board)</div><ul className="bullets small">{facts.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 <div className="row">
                   <button className="btn primary" onClick={onNext} data-testid="next-item">{nextLabel} <Icon name="right" size={16} /></button>
@@ -174,7 +181,9 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0 }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
-            : `${puzzle.source === 'composed' ? 'Composed training position built around one pattern.' : 'Position from a game simulated by the engine.'} Solution verified by Stockfish search; not hand-reviewed. Estimated difficulty ${puzzle.rating}.`}
+            : puzzle.kind === 'positional'
+              ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : `${puzzle.source === 'composed' ? 'Composed training position built around one pattern.' : 'Position from a game simulated by the engine.'} Solution verified by Stockfish search; not hand-reviewed. Estimated difficulty ${puzzle.rating}.`}
         </p>
       </div>
     </div>

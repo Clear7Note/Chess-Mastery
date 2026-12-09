@@ -3,7 +3,7 @@ import { Chess, START_FEN, playLine, tryMove, validatePosition } from '../../src
 import { BANDS, CONCEPT_BY_ID, LESSONS, MODULES, getLesson } from '../../src/content';
 import { compileLesson } from '../../src/content/compile';
 import { resolveAnnotations } from '../../src/board/annotations';
-import { PUZZLES, QUIET } from '../../src/content/practice';
+import { POSITIONAL, POSITIONAL_DRILL_THEMES, POSITIONAL_THEMES, PUZZLES, QUIET, conceptOf } from '../../src/content/practice';
 import { OPENINGS } from '../../src/content/openings';
 import { MODEL_GAMES } from '../../src/content/modelGames';
 import validation from '../../src/content/data/validation.json';
@@ -50,6 +50,10 @@ describe('curriculum structure', () => {
     const mod = MODULES.find((m) => m.id === 'b2-m1')!;
     expect(mod.chapters).toHaveLength(10);
     expect(LESSONS.filter((l) => l.module === 'b2-m1')).toHaveLength(10);
+    const pos = MODULES.find((m) => m.id === 'b2-m2')!;
+    expect(pos.chapters).toHaveLength(8);
+    expect(pos.chapters.every((c) => !!c.lessonId)).toBe(true);
+    expect(LESSONS.filter((l) => l.module === 'b2-m2')).toHaveLength(8);
     expect(BANDS.find((b) => b.id === 2)!.status).toBe('partial');
   });
   it('lessons reference known concepts, prerequisites and related lessons', () => {
@@ -126,6 +130,35 @@ describe('practice bank', () => {
   });
   it('every quiet position lists only legal moves', () => {
     for (const q of QUIET) for (const m of q.good) expect(tryMove(new Chess(q.fen), m), `${q.id}: ${m}`).not.toBeNull();
+  });
+  it('every positional position is legal and its answer is a quiet move: no capture, no check', () => {
+    expect(POSITIONAL.length).toBeGreaterThan(100);
+    for (const p of POSITIONAL) {
+      expect(p.kind, p.id).toBe('positional');
+      expect(validatePosition(p.fen).ok, p.id).toBe(true);
+      expect(p.solution, p.id).toHaveLength(1);
+      const c = new Chess(p.fen);
+      const m = tryMove(c, p.solution[0]);
+      expect(m, `${p.id}: ${p.solution[0]}`).not.toBeNull();
+      expect(m!.captured, `${p.id} captures`).toBeUndefined();
+      expect(c.inCheck(), `${p.id} gives check`).toBe(false);
+      expect(p.themes.length, p.id).toBeGreaterThan(0);
+      for (const t of p.themes) expect(POSITIONAL_THEMES.includes(t), `${p.id}: ${t}`).toBe(true);
+    }
+  });
+  it('positional positions have their own ids and are credited to a positional concept', () => {
+    const ids = new Set(PUZZLES.map((p) => p.id));
+    for (const p of POSITIONAL) {
+      expect(ids.has(p.id), p.id).toBe(false);
+      ids.add(p.id);
+      expect(CONCEPT_BY_ID[conceptOf(p)], `${p.id}: ${conceptOf(p)}`).toBeDefined();
+    }
+  });
+  it('a positional theme is offered as a drill only when it has at least eight positions', () => {
+    for (const t of POSITIONAL_DRILL_THEMES) {
+      const n = [...POSITIONAL, ...PUZZLES].filter((p) => p.themes.includes(t)).length;
+      expect(n, t).toBeGreaterThanOrEqual(8);
+    }
   });
 });
 

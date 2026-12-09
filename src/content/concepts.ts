@@ -63,6 +63,15 @@ export const CONCEPTS: Concept[] = [
   c('tactics.greek-gift', 'The Greek gift', 'tactics', 'The bishop sacrifice on h7 and the conditions that make it work.', 2),
   c('tactics.exchange-sac', 'Exchange sacrifices', 'evaluation', 'Giving a rook for a minor piece when the minor piece, the squares or the king are worth more.', 2),
   c('tactics.anticipation', 'Seeing tactics before they appear', 'awareness', 'Reading the signs in a position: loose pieces, lines, a short-of-squares king, an overworked defender.', 2),
+  // Band 2, module 2 — positional foundations
+  c('structure.files', 'Open and semi-open files', 'pawns', 'Files without pawns are roads for rooks: who controls them, and what they lead to.', 2),
+  c('structure.outposts', 'Outposts and weak squares', 'pawns', 'A square no enemy pawn can ever attack, and the piece that belongs on it.', 2),
+  c('structure.weak-pawns', 'Weak pawns', 'pawns', 'Isolated, doubled and backward pawns: why they are weak, and when they are not.', 2),
+  c('structure.passed-pawns', 'Passed pawns and pawn islands', 'pawns', 'A pawn with no enemy pawn in its way, and why fewer pawn groups are easier to defend.', 2),
+  c('structure.chains', 'Pawn chains', 'pawns', 'Diagonal lines of pawns: attack the base, and play on the side where the chain points.', 2),
+  c('pieces.bishops', 'Good and bad bishops, the bishop pair', 'evaluation', 'A bishop is as good as the diagonals its own pawns leave open.', 2),
+  c('pieces.seventh-rank', 'Rooks on the seventh rank', 'coordination', 'A rook among the enemy pawns, with the king cut off on the back rank.', 2),
+  c('strategy.space', 'Space and restriction', 'planning', 'More room for your pieces, less for theirs, and how to use it before it is undermined.', 2),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));
@@ -76,4 +85,6 @@ export const THEME_CONCEPT: Record<string, string> = {
   'mate-in-2': 'tactics.combination', mate: 'tactics.combination', material: 'tactics.combination', promotion: 'endgame.king-activity',
   decoy: 'tactics.decoy', interference: 'tactics.interference', clearance: 'tactics.clearance', zwischenzug: 'tactics.zwischenzug',
   'smothered-mate': 'tactics.smothered', 'greek-gift': 'tactics.greek-gift', 'exchange-sacrifice': 'tactics.exchange-sac',
+  'open-file': 'structure.files', outpost: 'structure.outposts', 'weak-pawn': 'structure.weak-pawns', 'passed-pawn': 'structure.passed-pawns',
+  'pawn-lever': 'structure.chains', 'bishop-activity': 'pieces.bishops', 'seventh-rank': 'pieces.seventh-rank', space: 'strategy.space',
 };

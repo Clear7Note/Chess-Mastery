@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T18:18:28.296Z",
+ "generatedAt": "2026-12-09T19:36:19.038Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -189,6 +189,46 @@
    "checks": 13
   },
   "b2-m1-anticipation": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b2-m2-files": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 24
+  },
+  "b2-m2-outposts": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b2-m2-weak-pawns": {
+   "errors": 0,
+   "warnings": 1,
+   "checks": 11
+  },
+  "b2-m2-passed-pawns": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b2-m2-chains": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b2-m2-bishops": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b2-m2-seventh-rank": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b2-m2-space": {
    "errors": 0,
    "warnings": 0,
    "checks": 12

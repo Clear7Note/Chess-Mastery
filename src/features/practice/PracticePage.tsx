@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DRILL_THEMES, OPENING_QUIET, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, DRILL_THEMES, OPENING_QUIET, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
 import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
@@ -179,6 +179,7 @@ function Hub() {
   };
   const themed = DRILL_THEMES.map(withMastery);
   const advanced = ADVANCED_DRILL_THEMES.map(withMastery);
+  const positional = POSITIONAL_DRILL_THEMES.map(withMastery);
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
   const week = attempts.filter((e) => Date.now() - e.t < 7 * 86400000);
   return (
@@ -227,8 +228,21 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {positional.length > 0 && (<>
+        <h2>Positional play</h2>
+        <p className="muted">The ideas from the positional foundations module of the 1200–1400 stage. In each position one quiet move, neither a capture nor a check, is clearly the best according to the engine, and the theme tells you what kind of move it is.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="positional-themes">
+          {positional.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}${concept ? `&concept=${concept}` : ''}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{themeLabel(t)}</h3>
+              <p>{THEME_COUNTS[t]} positions</p>
+              {m && <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>}
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical and {QUIET.length} quiet positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

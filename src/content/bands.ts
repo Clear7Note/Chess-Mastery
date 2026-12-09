@@ -2,7 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Band 1 is fully authored. Band 2 is "partial": its first module is written to the same depth and the other modules are outlines.
+ * Band 1 is fully authored. Band 2 is "partial": its first two modules are written to the same depth and the other modules are outlines.
  * Bands 3–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until their lessons are written.
  */
@@ -157,7 +157,16 @@ export const MODULES: ModuleDef[] = [
     ch('Basic exchange sacrifices', 'When a rook is worth less than the minor piece it removes.', 'b2-m1-exchange-sac', ['tactics.exchange-sac', 'activity.values']),
     ch('Seeing tactics before they appear', 'Reading the signs in a position, in the opponent\'s camp and in your own.', 'b2-m1-anticipation', ['tactics.anticipation', 'awareness.blunder-check', 'calc.ghosts']),
   ]),
-  m('b2-m2', 2, 2, 'Positional foundations', 'The vocabulary of structure and piece quality.', outline(['Open and semi-open files', 'Outposts and weak squares', 'Weak pawns: isolated, doubled, backward', 'Passed pawns and pawn islands', 'Pawn chains', 'Good and bad bishops; the bishop pair', 'Rooks on the seventh rank', 'Space and restriction'])),
+  m('b2-m2', 2, 2, 'Positional foundations', 'The vocabulary of structure and piece quality.', [
+    ch('Open and half-open files', 'Roads for the rooks: where a file leads, how to fight for it, and how to pile up on the pawn at its end.', 'b2-m2-files', ['structure.files', 'awareness.counting']),
+    ch('Outposts and weak squares', 'Squares no enemy pawn can attack, and the pieces that belong on them.', 'b2-m2-outposts', ['structure.outposts', 'activity.minor-pieces']),
+    ch('Weak pawns: isolated, doubled, backward', 'Pawns that need a bodyguard: how to attack them, and when they are not weak at all.', 'b2-m2-weak-pawns', ['structure.weak-pawns', 'structure.outposts', 'awareness.counting']),
+    ch('Passed pawns and pawn islands', 'Supporting, blockading and using passed pawns; counting islands to judge a structure.', 'b2-m2-passed-pawns', ['structure.passed-pawns', 'structure.weak-pawns', 'endgame.king-activity']),
+    ch('Pawn chains', 'Find the base, attack it with a pawn and then with pieces, and play where your chain points.', 'b2-m2-chains', ['structure.chains', 'awareness.counting', 'opening.center']),
+    ch('Good and bad bishops; the bishop pair', 'A bishop is worth what its own pawns leave open: three cures for a bad one, and bishop against knight.', 'b2-m2-bishops', ['pieces.bishops', 'structure.chains', 'activity.minor-pieces']),
+    ch('Rooks on the seventh rank', 'What a rook does among the enemy pawns, the mating patterns with two rooks, and how to defend.', 'b2-m2-seventh-rank', ['pieces.seventh-rank', 'structure.files', 'endgame.mating-patterns']),
+    ch('Space and restriction', 'More room for your pieces, less for theirs: how each side should play, and how restriction traps a piece.', 'b2-m2-space', ['strategy.space', 'structure.chains', 'tactics.trapped']),
+  ]),
   m('b2-m3', 2, 3, 'Planning', 'A purpose behind every move.', outline(['A purpose for every move', "The opponent's worst piece", 'Threats versus improvements', 'Trading intelligently', 'Simplify when ahead, complicate when behind', 'Irreversible moves'])),
   m('b2-m4', 2, 4, 'Opening education', 'Representative positions and the ideas behind them.', outline(['Italian Game', 'Ruy Lopez', 'Scotch Game', "Queen's Gambit", 'Caro-Kann Defence', 'French Defence', 'Sicilian Defence', 'London System', "King's Indian setups"])),
   m('b2-m5', 2, 5, 'Endgames', 'Passed pawns and first rook endings.', outline(['Advanced king-and-pawn endings', 'Outside and protected passed pawns', 'Pawn breakthroughs', 'Active and passive rooks', 'Rooks behind passed pawns', 'Introduction to rook-and-pawn endings', 'Bishop versus knight fundamentals'])),
