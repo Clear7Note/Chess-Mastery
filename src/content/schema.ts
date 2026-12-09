@@ -140,7 +140,8 @@ export interface BandDef {
   prerequisites: string[]; objectives: string[]; patterns: string[];
   tactical: string[]; strategic: string[]; calculation: string[]; endgame: string[]; practical: string[];
   assessment: string[]; competencies: string[];
-  status: 'available' | 'outlined';
+  /** available: every chapter has a lesson. partial: at least one whole module is written, the rest is outlined. outlined: no lessons yet. */
+  status: 'available' | 'partial' | 'outlined';
 }
 
 /** Mastery categories used across the profile, diagnostics and analytics. */

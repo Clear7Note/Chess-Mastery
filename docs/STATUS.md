@@ -2,7 +2,7 @@
 
 This file is the honest inventory. If the app and this file disagree, treat it as a bug in one of them.
 
-Last updated with the first-stage build. Numbers below come from the test and validation runs described at the end.
+Last updated when the first module of the second stage (1200–1400, tactical development) was added. Numbers below come from the test and validation runs described at the end.
 
 ## Who wrote and checked the content
 
@@ -10,6 +10,7 @@ Last updated with the first-stage build. Numbers below come from the test and va
 - **Every move, line and evaluation claim was machine-checked**: the rules with chess.js, and the chess judgement ("this is best", "this loses a piece", "this is mate") with Stockfish 19 at search depth 14. The check is repeatable: `npm run validate:content`.
 - **No human chess expert has reviewed the lessons.** Machine checking catches illegal moves and wrong tactical claims. It does not catch a clumsy explanation, a badly chosen example or a questionable teaching order. A review by a strong player or coach is the most valuable next step for the content.
 - **Practice positions marked "from a practice game" or "simulated game" come from games the engine played against itself at reduced strength**, not from human games. The 700 "composed" positions were constructed around one pattern each. All solutions were verified by engine search; none were hand-reviewed.
+- The second-stage lessons use three kinds of position: positions from the same engine-simulated practice games (where a lesson says "from a practice game" it means one of these, never a human game), a few well-known classical positions (the finish of Réti–Tartakower 1910, a position modelled on Bernstein–Capablanca 1914, Philidor's legacy, and standard opening traps), and positions composed to show one idea cleanly. All of them went through the same engine check.
 - The three model games (Morphy's Opera Game, Réti–Tartakower, a Greco miniature) and the six opening lines are well-known public-domain material; the annotations are AI-written and engine-checked.
 
 In the app, the same distinction is shown where it matters: practice positions state their source, the lesson "Transfer test" chip explains where the position came from, and anything the AI coach says is labelled as AI-generated.
@@ -22,7 +23,8 @@ These work end to end and are covered by tests.
 |---|---|
 | Onboarding and starting assessment | Profile form, optional 19-question adaptive assessment across tactics, board awareness, calculation, openings and endgames, with a per-area estimate and a stated margin of error. Skippable. |
 | Personal dashboard | A daily session built from what is due for revision, recent misses and course position. Each item says why it was chosen. |
-| **1000–1200 curriculum** | **28 lessons in 6 modules**: piece activity (5), board awareness and blunder prevention (4), tactical motifs (8), opening principles (5), endgames and mating technique (5), the six-question thinking routine (1). 558 engine checks, 0 errors. |
+| **1000–1200 curriculum** | **28 lessons in 6 modules**: piece activity (5), board awareness and blunder prevention (4), tactical motifs (8), opening principles (5), endgames and mating technique (5), the six-question thinking routine (1). 471 engine checks, 0 errors. |
+| **1200–1400 curriculum, module 1 of 5** | **Tactical development, 10 lessons**: multi-move combinations, decoys, deflection, interference, clearance sacrifices, in-between moves, smothered mate, the Greek gift, exchange sacrifices, and seeing tactics before they appear. 163 steps, about five hours of study, 207 engine checks, 0 errors. Each lesson includes at least one case where the idea fails, so the conditions are taught and not only the pattern. The course continues into these lessons automatically after the first stage. |
 | Lesson player | Step types: explanation, guided observation, demonstration, move sequence, find the move, select squares or pieces, multiple choice, written reasoning, candidate comparison, calculation without moving pieces, play against the engine, review. Text and board annotations change together, sentence by sentence. Three explanation depths (quick, full, deep). |
 | Move feedback | Every sound move is accepted. Listed alternatives get their own explanation; unlisted moves are judged by the engine and accepted if they are within a small margin. Wrong moves get the reason and, where it helps, the refuting line played on the board. |
 | Hints | Four levels: attention, idea, piece or square, answer. Each hint used reduces the credit recorded. |
@@ -39,7 +41,7 @@ These work end to end and are covered by tests.
 | Mastery model | Finishing a lesson is not mastery. A concept is "mastered" only after repeated unaided first-try success on unfamiliar positions on separate days. Hints and second attempts earn less. Spaced revision intervals grow only on unaided success. |
 | Notebook | Sectioned personal notes with optional board position and tags, searchable, exportable as Markdown. |
 | Saved progress | Everything is stored in the browser and survives reloads. Export and import as a JSON file from Settings. |
-| Layout | Desktop and phone layouts. 22 browser tests run at 1440×900 and 390×844 and check that no page scrolls sideways. |
+| Layout | Desktop and phone layouts. 24 browser tests run at 1440×900 and 390×844 and check that no page scrolls sideways. |
 | Content Studio | Paste a lesson as JSON, see the rules check and a live preview. |
 
 ## Partial
@@ -56,11 +58,14 @@ These exist and work, with the limits stated.
 | Endgame results | Engine-backed at modest depth, not looked up in an endgame tablebase. Correct for the elementary endings taught here. |
 | Accessibility | Annotations never rely on colour alone, boards have a text description, controls are labelled, and the layout respects reduced motion. **Moves cannot be entered from the keyboard**; the board needs a pointer or touch. No screen-reader pass has been done. |
 | Lichess puzzle import | The importer is written to the published file format and tested on sample rows. It has not been run on the full database here. No Lichess puzzles ship with the app. |
-| Higher rating bands | Bands 2 to 7 (1200 up to 2400+) have objectives, modules and chapter titles, shown in the Learning Path as planned. **They contain no lessons.** |
+| **1200–1400 stage** | **One module of five is written** (10 of 40 planned chapters). Positional foundations, planning, opening education and endgames are outlines. The Learning Path marks the stage "partly written", marks each module as written or outline, and does not offer a stage check for it until the whole stage exists. |
+| Practice for second-stage ideas | The practice bank was built for first-stage themes. It has matching positions for two of the ten new ideas (multi-move combinations and deflection). **For the other eight (decoy, interference, clearance, in-between moves, smothered mate, Greek gift, exchange sacrifice, anticipation) there are no tagged practice positions yet.** Their lessons link to the nearest related themes, but solving those positions is credited to the theme actually solved, not to the new idea, so the mastery shown for these eight ideas comes only from the lessons and from recall questions in spaced review. |
+| Higher rating bands | Bands 3 to 7 (1400 up to 2400+) have objectives, modules and chapter titles, shown in the Learning Path as planned. **They contain no lessons.** |
 
 ## Not built
 
-- Lessons for the 1200+ bands.
+- The other four modules of the 1200–1400 stage, and all lessons for the 1400+ bands.
+- Practice positions tagged for the second-stage tactical ideas (see Partial).
 - Accounts, cloud sync, or any multi-device storage. Progress lives in one browser unless you export it.
 - Importing games directly from Chess.com or Lichess accounts (paste PGN instead).
 - Opening explorer or database statistics; endgame tablebases.
@@ -81,7 +86,7 @@ Run these to reproduce the numbers above.
 
 | Command | Result at the time of writing |
 |---|---|
-| `npm run validate:content` | 28 lessons and 10 other content sets, 558 engine checks at depth 14, 0 errors, 3 warnings |
-| `npm test` | 101 unit tests passing |
-| `npm run build && npm run test:e2e` | 22 browser tests passing |
+| `npm run validate:content` | 38 lessons and 10 other content sets, 765 engine checks at depth 14, 0 errors, 3 warnings |
+| `npm test` | 121 unit tests passing |
+| `npm run build && npm run test:e2e` | 24 browser tests passing |
 | `npm run typecheck` | no errors |

@@ -62,7 +62,21 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'awareness.hanging': ['hanging-piece'], 'awareness.counting': ['hanging-piece', 'material'], 'awareness.threats': ['hanging-piece'],
   'awareness.forcing-moves': ['mate-in-1', 'mate-in-2', 'fork'], 'endgame.mating-patterns': ['mate-in-1', 'back-rank-mate'],
   'opening.development': ['opening-principles'], 'opening.center': ['opening-principles'], 'opening.king-safety': ['opening-principles'], 'opening.tempo': ['opening-principles'],
+  // stage 2: only the ideas the bank really has positions for. The others are practised inside their lessons and by recall.
+  'tactics.multi-move': ['material', 'mate-in-2'], 'tactics.deflection': ['deflection', 'remove-defender'],
 };
+/**
+ * Can a practice-bank position count as evidence for this idea?
+ * Stage-1 ideas are practised through the themes their lesson names. From stage 2 on, an idea is credited only for a
+ * bank theme that really matches it, so solving a fork does not count as evidence of, say, smothered mates.
+ */
+export function bankCovers(concept: string, theme?: string): boolean {
+  const c = CONCEPT_BY_ID[concept];
+  if (!c) return false;
+  if (c.band < 2) return true;
+  const themes = CONCEPT_THEMES[concept];
+  return !!themes && (theme === undefined || themes.includes(theme));
+}
 
 export function recommendations(s: S, now = Date.now()): Recommendation[] {
   const out: Recommendation[] = [];
@@ -89,7 +103,7 @@ export function recommendations(s: S, now = Date.now()): Recommendation[] {
   }
 
   // lessons finished but never tested on unfamiliar positions
-  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && l.concepts.some((c) => { const m = conceptMastery(c, s.evidence, now); return m.unfamiliarOk < 2; }));
+  const untested = LESSONS.filter((l) => s.lessons[l.id]?.done && l.practice && l.concepts.some((c) => bankCovers(c) && conceptMastery(c, s.evidence, now).unfamiliarOk < 2));
   if (untested.length) {
     const l = untested[untested.length - 1];
     out.push({ id: `transfer-${l.id}`, kind: 'practice', title: `Test “${l.title}” on new positions`, why: 'You finished the lesson, but finishing is not mastery. Unfamiliar positions show whether you can use the idea on your own.', to: `/practice/drill?themes=${l.practice!.themes.join(',')}&concept=${l.concepts[0]}&n=${l.practice!.count}`, minutes: 7, priority: 65 });

@@ -29,12 +29,14 @@ export function LessonsPage() {
         <b>How these lessons were made.</b> Written by AI. Every position, move and line is checked for legality, and every claim about a move's quality is compared with Stockfish
         {V.depth ? ` (${checks} engine checks at depth ${V.depth}, last run ${new Date(V.generatedAt).toLocaleDateString()})` : ''}. They have not yet been reviewed by a human coach, so treat the explanations as carefully checked study notes rather than a published book.
       </div>
-      {BANDS.filter((b) => b.status === 'available').map((b) => (
-        <div key={b.id}>
+      {BANDS.filter((b) => b.status !== 'outlined').map((b) => (
+        <div key={b.id} data-testid={`lessons-band-${b.id}`}>
           <h2>Stage {b.id} · {b.range}</h2>
+          {b.status === 'partial' && <p className="muted small">This stage is partly written. Only the modules shown here have lessons; the rest of the stage is outlined on the <Link to="/path">learning path</Link>.</p>}
           {modulesInBand(b.id).map((m) => {
             const ls = LESSONS.filter((l) => l.module === m.id && match(l.id, l.title, l.concepts));
             const pending = m.chapters.filter((c) => c.lessonId && !LESSONS.some((l) => l.id === c.lessonId)).length;
+            if (!m.chapters.some((c) => c.lessonId)) return null;
             if (!ls.length && (q || filter !== 'all')) return null;
             return (
               <div key={m.id} style={{ marginBottom: 20 }}>
@@ -61,7 +63,7 @@ export function LessonsPage() {
           })}
         </div>
       ))}
-      <p className="muted small">Stages 2 to 7 are outlined on the <Link to="/path">learning path</Link>. Their lessons are not written yet.</p>
+      <p className="muted small">{(() => { const o = BANDS.filter((b) => b.status === 'outlined'); return o.length ? `Stages ${o[0].id} to ${o[o.length - 1].id} are` : 'Later stages are'; })()} outlined on the <Link to="/path">learning path</Link>. Their lessons are not written yet.</p>
     </div>
   );
 }

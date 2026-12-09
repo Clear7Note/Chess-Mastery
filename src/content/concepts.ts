@@ -52,6 +52,17 @@ export const CONCEPTS: Concept[] = [
   c('calc.visualise', 'Seeing a line in your head', 'calculation', 'Following two or three moves without moving the pieces.'),
   c('calc.ghosts', 'Knowing when there is no tactic', 'calculation', 'Not every position holds a combination; recognising a quiet position saves pieces and time.'),
   c('thinking.opponent-plan', "Predicting the opponent's reply", 'defense', 'Finishing your analysis by asking what they will do next.'),
+  // Band 2, module 1 — tactical development
+  c('tactics.multi-move', 'Multi-move combinations', 'calculation', 'Forcing sequences of three moves and more: getting the order right and judging the final position.', 2),
+  c('tactics.decoy', 'Decoys and attraction', 'tactics', 'A sacrifice that drags an enemy piece, often the king, onto a fatal square.', 2),
+  c('tactics.deflection', 'Deflection', 'tactics', 'Forcing a defender away from the square, line or piece it guards.', 2),
+  c('tactics.interference', 'Interference', 'tactics', 'Putting a piece on the line between a defender and what it defends.', 2),
+  c('tactics.clearance', 'Clearance sacrifices', 'tactics', 'Giving up the piece that stands in the way of your own stronger move.', 2),
+  c('tactics.zwischenzug', 'In-between moves', 'calculation', 'Before the automatic recapture, a stronger forcing move played first.', 2),
+  c('tactics.smothered', 'Smothered mate', 'tactics', 'A knight mates a king hemmed in by its own pieces.', 2),
+  c('tactics.greek-gift', 'The Greek gift', 'tactics', 'The bishop sacrifice on h7 and the conditions that make it work.', 2),
+  c('tactics.exchange-sac', 'Exchange sacrifices', 'evaluation', 'Giving a rook for a minor piece when the minor piece, the squares or the king are worth more.', 2),
+  c('tactics.anticipation', 'Seeing tactics before they appear', 'awareness', 'Reading the signs in a position: loose pieces, lines, a short-of-squares king, an overworked defender.', 2),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

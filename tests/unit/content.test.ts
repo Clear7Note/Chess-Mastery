@@ -25,8 +25,32 @@ describe('curriculum structure', () => {
       expect(getLesson(ch.lessonId!), `lesson ${ch.lessonId} is missing`).toBeDefined();
     }
   });
-  it('higher bands are outlines and do not claim lessons that do not exist', () => {
-    for (const m of MODULES.filter((x) => x.band > 1)) for (const ch of m.chapters) if (ch.lessonId) expect(getLesson(ch.lessonId)).toBeDefined();
+  it('higher bands do not claim lessons that do not exist', () => {
+    for (const m of MODULES.filter((x) => x.band > 1)) for (const ch of m.chapters) if (ch.lessonId) expect(getLesson(ch.lessonId), `lesson ${ch.lessonId} is missing`).toBeDefined();
+  });
+  it('every lesson is listed as a chapter of its module, so nothing written is unreachable from the path', () => {
+    for (const l of LESSONS) expect(MODULES.find((m) => m.id === l.module)?.chapters.some((ch) => ch.lessonId === l.id), `${l.id} is not listed in ${l.module}`).toBe(true);
+  });
+  it('band status matches what is written: available = all chapters, partial = some whole modules, outlined = none', () => {
+    for (const b of BANDS) {
+      const mods = MODULES.filter((m) => m.band === b.id);
+      const chapters = mods.flatMap((m) => m.chapters);
+      const written = chapters.filter((ch) => ch.lessonId).length;
+      if (b.status === 'available') expect(written, `band ${b.id}`).toBe(chapters.length);
+      else if (b.status === 'outlined') expect(written, `band ${b.id}`).toBe(0);
+      else {
+        expect(written, `band ${b.id}`).toBeGreaterThan(0);
+        expect(written, `band ${b.id}`).toBeLessThan(chapters.length);
+        // a module is either wholly written or wholly an outline: no half-finished modules are shown as open
+        for (const m of mods) { const n = m.chapters.filter((ch) => ch.lessonId).length; expect(n === 0 || n === m.chapters.length, `module ${m.id}`).toBe(true); }
+      }
+    }
+  });
+  it('the first module of band 2 (tactical development) is fully written: ten chapters, ten lessons', () => {
+    const mod = MODULES.find((m) => m.id === 'b2-m1')!;
+    expect(mod.chapters).toHaveLength(10);
+    expect(LESSONS.filter((l) => l.module === 'b2-m1')).toHaveLength(10);
+    expect(BANDS.find((b) => b.id === 2)!.status).toBe('partial');
   });
   it('lessons reference known concepts, prerequisites and related lessons', () => {
     for (const l of LESSONS) {

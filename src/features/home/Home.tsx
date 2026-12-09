@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { LESSONS, MODULES, conceptName } from '../../content/index';
+import { BANDS, LESSONS, MODULES, conceptName } from '../../content/index';
 import { CONCEPTS } from '../../content/concepts';
 import { useCoachHealth, checkCoach } from '../coach/api';
 import { useEngineStatus } from '../../engine/browser';
 import { LEVEL_LABEL, type MasteryLevel } from '../../learning/mastery';
-import { bandProgress, categorySummary, dailyPlan, dueConcepts, masteryMap, recommendations, weakConcepts } from '../../learning/recommend';
+import { bandProgress, categorySummary, dailyPlan, dueConcepts, masteryMap, nextLesson, recommendations, weakConcepts } from '../../learning/recommend';
 import { dayKey, useLearner } from '../../learning/store';
 import { Icon, PageHead, Progress, fmtDur, pct } from '../../ui/kit';
 import { useEffect } from 'react';
@@ -26,13 +26,14 @@ export function HomePage() {
   useEffect(() => { void checkCoach(); }, []);
   const plan = dailyPlan(s);
   const recs = recommendations(s);
-  const bp = bandProgress(1, s);
+  const stage = BANDS.find((b) => b.id === (nextLesson(s)?.band ?? 0)) ?? [...BANDS].reverse().find((b) => b.status !== 'outlined') ?? BANDS[0];
+  const bp = bandProgress(stage.id, s);
   const mm = masteryMap(s.evidence);
   const cats = categorySummary(s).filter((c) => c.attempts > 0).sort((a, b) => b.attempts - a.attempts);
   const due = dueConcepts(s);
   const weak = weakConcepts(s.evidence).slice(0, 3);
   const levels: MasteryLevel[] = ['mastered', 'proficient', 'developing', 'learning'];
-  const band1 = CONCEPTS.filter((c) => c.band === 1);
+  const stageIdeas = CONCEPTS.filter((c) => c.band === stage.id);
   const today = Object.values(s.time[dayKey()] ?? {}).reduce((a: number, b) => a + (b ?? 0), 0);
   const st = streak(s.time);
   const hour = new Date().getHours();
@@ -66,13 +67,13 @@ export function HomePage() {
 
         <div className="stack">
           <div className="card">
-            <div className="row between"><h3 style={{ margin: 0 }}>Stage 1 · 1000 → 1200</h3><Link to="/path" className="small">Path</Link></div>
-            <p className="small muted" style={{ marginTop: 4 }}>{bp.done} of {bp.lessons} lessons finished</p>
+            <div className="row between"><h3 style={{ margin: 0 }}>Stage {stage.id} · {stage.range}</h3><Link to="/path" className="small">Path</Link></div>
+            <p className="small muted" style={{ marginTop: 4 }}>{bp.done} of {bp.lessons} lessons finished{stage.status === 'partial' ? `. This stage is partly written: ${bp.lessons} of ${bp.planned} planned chapters exist so far.` : ''}</p>
             <Progress value={bp.lessons ? bp.done / bp.lessons : 0} />
             <div className="row" style={{ marginTop: 10, gap: 6 }}>
-              {levels.map((lv) => { const n = band1.filter((c) => mm[c.id]?.level === lv).length; return <span key={lv} className={`chip ${lv === 'mastered' || lv === 'proficient' ? 'good' : lv === 'developing' ? 'key' : ''}`}>{n} {LEVEL_LABEL[lv].toLowerCase()}</span>; })}
+              {levels.map((lv) => { const n = stageIdeas.filter((c) => mm[c.id]?.level === lv).length; return <span key={lv} className={`chip ${lv === 'mastered' || lv === 'proficient' ? 'good' : lv === 'developing' ? 'key' : ''}`}>{n} {LEVEL_LABEL[lv].toLowerCase()}</span>; })}
             </div>
-            <p className="tiny muted" style={{ margin: '8px 0 0' }}>{band1.length} ideas in this stage. Finishing a lesson does not mark an idea as mastered; unaided answers on new positions do.</p>
+            <p className="tiny muted" style={{ margin: '8px 0 0' }}>{stageIdeas.length} ideas {stage.status === 'partial' ? 'introduced so far in this stage' : 'in this stage'}. Finishing a lesson does not mark an idea as mastered; unaided answers on new positions do.</p>
           </div>
           <div className="card">
             <h3>Needs attention</h3>

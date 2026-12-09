@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-06T05:24:29.170Z",
+ "generatedAt": "2026-12-09T03:05:26.598Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -142,6 +142,56 @@
    "errors": 0,
    "warnings": 0,
    "checks": 34
+  },
+  "b2-m1-multi-move": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 30
+  },
+  "b2-m1-decoy": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 29
+  },
+  "b2-m1-deflection": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 23
+  },
+  "b2-m1-interference": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 18
+  },
+  "b2-m1-clearance": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 20
+  },
+  "b2-m1-zwischenzug": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 29
+  },
+  "b2-m1-smothered": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b2-m1-greek-gift": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 20
+  },
+  "b2-m1-exchange-sac": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b2-m1-anticipation": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
   }
  },
  "other": {

@@ -130,6 +130,37 @@ async function run() {
     assert(n >= 28, `expected at least 28 lesson links in the path, found ${n}`);
   });
 
+  await test('learning path: the second band is marked partly written and its first module opens as ten lessons', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-2]');
+    assert(/Partly written/i.test((await band.textContent()) ?? ''), 'band 2 should say it is partly written');
+    await band.locator('button').first().click();
+    await page.waitForSelector('[data-testid=partial-note]');
+    const n = await band.locator('a[href*="#/lesson/b2-m1-"]').count();
+    assert(n === 10, `expected 10 lesson links in the first module of band 2, found ${n}`);
+    const outlineLinks = await page.locator('[data-testid=module-b2-m2] a').count();
+    assert(outlineLinks === 0, 'an outlined module must not link to lessons');
+    assert(/Planned/.test((await page.locator('[data-testid=module-b2-m2]').textContent()) ?? ''), 'outlined chapters should be marked as planned');
+    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band must not offer a stage check');
+    await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
+    await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
+    const tiles = await page.locator('[data-testid=lessons-band-2] a[href*="#/lesson/b2-m1-"]').count();
+    assert(tiles === 10, `expected 10 band-2 lesson tiles on the lessons page, found ${tiles}`);
+  });
+
+  await test('band 2 lesson: the first move of a combination is played and the opponent replies', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b2-m1-multi-move`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 60 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    await move(page, 'f3', 'h5'); // Qh5+, the first move of the three-move line
+    await page.waitForSelector('[data-testid=move-explain]', { timeout: 8000 });
+    await page.screenshot({ path: join(SHOTS, 'lesson-band2-desktop.png') });
+  });
+
   await test('lesson: explanation, a wrong move, hints, then the right move', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/lesson/b1-m5-krk`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=lesson]');

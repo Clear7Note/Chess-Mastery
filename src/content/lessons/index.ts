@@ -28,5 +28,15 @@ import b1_m5_krk from './b1-m5-krk';
 import b1_m5_mating_patterns from './b1-m5-mating-patterns';
 import b1_m5_opposition from './b1-m5-opposition';
 import b1_m6_routine from './b1-m6-routine';
+import b2_m1_anticipation from './b2-m1-anticipation';
+import b2_m1_clearance from './b2-m1-clearance';
+import b2_m1_decoy from './b2-m1-decoy';
+import b2_m1_deflection from './b2-m1-deflection';
+import b2_m1_exchange_sac from './b2-m1-exchange-sac';
+import b2_m1_greek_gift from './b2-m1-greek-gift';
+import b2_m1_interference from './b2-m1-interference';
+import b2_m1_multi_move from './b2-m1-multi-move';
+import b2_m1_smothered from './b2-m1-smothered';
+import b2_m1_zwischenzug from './b2-m1-zwischenzug';
 
-export const ALL_LESSONS: Lesson[] = [b1_m1_activity, b1_m1_coordination, b1_m1_minor, b1_m1_values, b1_m1_worst_piece, b1_m2_blunder_check, b1_m2_forcing, b1_m2_hanging, b1_m2_what_changed, b1_m3_back_rank, b1_m3_combinations, b1_m3_defender, b1_m3_discovered, b1_m3_forks, b1_m3_pins, b1_m3_skewers, b1_m3_trapped, b1_m4_development, b1_m4_exceptions, b1_m4_king_safety, b1_m4_tempo, b1_m4_transition, b1_m5_king_pawn_race, b1_m5_kqk, b1_m5_krk, b1_m5_mating_patterns, b1_m5_opposition, b1_m6_routine];
+export const ALL_LESSONS: Lesson[] = [b1_m1_activity, b1_m1_coordination, b1_m1_minor, b1_m1_values, b1_m1_worst_piece, b1_m2_blunder_check, b1_m2_forcing, b1_m2_hanging, b1_m2_what_changed, b1_m3_back_rank, b1_m3_combinations, b1_m3_defender, b1_m3_discovered, b1_m3_forks, b1_m3_pins, b1_m3_skewers, b1_m3_trapped, b1_m4_development, b1_m4_exceptions, b1_m4_king_safety, b1_m4_tempo, b1_m4_transition, b1_m5_king_pawn_race, b1_m5_kqk, b1_m5_krk, b1_m5_mating_patterns, b1_m5_opposition, b1_m6_routine, b2_m1_anticipation, b2_m1_clearance, b2_m1_decoy, b2_m1_deflection, b2_m1_exchange_sac, b2_m1_greek_gift, b2_m1_interference, b2_m1_multi_move, b2_m1_smothered, b2_m1_zwischenzug];

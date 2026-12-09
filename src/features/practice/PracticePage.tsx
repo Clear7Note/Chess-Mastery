@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { DRILL_THEMES, OPENING_QUIET, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
+import { DRILL_THEMES, OPENING_QUIET, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, conceptOf, mainTheme, pickPuzzles, pickQuiet, themeLabel, type Puzzle, type QuietPosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
-import { CONCEPT_THEMES, dueConcepts } from '../../learning/recommend';
+import { CONCEPT_THEMES, bankCovers, dueConcepts } from '../../learning/recommend';
 import { conceptCategory } from '../../learning/selectors';
 import { useLearner } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
@@ -43,7 +43,7 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       return { title: 'Quiet positions: find a sound move', items: pickQuiet(n * 3).filter((x) => (parseInt(x.fen.split(' ')[5] ?? '1', 10) || 1) > 12).slice(0, n).map((x) => ({ key: x.id, kind: 'opening', concept: concept ?? 'activity.worst-piece', unfamiliar: true, showTheme: true, source: 'practice', quiet: x })) };
     }
     const ps = pickPuzzles({ themes, n, rating, seen });
-    return { title: themes.map(themeLabel).join(', '), items: ps.map((p) => P(p, { showTheme: true, unfamiliar: !seen[p.id], concept: concept && CONCEPT_BY_ID[concept] ? concept : conceptOf(p) })), note: ps.length < n ? `Only ${ps.length} verified positions exist for this theme so far.` : undefined };
+    return { title: themes.map(themeLabel).join(', '), items: ps.map((p) => P(p, { showTheme: true, unfamiliar: !seen[p.id], concept: concept && bankCovers(concept, mainTheme(p)) ? concept : conceptOf(p) })), note: ps.length < n ? `Only ${ps.length} verified positions exist for this theme so far.` : undefined };
   }
   if (mode === 'detect') {
     const ps = pickPuzzles({ n: Math.ceil(n / 2), rating, seen }); const qs = pickQuiet(Math.floor(n / 2));

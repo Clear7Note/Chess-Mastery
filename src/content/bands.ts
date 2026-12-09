@@ -2,8 +2,9 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Band 1 is fully authored; bands 2–7 are defined (prerequisites, objectives, competencies, module and chapter outlines)
- * and marked "outlined" until their lessons are written to the same depth.
+ * Band 1 is fully authored. Band 2 is "partial": its first module is written to the same depth and the other modules are outlines.
+ * Bands 3–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
+ * until their lessons are written.
  */
 export const BANDS: BandDef[] = [
   {
@@ -21,7 +22,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Rarely leaves a piece en prise', 'Punishes simple errors', 'Reaches a sound middlegame from any sensible opening', 'Converts a clear material advantage in simple endings'],
   },
   {
-    id: 2, range: '1200 → 1400', from: 1200, to: 1400, title: 'Beginning to play purposeful chess', status: 'outlined',
+    id: 2, range: '1200 → 1400', from: 1200, to: 1400, title: 'Beginning to play purposeful chess', status: 'partial',
     tagline: 'Every move gets a purpose: multi-move tactics, the language of pawn structure, and first real plans.',
     prerequisites: ['Band 1 competencies demonstrated, especially blunder checking and basic motifs'],
     objectives: ['Calculate and execute multi-move combinations', 'Read a pawn structure for weaknesses and targets', 'Form a simple plan and choose exchanges deliberately', 'Understand the ideas behind the main openings', 'Handle passed pawns and basic rook endings'],
@@ -144,7 +145,18 @@ export const MODULES: ModuleDef[] = [
     ch('The six questions', 'A thinking routine: what changed, threats, forcing moves, worst piece, safety, their reply.', 'b1-m6-routine', ['thinking.routine', 'thinking.opponent-plan']),
   ]),
 
-  m('b2-m1', 2, 1, 'Tactical development', 'Multi-move combinations and the motifs that power them.', outline(['Multi-move combinations', 'Decoys and attraction', 'Deflection revisited', 'Interference', 'Clearance sacrifices', 'Zwischenzug', 'Smothered mate', 'Greek gift fundamentals', 'Basic exchange sacrifices', 'Seeing tactics before they appear'])),
+  m('b2-m1', 2, 1, 'Tactical development', 'Multi-move combinations and the motifs that power them.', [
+    ch('Multi-move combinations', 'Three moves and more: forcing chains, move order, and checking the end of the line.', 'b2-m1-multi-move', ['tactics.multi-move', 'calc.visualise']),
+    ch('Decoys and attraction', 'A sacrifice that drags a piece onto the square where the tactic works.', 'b2-m1-decoy', ['tactics.decoy']),
+    ch('Deflection revisited', 'Pulling a defender away from its job, now as the first move of a longer line.', 'b2-m1-deflection', ['tactics.deflection', 'tactics.overload']),
+    ch('Interference', 'Cutting the line between a defender and what it defends.', 'b2-m1-interference', ['tactics.interference']),
+    ch('Clearance sacrifices', 'Giving up the piece that stands in the way of your own stronger move.', 'b2-m1-clearance', ['tactics.clearance']),
+    ch('Zwischenzug', 'The in-between move: before the automatic recapture, something stronger.', 'b2-m1-zwischenzug', ['tactics.zwischenzug', 'awareness.forcing-moves']),
+    ch('Smothered mate', 'A knight mates a king hemmed in by its own pieces.', 'b2-m1-smothered', ['tactics.smothered', 'tactics.decoy']),
+    ch('Greek gift fundamentals', 'The bishop sacrifice on h7, and the conditions that decide whether it works.', 'b2-m1-greek-gift', ['tactics.greek-gift', 'opening.king-safety']),
+    ch('Basic exchange sacrifices', 'When a rook is worth less than the minor piece it removes.', 'b2-m1-exchange-sac', ['tactics.exchange-sac', 'activity.values']),
+    ch('Seeing tactics before they appear', 'Reading the signs in a position, in the opponent\'s camp and in your own.', 'b2-m1-anticipation', ['tactics.anticipation', 'awareness.blunder-check', 'calc.ghosts']),
+  ]),
   m('b2-m2', 2, 2, 'Positional foundations', 'The vocabulary of structure and piece quality.', outline(['Open and semi-open files', 'Outposts and weak squares', 'Weak pawns: isolated, doubled, backward', 'Passed pawns and pawn islands', 'Pawn chains', 'Good and bad bishops; the bishop pair', 'Rooks on the seventh rank', 'Space and restriction'])),
   m('b2-m3', 2, 3, 'Planning', 'A purpose behind every move.', outline(['A purpose for every move', "The opponent's worst piece", 'Threats versus improvements', 'Trading intelligently', 'Simplify when ahead, complicate when behind', 'Irreversible moves'])),
   m('b2-m4', 2, 4, 'Opening education', 'Representative positions and the ideas behind them.', outline(['Italian Game', 'Ruy Lopez', 'Scotch Game', "Queen's Gambit", 'Caro-Kann Defence', 'French Defence', 'Sicilian Defence', 'London System', "King's Indian setups"])),

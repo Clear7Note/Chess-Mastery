@@ -187,7 +187,7 @@ export function OnboardingPage() {
             <li>The curriculum is organised in rating bands from 1000 to 2400+. These are stages of understanding, not promises about your rating.</li>
           </ul>
           <div className="note" style={{ marginBottom: 14 }}>
-            <b>What is ready today.</b> The 1000–1200 stage is written in depth. Higher stages are outlined so you can see the road, and are marked as not yet written. Lessons were written by AI and every move and claim in them was checked with a rules library and the Stockfish engine; they have not yet been reviewed by a human coach.
+            <b>What is ready today.</b> The 1000–1200 stage is written in depth, and so is the first module of the 1200–1400 stage (tactical development). Everything after that is outlined so you can see the road, and is marked as not yet written. Lessons were written by AI and every move and claim in them was checked with a rules library and the Stockfish engine; they have not yet been reviewed by a human coach.
           </div>
           <button className="btn primary" onClick={() => setStep('profile')} data-testid="onb-start">Set up my training <Icon name="right" size={16} /></button>
         </div>

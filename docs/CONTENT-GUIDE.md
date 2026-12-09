@@ -16,7 +16,11 @@ The fastest way to learn the format is to read a finished lesson next to this gu
    # practice-game blunders by what the blunder changed, and quiet positions by what the good move does
    npx tsx scripts/authoring/minepre.ts abandoned 5
    npx tsx scripts/authoring/minequiet.ts worst 5
+   # walk a line move by move and print the engine's top choices before every move (use it to check each sentence of a longer line)
+   npx tsx scripts/authoring/line.ts --d 16 --n 3 "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9 :: Qd8+ Kxd8 Bg5+"
    ```
+
+   A band is marked `available` when every chapter has a lesson, `partial` when at least one whole module is written, and `outlined` otherwise (`src/content/bands.ts`). A module is either wholly written or wholly an outline; a unit test enforces both rules.
 2. **Write the lesson file.**
 3. **Validate:** `npm run -s validate:content -- --lesson <lesson-id>` (a few seconds).
 4. **Fix the text to match the facts**, not the other way round. If the validator says your "mistake" loses nothing, the move is not a mistake.
