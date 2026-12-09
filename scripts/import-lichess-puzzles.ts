@@ -36,12 +36,14 @@ const filter = { min: parseInt(flag('min', '600')!, 10), max: parseInt(flag('max
 const count = parseInt(flag('count', '2000')!, 10);
 
 const perTheme: Record<string, number> = {};
-const cap = Math.ceil(count / 4); // no single theme may take more than a quarter of the import
+// no single theme may take more than a quarter of the import; when themes are asked for, the import is shared equally between them
+const cap = filter.themes?.length ? Math.ceil(count / filter.themes.length) : Math.ceil(count / 4);
 const kept: ImportedPuzzle[] = [];
 let read = 0, skipped = 0;
 const rl = createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity });
 for await (const line of rl) {
   read++;
+  if (read % 500000 === 0) console.log(`  ${read} rows read, ${kept.length} kept so far…`);
   if (!passesFilter(line, filter)) continue;
   const r = convertLichessRow(line);
   if (!r.ok) { skipped++; continue; }

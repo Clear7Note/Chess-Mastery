@@ -72,7 +72,7 @@ docs/           status, architecture, content guide, AI coach, licences
 
 - **Write a lesson:** [docs/CONTENT-GUIDE.md](docs/CONTENT-GUIDE.md). A lesson is one TypeScript file. The validator tells you if any move is illegal, any "best move" is not, or any "mistake" is actually fine.
 - **Add a rating band:** the outlines for bands 2 to 7 are in `src/content/bands.ts`. A chapter becomes playable when a lesson file with its id exists. Nothing else needs to change.
-- **Add real-game puzzles:** `npm run import:lichess -- path/to/lichess_db_puzzle.csv` imports from the free Lichess puzzle database. See the header of `scripts/import-lichess-puzzles.ts`.
+- **Add real-game puzzles:** `npm run import:lichess -- path/to/lichess_db_puzzle.csv` imports from the free Lichess puzzle database. See the header of `scripts/import-lichess-puzzles.ts`. For the 1200–1400 tactical ideas: `npm run import:lichess -- lichess_db_puzzle.csv --min 1100 --max 1900 --count 1400 --themes decoy,interference,clearance,zwischenzug,smothered-mate,greek-gift,exchange-sacrifice`. This reads the whole file and can take a while; it has been tested on sample rows only.
 - **How the parts fit:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Licences
