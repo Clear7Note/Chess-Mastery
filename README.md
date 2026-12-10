@@ -1,6 +1,6 @@
 # Chess Mastery — The Intuitive Chess Academy
 
-An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, is written to the same depth: 40 lessons in five modules (ten on tactical development, eight on positional foundations, six on planning, nine on the ideas behind the main openings and seven on endgames), with a stage check at the end. The third stage, 1400 to 1600, is complete as well: 40 lessons in five modules (nine on calculation, ten on middlegame strategy, seven on attacking chess, six on defensive chess and eight on the classical endgames), each lesson with a practice set of its own, and a stage check at the end. The fourth stage, 1600 to 1800, has two of its six modules: four lessons on strategic evaluation (weighing the factors, lasting and passing advantages, compensation, and choosing a plan) and ten on the advanced pawn structures (the Carlsbad structure, the Maróczy Bind, the isolated queen’s pawn, hanging pawns, French, Sicilian and King’s Indian centres, the Stonewall, the three kinds of centre, and changing the structure), each with a practice drill of its own; the stage is marked as partly written. The rest of that stage and the stages above it (up to 2400+) are outlines, shown in the app as planned content.
+An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, is written to the same depth: 40 lessons in five modules (ten on tactical development, eight on positional foundations, six on planning, nine on the ideas behind the main openings and seven on endgames), with a stage check at the end. The third stage, 1400 to 1600, is complete as well: 40 lessons in five modules (nine on calculation, ten on middlegame strategy, seven on attacking chess, six on defensive chess and eight on the classical endgames), each lesson with a practice set of its own, and a stage check at the end. The fourth stage, 1600 to 1800, has three of its six modules: four lessons on strategic evaluation (weighing the factors, lasting and passing advantages, compensation, and choosing a plan), ten on the advanced pawn structures (the Carlsbad structure, the Maróczy Bind, the isolated queen’s pawn, hanging pawns, French, Sicilian and King’s Indian centres, the Stonewall, the three kinds of centre, and changing the structure) and six on advanced tactics and calculation (quiet winning moves, intermediate moves, counter-combinations, multi-stage sacrifices, defensive calculation, and calculating against the best defence), each with a practice drill of its own; the stage is marked as partly written. The rest of that stage and the stages above it (up to 2400+) are outlines, shown in the app as planned content.
 
 Rating ranges are teaching milestones, not promises. Nothing in the app claims a rating gain.
 
@@ -43,10 +43,10 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 463 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
+npm test                  # 488 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 9 minutes)
 npm run check:openings    # compares every opening line and book position with the Lichess openings list (a few seconds; part of npm test as well)
-npm run build && npm run test:e2e   # 77 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run build && npm run test:e2e   # 81 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 54 second- and third-stage endgame positions in the app, engine as the learner (about ten minutes; ENDGAME_BAND=3 for one stage)
 npm run typecheck
 ```
@@ -60,7 +60,7 @@ src/
   chess/        rules wrapper (chess.js), variation tree, position facts, motif detection, positional facts, pawn-move and exchange facts
   board/        the board, and the annotation language (arrows, squares, computed overlays)
   engine/       Stockfish (WASM) in a Web Worker for the browser and in Node for scripts and the server
-  content/      the curriculum: schema, bands and modules, 122 lessons, openings, endgame exercises, model games, practice bank
+  content/      the curriculum: schema, bands and modules, 128 lessons, openings, endgame exercises, model games, practice bank
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio

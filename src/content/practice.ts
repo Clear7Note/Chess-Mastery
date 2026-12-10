@@ -29,8 +29,10 @@ export interface Puzzle {
    *   second-best move lets it go (see scripts/add-evaluation-practice.ts); `deficit` is the material the mover is behind.
    * plan: a formation of the advanced pawn-structures module is on the board, and one move that is neither a capture nor a
    *   check is clearly best without winning material or answering a threat (see scripts/add-formation-practice.ts).
+   * adv: a position of the advanced tactics module (see scripts/add-advanced-tactics-practice.ts): a quiet winning move, a
+   *   move in between, the refutation of a combination, a sacrifice that is not won back at once, or two only-moves in a row.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -51,6 +53,8 @@ export interface Puzzle {
   fm?: FormationId; owner?: boolean; brk?: boolean;
   /** plan positions: centipawns by which passing, if it were allowed, would be worse than the second-best move; small means the move is not an answer to a threat */
   need?: number;
+  /** adv, move in between: the plain recapture and how many centipawns worse it is */
+  recapture?: string; recaptureLoss?: number;
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
 /** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
@@ -89,6 +93,14 @@ export interface TakePosition {
   scoreTake: number; scoreDecline: number; sound: boolean; last: { fen: string; move: string }; rating: number; source: string;
 }
 /** "is there enough for the material?": one side is one to three points behind, and the engine says whether what it has is enough */
+/** "does this move work against the best defence?": a forcing move that wins against every reply, or against every reply but one */
+export interface TemptPosition {
+  id: string; fen: string; move: string; sound: boolean; /** the engine's score for the mover after the move and the best reply */ score: number;
+  /** centipawns worse than the best move (0 when it is the best move) */ loss: number; best: string; bestLine: string[];
+  /** the move, the best reply and what follows */ line: string[];
+  /** unsound only: the defender's second-best reply (at least two pawns worse for him than the refutation), and the engine's line after it */ natural?: string; naturalLine?: string[];
+  rating: number; source: 'generated';
+}
 export interface CompPosition {
   id: string; fen: string; behind: 'w' | 'b'; /** points of material the side is behind */ deficit: number;
   /** centipawns for the side that is behind, at depth 18 */ score: number; verdict: 'enough' | 'short'; /** the engine's line from the position */ line: string[]; rating: number; source: 'generated';
@@ -97,7 +109,7 @@ export interface CompPosition {
 export interface FormBreakPosition { id: string; fen: string; move: string; now: boolean; loss: number; best: string; line: string[]; bestLine: string[]; fm: FormationId; /** the mover is the side the formation is named for */ owner: boolean; rating: number; source: 'generated' }
 /** "what kind of centre is this?": the d- and e-pawns make it plainly closed, open or semi-open; the engine's first choice is stored for the feedback */
 export interface CentrePosition { id: string; fen: string; type: CentreType; /** semi-open: the side with the centre pawn */ side?: 'w' | 'b'; best: string; line: string[]; score: number; source: 'generated' }
-const raw = data as unknown as { plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+const raw = data as unknown as { adv?: Puzzle[]; tempts?: TemptPosition[]; plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -122,6 +134,9 @@ export const MOMENTUM: Puzzle[] = raw.momentum ?? [];
 export const PLANS: Puzzle[] = raw.plans ?? [];
 export const FBREAKS: FormBreakPosition[] = raw.fbreaks ?? [];
 export const CENTRES: CentrePosition[] = raw.centres ?? [];
+/** positions of the advanced tactics module, and its "does it work?" decisions */
+export const ADV: Puzzle[] = raw.adv ?? [];
+export const TEMPTS: TemptPosition[] = raw.tempts ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -285,9 +300,40 @@ export const FORM_BLURB: Record<FormTheme, string> = {
   'break-timing': 'A thematic pawn break is available at once, in any of the structures of this module and the last. In half of the positions it is right now and in half it needs more preparation. Decide.',
 };
 
+// ---- advanced tactics drills (stage 4, advanced tactics and calculation) ----
+/**
+ * The drills of the advanced tactics module of stage 4. Five are sets sorted by what the winning or saving move is,
+ * "adv-mixed" is all five with the kind hidden, and "does-it-work" is a decision with two answers.
+ */
+export const ADV_KINDS = ['quiet-win', 'zwischenzug', 'refute', 'multi-sac', 'defend-deep'] as const;
+export type AdvKind = (typeof ADV_KINDS)[number];
+export const ADV_MIXED_THEME = 'adv-mixed';
+export const TEMPT_THEME = 'does-it-work';
+export const ADV_DRILLS = ['adv-quiet', 'adv-between', 'adv-refute', 'adv-sacrifice', 'adv-defend', ADV_MIXED_THEME, TEMPT_THEME] as const;
+export type AdvDrill = (typeof ADV_DRILLS)[number];
+export const isAdvDrill = (t: string): t is AdvDrill => (ADV_DRILLS as readonly string[]).includes(t);
+/** the kind of position each sorted drill draws on */
+export const ADV_KIND_OF: Partial<Record<AdvDrill, AdvKind>> = { 'adv-quiet': 'quiet-win', 'adv-between': 'zwischenzug', 'adv-refute': 'refute', 'adv-sacrifice': 'multi-sac', 'adv-defend': 'defend-deep' };
+export const advKind = (p: Puzzle): AdvKind => p.themes[0] as AdvKind;
+export const ADV_LABEL: Record<AdvDrill, string> = {
+  'adv-quiet': 'The quiet winning move', 'adv-between': 'Before you recapture', 'adv-refute': 'Refute the combination', 'adv-sacrifice': 'Sacrifices that take time',
+  'adv-defend': 'The only move, twice', [ADV_MIXED_THEME]: 'Advanced tactics, mixed', [TEMPT_THEME]: 'Does it work against the best defence?',
+};
+export const ADV_BLURB: Record<AdvDrill, string> = {
+  'adv-quiet': 'One move wins by force, and it is neither a capture nor a check. Every capture and every check is clearly worse. Look at the forcing moves first, see why they fall short, and then look for the move that leaves the opponent without an answer.',
+  'adv-between': 'Your opponent has just captured, and you can take back. In every one of these positions something else is better first: a check, a threat, a capture somewhere else. Find it before your hand goes to the recapture.',
+  'adv-refute': 'Your opponent has just played a capture or a check that looks strong. It is not, and one reply shows why. Every other reply is at least two pawns worse, and the reply is never simply taking the piece back.',
+  'adv-sacrifice': 'A sacrifice that does not win the material back at once. After two full moves you are still behind, and you win in the end. Each of your moves is the only one.',
+  'adv-defend': 'Nothing is to be won. One move holds, and after the best reply there is again only one move that holds. You play both.',
+  [ADV_MIXED_THEME]: 'One move is clearly best and you are not told what kind: a quiet move, a move in between, a refutation, a long sacrifice or an only defence.',
+  [TEMPT_THEME]: 'A forcing move is on the board. Half of these moves win against every reply, and half have one reply that refutes them. Find the best defence before you answer.',
+};
+export const advPool = (theme: AdvDrill): Puzzle[] => (theme === TEMPT_THEME ? [] : theme === ADV_MIXED_THEME ? ADV : ADV.filter((p) => advKind(p) === ADV_KIND_OF[theme]));
+export const advPoolSize = (theme: AdvDrill) => (theme === TEMPT_THEME ? TEMPTS.length : advPool(theme).length);
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...ADV_LABEL, ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -547,6 +593,25 @@ export function pickAttack(theme: AttackDrill, o: { n: number; rating?: number; 
   if (theme !== ATTACK_MIXED_THEME) return pickPuzzles({ pool: attackPool(theme), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand });
   // one of each kind in turn, so that the commonest kind does not fill the set
   const by = ATTACK_THEMES.map((t) => pickPuzzles({ pool: attackPool(t), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand }));
+  const out: Puzzle[] = [];
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (const b of shuffled(by, rand)) if (i < b.length && out.length < o.n) out.push(b[i]);
+  return shuffled(out, rand);
+}
+
+// ---- advanced tactics drills: picking ----
+/** "Does it work?" decisions, half sound and half not. */
+export function pickTempts(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TemptPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = TEMPTS.filter((t) => !o.exclude?.has(t.id));
+  return balanced(pool.filter((t) => t.sound), pool.filter((t) => !t.sound), o.n, o.seen, rand);
+}
+/** Positions of one kind, or of every kind in equal shares for the mixed drill. */
+export function pickAdv(theme: AdvDrill, o: { n: number; rating?: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  if (theme === TEMPT_THEME) return [];
+  if (theme !== ADV_MIXED_THEME) return pickPuzzles({ pool: advPool(theme), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand });
+  // one of each kind in turn, so that the commonest kind does not fill the set
+  const by = ADV_KINDS.map((k) => pickPuzzles({ pool: ADV.filter((p) => advKind(p) === k), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand }));
   const out: Puzzle[] = [];
   for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (const b of shuffled(by, rand)) if (i < b.length && out.length < o.n) out.push(b[i]);
   return shuffled(out, rand);

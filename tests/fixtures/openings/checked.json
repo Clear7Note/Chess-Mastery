@@ -1447,7 +1447,8 @@
    "name": "Bird Opening: Dutch Variation",
    "namedAt": 2,
    "lessons": [
-    "b3-m3-pawn-shield"
+    "b3-m3-pawn-shield",
+    "b4-m3-sacrifices"
    ]
   },
   "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3": {
@@ -1714,6 +1715,28 @@
    "namedAt": 11,
    "lessons": [
     "b4-m2-transformations"
+   ]
+  },
+  "1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.Bg5 c5 5.cxd5 exd5 6.Nc3 cxd4 7.Nxd4 Nc6 8.e3 Be7 9.Bb5 Bd7 10.Bxf6 Bxf6 11.Nxd5 Bxd4 12.exd4 Qg5 13.Bxc6 Bxc6 14.Ne3 O-O-O 15.O-O Rhe8 16.Rc1 Rxe3": {
+   "plies": 32,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "D30",
+   "name": "Queen's Gambit Declined: Traditional Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b4-m3-quiet"
+   ]
+  },
+  "1.f4 d5 2.e3 Nf6 3.b3 e6 4.Bb2 Be7 5.Bd3 b6 6.Nc3 Bb7 7.Nf3 Nbd7 8.O-O O-O 9.Ne2 c5 10.Ng3 Qc7 11.Ne5 Nxe5 12.Bxe5 Qc6 13.Qe2 a6 14.Nh5 Nxh5 15.Bxh7+ Kxh7 16.Qxh5+ Kg8 17.Bxg7 Kxg7": {
+   "plies": 34,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "A03",
+   "name": "Bird Opening: Dutch Variation",
+   "namedAt": 2,
+   "lessons": [
+    "b4-m3-sacrifices"
    ]
   }
  }

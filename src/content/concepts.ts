@@ -158,6 +158,13 @@ export const CONCEPTS: Concept[] = [
   c('structure.stonewall', 'The Stonewall', 'pawns', 'A wall on one colour: a fine outpost and a kingside attack in return for a hole in front of it and a bishop behind it.', 4),
   c('structure.centre-type', 'Open, closed and semi-open centres', 'evaluation', 'The kind of centre decides how fast the game is, where to play, and whether a wing attack can work at all.', 4),
   c('structure.transformation', 'Changing the structure, and timing the break', 'pawns', 'An exchange or a pawn advance turns one structure into another. Know what you are getting before you make the change.', 4),
+  // stage 4, advanced tactics and calculation
+  c('calc.quiet-move', 'Quiet tactical moves', 'calculation', 'A winning move that is neither a capture nor a check. It is found by asking what the forcing moves lack.', 4),
+  c('calc.intermediate', 'Intermediate moves', 'calculation', 'Before recapturing, look for a check, a threat or a capture elsewhere that changes what the recapture is worth.', 4),
+  c('calc.counter-combination', 'Counter-combinations', 'calculation', 'A combination that works against every reply but one. Finding that reply means looking at the opponent’s idea one move further than they did.', 4),
+  c('calc.long-sacrifice', 'Multi-stage sacrifices', 'calculation', 'A sacrifice whose point comes several moves later. Each stage has to hold against the best reply.', 4),
+  c('calc.defensive', 'Defensive calculation', 'defense', 'Calculating as the defender: finding the only move, and then the next only move.', 4),
+  c('calc.best-defence', 'Calculating against the best defence', 'calculation', 'Testing a line against the reply you would least like to see, not the one you hope for.', 4),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

@@ -948,17 +948,17 @@ async function run() {
   interface MomentumEntry { id: string; fen: string; solution: string[]; themes: string[]; deficit?: number }
   const momentumBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { momentum: MomentumEntry[] }).momentum;
 
-  await test('fourth stage: partly written, with two of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
+  await test('fourth stage: partly written, with three of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-4]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 2 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that two of its six modules are written');
+    assert(/Partly written · 3 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that three of its six modules are written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     assert(/Strategic evaluation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the written module');
     const links = await band.locator('a[href*="#/lesson/b4-m1-"]').count();
     assert(links === 4, `expected 4 lesson links in the first module of band 4, found ${links}`);
-    assert(!(await band.locator('a[href*="#/lesson/b4-m3-"]').count()), 'an outlined module must not link to lessons');
+    assert(!(await band.locator('a[href*="#/lesson/b4-m4-"]').count()), 'an outlined module must not link to lessons');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written stage has no stage check yet');
     await page.screenshot({ path: join(SHOTS, 'path-band4-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -1142,6 +1142,112 @@ async function run() {
       await noOverflow(page, `structure drill ${themes}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-structures-mobile.png') });
+  });
+
+  // ---- advanced tactics and calculation (third module of the 1600 to 1800 stage) ----
+  interface AdvEntry { id: string; fen: string; solution: string[]; themes: string[]; recapture?: string }
+  interface TemptEntry { id: string; fen: string; move: string; sound: boolean; line: string[] }
+  const advBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { adv: AdvEntry[]; tempts: TemptEntry[] };
+
+  await test('advanced tactics: six lessons on the path, the first and last open, and the practice page lists the seven drills', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-4]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const links = await band.locator('a[href*="#/lesson/b4-m3-"]').count();
+    assert(links === 6, `expected 6 lesson links in the third module of band 4, found ${links}`);
+    assert(/Advanced tactics and calculation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the third written module');
+    for (const [id, title] of [['b4-m3-quiet', 'Quiet tactical moves'], ['b4-m3-sacrifices', 'Multi-stage sacrifices'], ['b4-m3-best-defence', 'Calculating without a cooperative opponent']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-advanced-tactics-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=adv-themes]').scrollIntoViewIfNeeded();
+    const tiles = page.locator('[data-testid=adv-themes] a[href*="themes="]');
+    assert((await tiles.count()) === 7, `the practice page should offer seven advanced tactics drills, found ${await tiles.count()}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-advanced-hub-desktop.png') });
+  });
+
+  await test('advanced practice: a move in between is accepted, and the answer says how much worse the recapture was', desktop, true, async (page) => {
+    const bank = advBank().adv;
+    let entry: AdvEntry | undefined;
+    // a line with a promotion would need the piece chooser; take the next session instead
+    for (let tries = 0; tries < 6; tries++) {
+      await page.goto(`${BASE}/#/practice/drill?themes=adv-between&concept=calc.intermediate&n=8`, { waitUntil: 'networkidle' });
+      if (tries) await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      entry = bank.find((p) => p.id === id);
+      assert(entry && entry.themes[0] === 'zwischenzug', `position ${id} should be an in-between-move position`);
+      if (entry.solution.every((u) => u.length === 4)) break;
+    }
+    assert(entry, 'no position found');
+    await waitFen(page, entry.fen);
+    await page.waitForFunction(() => !/Watch the last move/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    const prompt = (await page.locator('[data-testid=prompt]').textContent()) ?? '';
+    assert(/can take back\. Before you do, look at every check/.test(prompt), `the question should say that a recapture is available; got: ${prompt.slice(0, 160)}`);
+    const c = new Chess(entry.fen);
+    for (let i = 0; i < entry.solution.length; i += 2) {
+      const u = entry.solution[i];
+      await move(page, u.slice(0, 2), u.slice(2, 4));
+      c.move({ from: u.slice(0, 2), to: u.slice(2, 4) });
+      const reply = entry.solution[i + 1];
+      if (!reply || c.isCheckmate()) break;
+      c.move({ from: reply.slice(0, 2), to: reply.slice(2, 4) });
+      await waitFen(page, c.fen());
+    }
+    await page.waitForSelector('[data-testid=adv-why]');
+    const why = (await page.locator('[data-testid=adv-why]').textContent()) ?? '';
+    assert(/A move in between:/.test(why) && /The plain recapture, .+?, is (the engine’s second choice and is )?(far worse|about \d+\.\d pawns worse)/.test(why) && /second choice/.test(why), `the answer should compare the move with the recapture; got: ${why.slice(0, 220)}`);
+    assert((await page.locator('[data-testid=adv-why]').getAttribute('data-kind')) === 'zwischenzug', 'the explanation should be filed as an in-between move');
+    await page.screenshot({ path: join(SHOTS, 'practice-between-desktop.png') });
+  });
+
+  await test('advanced practice: does it work? eight decisions, four each way, each with the best defence', desktop, true, async (page) => {
+    const bank = advBank().tempts;
+    await page.goto(`${BASE}/#/practice/drill?themes=does-it-work&concept=calc.best-defence&n=8`, { waitUntil: 'networkidle' });
+    let sound = 0;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=tempt-item]');
+      const fen = await drillFen(page);
+      const entry = bank.find((t) => t.fen === fen);
+      assert(entry, `decision ${i + 1} is not in the bank: ${fen}`);
+      assert((await page.locator('[data-testid=tempt-item]').getAttribute('data-sound')) === (entry.sound ? 'yes' : 'no'), 'the item should carry the stored answer');
+      if (entry.sound) sound++;
+      // the last one is answered wrongly on purpose
+      const answer = i === 7 ? !entry.sound : entry.sound;
+      await page.locator(`[data-testid=${answer ? 'tempt-opt-works' : 'tempt-opt-fails'}]`).click();
+      await page.waitForSelector('[data-testid=tempt-feedback]');
+      const fb = (await page.locator('[data-testid=tempt-feedback]').textContent()) ?? '';
+      assert(i === 7 ? /^It (works|fails)/.test(fb) : /^Right: it (works|fails)/.test(fb), `decision ${i + 1}: unexpected verdict: ${fb.slice(0, 80)}`);
+      assert(entry.sound ? /Against the best defence (White|Black) is/.test(fb) : /One reply refutes it: .+ Every other reply is at least two pawns worse for (White|Black)/.test(fb), `decision ${i + 1}: the explanation should show the best defence; got: ${fb.slice(0, 240)}`);
+      if (i === 0) {
+        await page.locator('[data-testid=tempt-show-move]').click();
+        await page.waitForFunction((f) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== f, fen);
+        await page.screenshot({ path: join(SHOTS, 'practice-does-it-work-desktop.png') });
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(sound === 4, `four of the eight moves should work, found ${sound}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/7\/8/.test(summary), `seven of eight should be counted as right; summary: ${summary.slice(0, 160)}`);
+    assert(/Calculating against the best defence|best defence/i.test(summary), 'the session should be credited to calculating against the best defence');
+  });
+
+  await test('advanced practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [themes, concept, marker] of [['adv-quiet', 'calc.quiet-move', '[data-testid=puzzle]'], ['adv-between', 'calc.intermediate', '[data-testid=puzzle]'], ['adv-refute', 'calc.counter-combination', '[data-testid=puzzle], [data-testid=tempt-item]'],
+      ['adv-sacrifice', 'calc.long-sacrifice', '[data-testid=puzzle]'], ['adv-defend', 'calc.defensive', '[data-testid=puzzle]'], ['adv-mixed', 'calc.best-defence', '[data-testid=puzzle]'], ['does-it-work', 'calc.best-defence', '[data-testid=tempt-item]']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(marker);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      assert(!/Only \d+ verified positions/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), `${themes}: the set should be full`);
+      await noOverflow(page, `advanced drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-advanced-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

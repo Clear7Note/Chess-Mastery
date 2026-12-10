@@ -17,6 +17,15 @@ import { Icon, Rich } from '../../ui/kit';
 import { ExplorePanel, useExplorer } from '../explore/Explore';
 import { HintBar } from '../lesson/common';
 
+/** what is said after a position of the advanced tactics module, by kind */
+const ADV_WHY: Record<string, { head: string; text: string }> = {
+  'quiet-win': { head: 'A quiet move:', text: 'the winning move was neither a capture nor a check, and every capture and check was clearly worse.' },
+  zwischenzug: { head: 'A move in between:', text: 'the recapture could wait, and the move played first changed what the recapture was worth.' },
+  refute: { head: 'A refutation:', text: 'the opponent’s last move looked strong and had one hole. Only this reply finds it.' },
+  'multi-sac': { head: 'A sacrifice that takes time:', text: 'the material did not come back at once, and each of your moves was the only one.' },
+  'defend-deep': { head: 'Two only-moves:', text: 'nothing was to be won. One move held, and after the best reply one move held again.' },
+};
+
 export interface ItemResult { ok: boolean; firstTry: boolean; hints: number; ms: number }
 
 const sideName = (fen: string) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White');
@@ -129,6 +138,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const defence = puzzle.kind === 'defence';
   const momentum = puzzle.kind === 'momentum';
   const plan = puzzle.kind === 'plan' && !!puzzle.fm;
+  const adv = puzzle.kind === 'adv';
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
     check: 'The saving move is a **check**: a threat of your own that has to be answered first.', capture: 'The saving move is a **capture**: remove the piece that does the damage.',
@@ -170,7 +180,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, done, puzzle]);
   const momentumLine = useMemo(() => ((momentum || plan) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
@@ -222,6 +232,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     <b>Why only this move:</b> after it the engine has {solver === 'w' ? 'White' : 'Black'} {(puzzle.score ?? 0) >= 40 ? `better by about ${((puzzle.score ?? 0) / 100).toFixed(1)} pawns` : 'level'}{puzzle.deficit ? ', with the material still missing' : ', with material still level'}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. Its second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 80) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. {puzzle.deficit ? 'Compensation of this kind lasts only as long as the moves that keep it are found.' : 'An advantage of this kind is lost by a move that merely looks sensible.'}
                   </p>
                 )}
+                {adv && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="adv-why" data-kind={puzzle.themes[0]}>
+                    <b>{ADV_WHY[puzzle.themes[0]]?.head ?? 'Why this move:'}</b> {ADV_WHY[puzzle.themes[0]]?.text ?? ''}
+                    {puzzle.themes[0] === 'zwischenzug' && puzzle.recapture && puzzle.recapture !== puzzle.alt ? <> The plain recapture, <span className="san">{uciLineToSan(puzzle.fen, [puzzle.recapture])[0]}</span>, is {(puzzle.recaptureLoss ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.recaptureLoss ?? 150) / 100).toFixed(1)} pawns worse`}.</> : null}
+                    {puzzle.themes[0] === 'multi-sac' && puzzle.deficit ? <> Two full moves into the line you were still {puzzle.deficit} {puzzle.deficit === 1 ? 'point' : 'points'} of material behind.</> : null}
+                    {' '}{puzzle.themes[0] === 'zwischenzug' && puzzle.recapture && puzzle.recapture === puzzle.alt ? 'The plain recapture' : 'The engine’s second choice'}, <span className="san">{altLine.sans[0]}</span>, is {puzzle.themes[0] === 'zwischenzug' && puzzle.recapture === puzzle.alt ? 'the engine’s second choice and is ' : ''}{(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 150) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.
+                  </p>
+                )}
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
                 {defendHow && (
                   <div className="small" data-testid="defence-how">
@@ -244,6 +262,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0 }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : adv
+              ? 'Position from a game the engine played against itself, started from a sharp opening. Stockfish searches at three depths, the deepest 16, agree on the move and rate every other move at least 1.4 pawns worse. What kind of position it is (a quiet winning move, a move in between, a refutation, a long sacrifice, two only-moves) is read off the board by a program. Not hand-reviewed.'
             : plan
               ? 'Position from a game the engine played against itself, started from an opening that reaches this structure. Stockfish searches at depth 12 and depth 16 agree on one move and rate every other move at least half a pawn worse; the move wins no material and does not answer a threat. The plans quoted are textbook generalities, and the engine’s reason for its move is not hand-explained.'
             : puzzle.kind === 'positional'

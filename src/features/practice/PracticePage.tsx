@@ -17,6 +17,8 @@ import { PuzzlePlayer, type ItemResult } from './PuzzlePlayer';
 import { BreakItem, JudgeItem } from './strategyItems';
 import { SacItem } from './attackItems';
 import { TakeItem } from './defenceItems';
+import { TemptItem } from './advancedItems';
+import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
 import { CompItem } from './evaluationItems';
 import { COMPS, EVAL_BLURB, EVAL_LABEL, EVAL_THEMES, MOMENTUM, evalPoolSize, isEvalTheme, pickComps, pickJudge, pickMomentum, JUDGE_PIECES, type CompPosition, type EvalTheme } from '../../content/practice';
 import { deficitText, unlikeText } from '../../chess/materialText';
@@ -25,13 +27,13 @@ import { BREAK_TIMING_THEME, CENTRE_THEME, CENTRES, FBREAKS, FORM_BLURB, FORM_LA
 import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
   prompt?: string; deep?: boolean; safe?: boolean;
   sac?: SacPosition; take?: TakePosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
-  centre?: CentrePosition; fbreak?: FormBreakPosition;
+  centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition;
   comp?: CompPosition; /** judge: a sentence put before the question, such as which pieces differ */ lead?: string;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
@@ -170,6 +172,39 @@ function attackItems(theme: AttackDrill, n: number, concept: string, source: Evi
   return [...moves, ...sacs].map((i) => ({ i, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.i);
 }
 
+/** the idea each advanced tactics drill is evidence for, when the link that opened it names no idea of its own */
+const ADV_CONCEPT: Record<AdvDrill, string> = {
+  'adv-quiet': 'calc.quiet-move', 'adv-between': 'calc.intermediate', 'adv-refute': 'calc.counter-combination', 'adv-sacrifice': 'calc.long-sacrifice',
+  'adv-defend': 'calc.defensive', [ADV_MIXED_THEME]: 'calc.best-defence', [TEMPT_THEME]: 'calc.best-defence',
+};
+const ADV_PROMPT: Record<Exclude<AdvDrill, typeof TEMPT_THEME>, (side: string) => string> = {
+  'adv-quiet': (side) => `${side} wins by force, and the first move is neither a capture nor a check. Look at the forcing moves, see what each one lacks, and find the quiet move that supplies it.`,
+  'adv-between': (side) => `${side} can take back. Before you do, look at every check, every threat and every other capture. One of them is better first.`,
+  'adv-refute': (side) => `The move just played looks strong. It has one hole. Find the reply for ${side} that shows it.`,
+  'adv-sacrifice': (side) => `${side} has a sacrifice that does not win the material back at once. See the whole line, against the best replies, before you play the first move.`,
+  'adv-defend': (side) => `Nothing is to be won. One move holds for ${side}, and after the reply there is again only one. Find both before you play the first.`,
+  [ADV_MIXED_THEME]: (side) => `One move for ${side} is clearly best. It may be quiet, it may come before a recapture, it may refute the move just played, it may be a sacrifice or an only defence. Test it against the reply you would least like to see.`,
+};
+const ADV_NOTE: Record<AdvDrill, string> = {
+  'adv-quiet': 'In every position here the engine’s first choice wins at least two pawns’ worth by force, it is neither a capture nor a check, and the best capture or check is at least 1.4 pawns worse.',
+  'adv-between': 'In every position the opponent has just captured, you can recapture and stay in the game, and another move first is at least 1.2 pawns better.',
+  'adv-refute': 'In every position the opponent’s last move was a capture or a check. One reply to it wins at least a pawn and a half, and every other reply is at least two pawns worse. You are asked for that one, and it is never simply taking the piece back.',
+  'adv-sacrifice': 'In every position you give up material, are still behind two full moves later, and win in the end. Each of your moves in the line is the only good one, so a different move is not accepted.',
+  'adv-defend': 'These positions ask for two moves. After the first, the engine plays its best reply, and then one move holds again.',
+  [ADV_MIXED_THEME]: 'The kind of position is hidden. The five kinds come in equal shares.',
+  [TEMPT_THEME]: 'Half of these moves win against every reply and half are refuted by exactly one. Sometimes the refutation is a hidden move, and sometimes it is simply taking the piece, because the sacrifice had nothing behind it.',
+};
+/** the items of one advanced tactics drill */
+function advItems(theme: AdvDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  const temptItem = (tempt: TemptPosition): Item => ({ key: tempt.id, kind: 'tempt', concept, unfamiliar: !o.seen[tempt.id], showTheme: true, source, difficulty: tempt.rating, tempt });
+  if (theme === TEMPT_THEME) return pickTempts({ n, seen: o.seen, exclude: o.exclude }).map(temptItem);
+  // the refutation drill is the practice of the chapter on counter-combinations: one item in four asks the same question from the other side
+  const k = theme === 'adv-refute' && n >= 4 ? Math.floor(n / 4) : 0;
+  const moves = pickAdv(theme, { n: n - k, rating: Math.max(o.rating, 1650), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: theme !== ADV_MIXED_THEME, source, difficulty: p.rating, puzzle: p, prompt: ADV_PROMPT[theme](sideOf(p.fen)) }));
+  if (!k) return moves;
+  return [...moves, ...pickTempts({ n: k, seen: o.seen, exclude: o.exclude }).map(temptItem)].map((i) => ({ i, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.i);
+}
+
 /** the idea each evaluation drill is evidence for, when the link that opened it names no idea of its own */
 const EVAL_CONCEPT: Record<EvalTheme, string> = { 'judge-pieces': 'evaluation.factors', 'keep-advantage': 'evaluation.lasting', compensation: 'evaluation.compensation', 'plan-mixed': 'evaluation.plan' };
 const EVAL_NOTE: Record<EvalTheme, string> = {
@@ -247,6 +282,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const credit = concept && bankCovers(concept, PAWN_MOVE_THEME) ? concept : 'planning.irreversible';
       return { title: 'Is this pawn move safe?', items: pickPawnMoves({ n, seen }).map((p) => pawnItem(p, credit, 'practice', seen)) };
     }
+    const adv = themes.find(isAdvDrill);
+    if (adv) {
+      const items = advItems(adv, n, concept && bankCovers(concept, adv) ? concept : ADV_CONCEPT[adv], 'practice', { rating, seen });
+      return { title: ADV_LABEL[adv], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : ADV_NOTE[adv] };
+    }
     const frm = themes.find(isFormTheme);
     if (frm) {
       const items = formItems(frm, n, concept && bankCovers(concept, frm) ? concept : FORM_CONCEPT[frm], 'practice', { seen });
@@ -302,6 +342,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (themes.includes(DETECT_THEME)) { for (const it of detectItems(2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.quiet!.id); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       if (themes.includes(TRADE_THEME) || themes.includes(TRADE_UNEVEN_THEME)) { for (const t of pickTrades({ n: 2, uneven: themes.includes(TRADE_UNEVEN_THEME), seen, exclude: used })) { used.add(t.id); items.push({ ...tradeItem(t, d.concept, 'review', seen), key: `${d.concept}-${t.id}` }); } continue; }
       if (themes.includes(PAWN_MOVE_THEME)) { for (const p of pickPawnMoves({ n: 2, seen, exclude: used })) { used.add(p.id); items.push({ ...pawnItem(p, d.concept, 'review', seen), key: `${d.concept}-${p.id}` }); } continue; }
+      const adv = themes.find(isAdvDrill);
+      if (adv) { for (const it of advItems(adv, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const frm = themes.find(isFormTheme);
       if (frm) { for (const it of formItems(frm, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const evl = themes.find(isEvalTheme);
@@ -467,6 +509,7 @@ function DrillSession() {
         {item.kind === 'break' && <BreakItem pos={item.brk!} {...common} />}
         {item.kind === 'sac' && <SacItem pos={item.sac!} {...common} />}
         {item.kind === 'take' && <TakeItem pos={item.take!} {...common} />}
+        {item.kind === 'tempt' && <TemptItem pos={item.tempt!} {...common} />}
         {item.kind === 'pawnmove' && <PawnMoveItem pos={item.pawn!} {...common} />}
       </div>
     </div>
@@ -488,6 +531,7 @@ function Hub() {
   const attack = ATTACK_DRILLS.filter((t) => attackPoolSize(t) >= 8).map((t) => ({ t, concept: ATTACK_CONCEPT[t], m: conceptMastery(ATTACK_CONCEPT[t], s.evidence) }));
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
+  const advTactics = ADV_DRILLS.filter((t) => advPoolSize(t) >= 8).map((t) => ({ t, concept: ADV_CONCEPT[t], m: conceptMastery(ADV_CONCEPT[t], s.evidence) }));
   const formations = FORM_THEMES.filter((t) => formPoolSize(t) >= 8).map((t) => ({ t, concept: FORM_CONCEPT[t], m: conceptMastery(FORM_CONCEPT[t], s.evidence) }));
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
   const week = attempts.filter((e) => Date.now() - e.t < 7 * 86400000);
@@ -634,8 +678,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {advTactics.length > 0 && (<>
+        <h2>Advanced tactics and calculation</h2>
+        <p className="muted">The drills of the advanced tactics module of the 1600–1800 stage. In all of them the obvious move is not the answer: the winning move is quiet, or comes before a recapture, or the opponent’s combination has a hole, or the defence needs two exact moves. One drill asks whether a move works against the best reply.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="adv-themes">
+          {advTactics.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{ADV_LABEL[t]}</h3>
+              <p>{ADV_BLURB[t]}</p>
+              <p className="tiny muted">{advPoolSize(t)} {t === TEMPT_THEME ? 'decisions' : 'positions'}{t === 'adv-refute' && TEMPTS.length ? ` and ${TEMPTS.length} does-it-work decisions` : ''}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions and {CENTRES.length} centre positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions and {TEMPTS.length} does-it-work decisions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

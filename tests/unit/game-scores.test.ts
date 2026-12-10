@@ -29,6 +29,8 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b4-m1-plan', 'winter-capablanca', 1, 6],
   ['b4-m1-lasting', 'opera', 1, 4],
   ['b4-m1-lasting', 'fischer-petrosian-7', 5, 13],
+  ['b4-m3-quiet', 'rubinstein-lasker', 1, 4],
+  ['b4-m3-sacrifices', 'lasker-bauer', 1, 2],
 ];
 
 describe('published game scores', () => {
