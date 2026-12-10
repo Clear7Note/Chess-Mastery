@@ -14,6 +14,7 @@ import type { StructureId } from '../chess/structures';
 import { ATTACK_THEMES, type AttackTheme } from '../chess/attack';
 import { DEFENCE_METHODS, METHOD_NAME, type DefenceMethod } from '../chess/defence';
 import { unlikePieces } from '../chess/materialText';
+import { FORMATIONS, type CentreType, type FormationId } from '../chess/formations';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -26,8 +27,10 @@ export interface Puzzle {
    * attack: one attacking move against the king is clearly best, and it does not win material on the spot.
    * momentum: one move keeps an advantage of position or time, or keeps enough for the material given up, and the
    *   second-best move lets it go (see scripts/add-evaluation-practice.ts); `deficit` is the material the mover is behind.
+   * plan: a formation of the advanced pawn-structures module is on the board, and one move that is neither a capture nor a
+   *   check is clearly best without winning material or answering a threat (see scripts/add-formation-practice.ts).
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -44,6 +47,10 @@ export interface Puzzle {
   method?: DefenceMethod; line?: string[]; threat?: string; threatLine?: string[]; score?: number;
   /** momentum only: points of material the side to move is behind */
   deficit?: number;
+  /** plan only: the formation, whether the mover is the side it is named for, and whether the move is one of its thematic pawn breaks */
+  fm?: FormationId; owner?: boolean; brk?: boolean;
+  /** plan positions: centipawns by which passing, if it were allowed, would be worse than the second-best move; small means the move is not an answer to a threat */
+  need?: number;
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
 /** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
@@ -86,7 +93,11 @@ export interface CompPosition {
   id: string; fen: string; behind: 'w' | 'b'; /** points of material the side is behind */ deficit: number;
   /** centipawns for the side that is behind, at depth 18 */ score: number; verdict: 'enough' | 'short'; /** the engine's line from the position */ line: string[]; rating: number; source: 'generated';
 }
-const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+/** "break now, or prepare?" for the formations of the advanced pawn-structures module; either side can be the one with the advance */
+export interface FormBreakPosition { id: string; fen: string; move: string; now: boolean; loss: number; best: string; line: string[]; bestLine: string[]; fm: FormationId; /** the mover is the side the formation is named for */ owner: boolean; rating: number; source: 'generated' }
+/** "what kind of centre is this?": the d- and e-pawns make it plainly closed, open or semi-open; the engine's first choice is stored for the feedback */
+export interface CentrePosition { id: string; fen: string; type: CentreType; /** semi-open: the side with the centre pawn */ side?: 'w' | 'b'; best: string; line: string[]; score: number; source: 'generated' }
+const raw = data as unknown as { plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -107,6 +118,10 @@ export const BREAKS: BreakPosition[] = raw.breaks ?? [];
 export const COMPS: CompPosition[] = raw.comps ?? [];
 /** "one move keeps it": kept apart from the tactical pool, because the move wins nothing and every other move lets an advantage go */
 export const MOMENTUM: Puzzle[] = raw.momentum ?? [];
+/** "what does the structure ask for?": plan moves sorted by formation; kept apart from the tactical pool */
+export const PLANS: Puzzle[] = raw.plans ?? [];
+export const FBREAKS: FormBreakPosition[] = raw.fbreaks ?? [];
+export const CENTRES: CentrePosition[] = raw.centres ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -244,9 +259,35 @@ export const EVAL_BLURB: Record<EvalTheme, string> = {
   'plan-mixed': 'Nothing is to be won by force. One quiet move is clearly best, and you are not told what kind: a file to take, a piece to improve, a weakness to fix, a pawn to advance. Read the position first.',
 };
 
+// ---- formation drills (stage 4, advanced pawn structures) ----
+/**
+ * The drills of the advanced pawn-structures module: one set of plan moves for each formation, a drill on reading
+ * the kind of centre, and break timing across every structure the app knows (the stage-3 break decisions and the
+ * new ones together).
+ */
+export const PLAN_THEMES = FORMATIONS.map((f) => `plan-${f}` as const);
+export const CENTRE_THEME = 'centre-type';
+export const BREAK_TIMING_THEME = 'break-timing';
+export const FORM_THEMES = [...PLAN_THEMES, CENTRE_THEME, BREAK_TIMING_THEME] as const;
+export type FormTheme = (typeof FORM_THEMES)[number];
+export const isFormTheme = (t: string): t is FormTheme => (FORM_THEMES as readonly string[]).includes(t);
+export const formationOfTheme = (t: FormTheme): FormationId | null => (t.startsWith('plan-') ? (t.slice(5) as FormationId) : null);
+export const FORM_LABEL: Record<FormTheme, string> = {
+  'plan-carlsbad': 'Carlsbad structure: find the plan move', 'plan-maroczy': 'Maróczy Bind: find the plan move', 'plan-iqp': 'Isolated queen’s pawn: find the plan move', 'plan-hanging': 'Hanging pawns: find the plan move',
+  'plan-french': 'French chain: find the plan move', 'plan-sicilian': 'Sicilian centre: find the plan move', 'plan-kid': 'King’s Indian chain: find the plan move', 'plan-stonewall': 'Stonewall: find the plan move',
+  'centre-type': 'What kind of centre is this?', 'break-timing': 'Break now, or prepare?',
+};
+const PLAN_BLURB = 'is on the board. One move is clearly best, it is neither a capture nor a check, and it wins no material. Sometimes it is the pawn break of the structure, more often a piece move that serves the plan. Find it.';
+export const FORM_BLURB: Record<FormTheme, string> = {
+  'plan-carlsbad': `The Carlsbad structure ${PLAN_BLURB}`, 'plan-maroczy': `The Maróczy Bind ${PLAN_BLURB}`, 'plan-iqp': `An isolated queen’s pawn ${PLAN_BLURB}`, 'plan-hanging': `A pair of hanging pawns ${PLAN_BLURB}`,
+  'plan-french': `The French pawn chain ${PLAN_BLURB}`, 'plan-sicilian': `The open Sicilian centre ${PLAN_BLURB}`, 'plan-kid': `The King’s Indian pawn chain ${PLAN_BLURB}`, 'plan-stonewall': `The Stonewall ${PLAN_BLURB}`,
+  'centre-type': 'Closed, open or semi-open? Look only at the pawns on the d- and e-files, name the kind of centre, and say to yourself what it asks for before you see the engine’s move.',
+  'break-timing': 'A thematic pawn break is available at once, in any of the structures of this module and the last. In half of the positions it is right now and in half it needs more preparation. Decide.',
+};
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -437,6 +478,33 @@ export function pickComps(o: { n: number; seen?: Seen; exclude?: Set<string>; ra
 export function pickMomentum(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
   const rand = o.rand ?? Math.random;
   return fresh(MOMENTUM.filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
+}
+
+// ---- formation drills: picking ----
+export const planPool = (fm: FormationId): Puzzle[] => PLANS.filter((p) => p.fm === fm);
+export const formPoolSize = (t: FormTheme) => (t === CENTRE_THEME ? CENTRES.length : t === BREAK_TIMING_THEME ? BREAKS.length + FBREAKS.length : planPool(formationOfTheme(t)!).length);
+/** plan moves of one formation, unseen first */
+export function pickPlans(fm: FormationId, o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  return fresh(planPool(fm).filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
+}
+/** centre positions with the three answers in equal numbers as far as the pool allows */
+export function pickCentres(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): CentrePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = CENTRES.filter((p) => !o.exclude?.has(p.id));
+  const by = (['closed', 'open', 'semi-open'] as const).map((v) => fresh(pool.filter((p) => p.type === v), o.seen, rand));
+  const out: CentrePosition[] = [];
+  const first = Math.floor(rand() * 3);
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (let k = 0; k < 3 && out.length < o.n; k++) { const b = by[(first + k) % 3]; if (i < b.length) out.push(b[i]); }
+  return shuffled(out, rand);
+}
+export type TimingPick = { old: BreakPosition } | { form: FormBreakPosition };
+/** break decisions from every structure, half with each answer */
+export function pickTiming(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TimingPick[] {
+  const rand = o.rand ?? Math.random;
+  const pool = [...BREAKS, ...FBREAKS].filter((b) => !o.exclude?.has(b.id));
+  const isForm = (b: BreakPosition | FormBreakPosition): b is FormBreakPosition => 'fm' in b;
+  return balanced(pool.filter((b) => b.now), pool.filter((b) => !b.now), o.n, o.seen, rand).map((b): TimingPick => (isForm(b) ? { form: b } : { old: b }));
 }
 
 // ---- defence drills: picking ----

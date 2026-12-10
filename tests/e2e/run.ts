@@ -948,17 +948,17 @@ async function run() {
   interface MomentumEntry { id: string; fen: string; solution: string[]; themes: string[]; deficit?: number }
   const momentumBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { momentum: MomentumEntry[] }).momentum;
 
-  await test('fourth stage: partly written, with the strategic evaluation module on the path and its four lessons open', desktop, true, async (page) => {
+  await test('fourth stage: partly written, with two of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-4]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 1 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that one of its six modules is written');
+    assert(/Partly written · 2 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that two of its six modules are written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     assert(/Strategic evaluation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the written module');
     const links = await band.locator('a[href*="#/lesson/b4-m1-"]').count();
     assert(links === 4, `expected 4 lesson links in the first module of band 4, found ${links}`);
-    assert(!(await band.locator('a[href*="#/lesson/b4-m2-"]').count()), 'an outlined module must not link to lessons');
+    assert(!(await band.locator('a[href*="#/lesson/b4-m3-"]').count()), 'an outlined module must not link to lessons');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written stage has no stage check yet');
     await page.screenshot({ path: join(SHOTS, 'path-band4-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -1044,6 +1044,104 @@ async function run() {
       await noOverflow(page, `evaluation drill ${themes}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-evaluation-mobile.png') });
+  });
+
+  // ---- advanced pawn structures (second module of the 1600 to 1800 stage) ----
+  interface PlanEntry { id: string; fen: string; solution: string[]; fm: string; owner: boolean }
+  const planBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { plans: PlanEntry[] }).plans;
+
+  await test('advanced pawn structures: ten lessons on the path, the first and last open, and the practice page lists the ten sets', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-4]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const links = await band.locator('a[href*="#/lesson/b4-m2-"]').count();
+    assert(links === 10, `expected 10 lesson links in the second module of band 4, found ${links}`);
+    assert(/Advanced pawn structures/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the second written module');
+    for (const [id, title] of [['b4-m2-carlsbad', 'The Carlsbad structure'], ['b4-m2-kid', 'King’s Indian pawn chains'], ['b4-m2-transformations', 'Changing the structure']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-structures-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    const tiles = page.locator('[data-testid=form-themes] a[href*="themes="]');
+    await page.locator('[data-testid=form-themes]').scrollIntoViewIfNeeded();
+    assert((await tiles.count()) === 10, `the practice page should offer ten pawn-structure sets, found ${await tiles.count()}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-structures-hub-desktop.png') });
+  });
+
+  await test('structure practice: a plan position names the structure and the plan, and the stored move is accepted', desktop, true, async (page) => {
+    const bank = planBank();
+    await page.goto(`${BASE}/#/practice/drill?themes=plan-kid&concept=structure.kid-chain&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry && entry.fm === 'kid', `position ${id} should be a King’s Indian plan position`);
+    await waitFen(page, entry.fen);
+    await page.waitForFunction(() => !/Watch the last move/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=plan-why]');
+    const why = (await page.locator('[data-testid=plan-why]').textContent()) ?? '';
+    assert(/The structure\./.test(why) && /King’s Indian/.test(why) && /The move\./.test(why), `the answer should name the structure and explain the move; got: ${why.slice(0, 160)}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-plan-desktop.png') });
+  });
+
+  await test('structure practice: name the centre; nine positions, three of each kind, each with what it asks for', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=centre-type&concept=structure.centre-type&n=9`, { waitUntil: 'networkidle' });
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 9; i++) {
+      await page.waitForSelector('[data-testid=centre-item]');
+      const type = (await page.locator('[data-testid=centre-item]').getAttribute('data-type'))!;
+      seen[type] = (seen[type] ?? 0) + 1;
+      if (i === 0) {
+        // a wrong answer first: it is corrected, with the reason
+        const wrong = type === 'open' ? 'closed' : 'open';
+        await page.locator(`[data-testid=centre-opt-${wrong}]`).click();
+        await page.waitForSelector('[data-testid=centre-feedback]');
+        assert(!/^Right/.test(((await page.locator('[data-testid=centre-feedback]').textContent()) ?? '').trim()), 'a wrong answer should not be confirmed');
+      } else {
+        await page.locator(`[data-testid=centre-opt-${type}]`).click();
+        await page.waitForSelector('[data-testid=centre-feedback]');
+        assert(/Right/.test((await page.locator('[data-testid=centre-feedback]').textContent()) ?? ''), `the ${type} answer should be confirmed`);
+      }
+      assert(((await page.locator('[data-testid=centre-asks]').textContent()) ?? '').length > 40, 'the answer should say what this kind of centre asks for');
+      if (i === 1) await page.screenshot({ path: join(SHOTS, 'practice-centre-desktop.png') });
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(seen.closed === 3 && seen.open === 3 && seen['semi-open'] === 3, `a set of nine should hold three of each kind; got ${JSON.stringify(seen)}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+  });
+
+  await test('structure practice: break timing asks "now, or prepare?" five times each way, in old and new structures', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=break-timing&concept=structure.transformation&n=10`, { waitUntil: 'networkidle' });
+    let now = 0, wait = 0;
+    for (let i = 0; i < 10; i++) {
+      await page.waitForSelector('[data-testid=break-item]');
+      const isNow = (await page.locator('[data-testid=break-item]').getAttribute('data-now')) === 'yes';
+      await page.locator(`[data-testid=break-opt-${isNow ? 'now' : 'wait'}]`).click();
+      await page.waitForSelector('[data-testid=break-feedback]');
+      const text = (await page.locator('[data-testid=break-feedback]').textContent()) ?? '';
+      if (isNow) { now++; assert(/Right: now/.test(text), `a break that is ready should be confirmed; got: ${text.slice(0, 120)}`); }
+      else { wait++; assert(/Right: not yet/.test(text) && /It prefers/.test(text), `a premature break should show both lines; got: ${text.slice(0, 120)}`); }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(now === 5 && wait === 5, `a set of ten should hold five of each; got ${now} and ${wait}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+  });
+
+  await test('structure practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [themes, concept, marker] of [['plan-carlsbad', 'structure.carlsbad', 'puzzle'], ['plan-maroczy', 'structure.maroczy', 'puzzle'], ['plan-iqp', 'structure.iqp-play', 'puzzle'], ['plan-hanging', 'structure.hanging-play', 'puzzle'], ['plan-french', 'structure.french-chain', 'puzzle'],
+      ['plan-sicilian', 'structure.sicilian', 'puzzle'], ['plan-kid', 'structure.kid-chain', 'puzzle'], ['plan-stonewall', 'structure.stonewall', 'puzzle'], ['centre-type', 'structure.centre-type', 'centre-item'], ['break-timing', 'structure.transformation', 'break-item']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(`[data-testid=${marker}]`);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      assert(!/Only \d+ verified positions/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), `${themes}: the set should be full`);
+      await noOverflow(page, `structure drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-structures-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

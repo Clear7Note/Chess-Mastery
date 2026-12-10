@@ -184,7 +184,7 @@ describe('the strategic evaluation module', () => {
     expect(ls.map((l) => l.concepts[0])).toEqual(mod.chapters.map((c) => c.concepts![0]));
     expect(ls[0].prerequisites).toEqual(['b3-m5-conversion']);
     for (let i = 1; i < ls.length; i++) expect(ls[i].prerequisites, ls[i].id).toEqual([ls[i - 1].id]);
-    expect(LESSONS.filter((l) => l.band === 4)).toHaveLength(4);
+    expect(LESSONS.filter((l) => l.module === 'b4-m1')).toHaveLength(4);
   });
   it('no practice position repeats a position that one of its lessons explains', () => {
     const taught = new Set<string>();

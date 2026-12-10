@@ -147,6 +147,17 @@ export const CONCEPTS: Concept[] = [
   c('evaluation.lasting', 'Lasting and passing advantages', 'evaluation', 'Structure and material stay; a lead in development and the initiative leave. The side with the passing advantage has to turn it into something that stays, and the other side has to survive until it is gone.', 4),
   c('evaluation.compensation', 'Judging compensation', 'evaluation', 'What a pawn or the exchange has bought: time, open lines, a king kept in the middle, squares, a piece that cannot move. And whether it is enough.', 4),
   c('evaluation.plan', 'A plan that fits the position', 'planning', 'The evaluation chooses the plan: play on the side where you are stronger, against the weakness that cannot be repaired, with the pieces that the pawn structure favours.', 4),
+  // Band 4, module 2 — advanced pawn structures
+  c('structure.carlsbad', 'The Carlsbad structure from both sides', 'pawns', 'The minority attack and the central plan for one side; the kingside, the e-file outpost and the right answer to the b-pawn for the other.', 4),
+  c('structure.maroczy', 'The Maróczy Bind', 'pawns', 'Pawns on c4 and e4 take space and stop the freeing breaks. The side with less room exchanges pieces and prepares a break anyway.', 4),
+  c('structure.iqp-play', 'Playing with the isolated queen’s pawn', 'pawns', 'Where the pieces go, when the pawn advances, and how its owner keeps the game from becoming an endgame.', 4),
+  c('structure.hanging-play', 'Hanging pawns: which one advances', 'pawns', 'Each advance gives up a square and gains something else. The pair’s owner chooses the moment; the other side tries to choose it for him.', 4),
+  c('structure.french-chain', 'French pawn chains', 'pawns', 'A chain is attacked at its base and at its head, and it tells each side on which wing to play.', 4),
+  c('structure.sicilian', 'Sicilian centres', 'pawns', 'A half-open c-file against a half-open d-file. The small centre, the pawn on e5, and what the d-pawn break changes.', 4),
+  c('structure.kid-chain', 'King’s Indian pawn chains', 'pawns', 'With the centre locked, each side attacks on the wing its pawns point to, and the faster attack usually wins.', 4),
+  c('structure.stonewall', 'The Stonewall', 'pawns', 'A wall on one colour: a fine outpost and a kingside attack in return for a hole in front of it and a bishop behind it.', 4),
+  c('structure.centre-type', 'Open, closed and semi-open centres', 'evaluation', 'The kind of centre decides how fast the game is, where to play, and whether a wing attack can work at all.', 4),
+  c('structure.transformation', 'Changing the structure, and timing the break', 'pawns', 'An exchange or a pawn advance turns one structure into another. Know what you are getting before you make the change.', 4),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

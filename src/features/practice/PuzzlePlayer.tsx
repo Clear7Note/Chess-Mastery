@@ -7,6 +7,7 @@ import { positionalFactsFor } from '../../chess/positional';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { describeDefence, METHOD_NAME } from '../../chess/defence';
 import { describeAttackMove } from '../../chess/attack';
+import { formationLead, formationSquares, planOfMover } from '../../chess/formations';
 import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
@@ -127,6 +128,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const positional = puzzle.kind === 'positional';
   const defence = puzzle.kind === 'defence';
   const momentum = puzzle.kind === 'momentum';
+  const plan = puzzle.kind === 'plan' && !!puzzle.fm;
+  const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
     check: 'The saving move is a **check**: a threat of your own that has to be answered first.', capture: 'The saving move is a **capture**: remove the piece that does the damage.',
     king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
@@ -135,6 +138,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const hintTexts = defence ? [
     `Start with the threat. If it were ${solver === 'w' ? 'Black' : 'White'} to move, what would happen? Then list every way to meet it: capture the attacker, block the line, move the target, defend it, or make a bigger threat of your own.`,
     HOW[puzzle.how ?? 'quiet'],
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : plan ? [
+    `The textbook plan for ${solver === 'w' ? 'White' : 'Black'} in this structure, as a generality: ${planOfMover(puzzle)}`,
+    puzzle.brk ? 'The move is a pawn move: one of the thematic pawn breaks of the structure.' : `The move is made by a **${planPiece}**${planPiece === 'pawn' ? ', and it is not one of the standard breaks' : ''}. Ask which piece is doing least for the plan, or which move of the opponent’s you would most like to prevent.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : momentum ? [
     puzzle.deficit
@@ -149,7 +156,9 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     `The idea is **${themeLabel(theme).toLowerCase()}**${concept ? `: ${concept.blurb}` : '.'}`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ];
-  const ann = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : undefined;
+  const hintAnn = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : [];
+  const formAnn = plan && status === 'solving' && idx === 0 ? formationSquares(puzzle.fen, puzzle.fm!).map((sq) => `B:${sq}`) : [];
+  const ann = hintAnn.length || formAnn.length ? [...formAnn, ...hintAnn] : undefined;
   const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
   const done = status === 'solved' || status === 'shown';
   const attackWhy = useMemo(() => (done && puzzle.kind === 'attack' ? describeAttackMove(puzzle.fen, puzzle.solution[0]) : null), [done, puzzle]);
@@ -161,8 +170,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, done, puzzle]);
-  const momentumLine = useMemo(() => (momentum && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
 
@@ -200,6 +209,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             {done && (
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
+                {plan && altLine && (
+                  <div className="small" data-testid="plan-why">
+                    <p style={{ margin: 0 }}><b>The structure.</b> {formationLead(puzzle.fen, puzzle.fm!)} The textbook plan for {solver === 'w' ? 'White' : 'Black'}: {planOfMover(puzzle)}</p>
+                    <p style={{ margin: '6px 0 0' }}>
+                      <b>The move.</b> {puzzle.brk ? 'It is one of the structure’s thematic pawn breaks, and this was the moment for it.' : 'It is not a pawn break. Compare it with the plan: it may prepare the plan, stop the opponent’s, or answer something concrete in this position.'} After it the engine has {solver === 'w' ? 'White' : 'Black'} {(puzzle.score ?? 0) >= 40 ? `better by about ${((puzzle.score ?? 0) / 100).toFixed(1)}` : (puzzle.score ?? 0) <= -40 ? `worse by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}` : 'about level'}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. Its second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 50) / 100).toFixed(1)} of a pawn worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.
+                    </p>
+                  </div>
+                )}
                 {momentum && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="momentum-why">
                     <b>Why only this move:</b> after it the engine has {solver === 'w' ? 'White' : 'Black'} {(puzzle.score ?? 0) >= 40 ? `better by about ${((puzzle.score ?? 0) / 100).toFixed(1)} pawns` : 'level'}{puzzle.deficit ? ', with the material still missing' : ', with material still level'}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. Its second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 80) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. {puzzle.deficit ? 'Compensation of this kind lasts only as long as the moves that keep it are found.' : 'An advantage of this kind is lost by a move that merely looks sensible.'}
@@ -227,6 +244,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0 }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : plan
+              ? 'Position from a game the engine played against itself, started from an opening that reaches this structure. Stockfish searches at depth 12 and depth 16 agree on one move and rate every other move at least half a pawn worse; the move wins no material and does not answer a threat. The plans quoted are textbook generalities, and the engine’s reason for its move is not hand-explained.'
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
               : defence && puzzle.method

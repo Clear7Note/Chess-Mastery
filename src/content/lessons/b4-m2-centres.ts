@@ -1,0 +1,168 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b4-m2-centres', band: 4, module: 'b4-m2', order: 9,
+  title: 'Open, closed and semi-open centres',
+  summary: 'Before the named structures there is a simpler question: what stands on the d-file and the e-file? If the pawns there are locked, the game moves to the wings and there is time. If there are none, the pieces decide and every tempo counts. If one side has a pawn there and the other has not, the game is about that pawn. The same move can be excellent in one kind of centre and a blunder in another.',
+  objectives: [
+    'Sort a centre into closed, open or semi-open by looking at the d-pawns and e-pawns',
+    'In a closed centre: play on the wing with pawns, and accept a king in the middle',
+    'In an open centre: put pieces first, and judge every move by activity',
+    'In a semi-open centre: meet an attack on the wing with a break in the centre',
+    'Say which minor piece each kind of centre favours',
+  ],
+  concepts: ['structure.centre-type', 'evaluation.plan', 'strategy.central-breaks'],
+  prerequisites: ['b4-m2-stonewall'],
+  minutes: 30, difficulty: 2,
+  steps: [
+    {
+      kind: 'explain', title: 'Three kinds of centre',
+      fen: '2rqkb1r/pp1b1ppp/2n1p1n1/1N1pP3/1P1P2P1/P4N2/5P1P/R1BQKB1R w KQk - 7 14',
+      beats: [
+        b('The eight structures in this module all belong to one of three families, and the family is decided by the d-pawns and e-pawns alone.'),
+        b('**Closed**: the centre pawns are locked against each other on both files, as here. Nothing can pass through the middle.', 'Y:d4', 'Y:e5', 'Y:d5', 'Y:e6'),
+        b('**Open**: no pawns are left on the d-file or the e-file. The middle of the board belongs to the pieces.'),
+        b('**Semi-open**: one side has a pawn on its fourth rank in the centre and the other side’s centre pawns have stayed back. The Sicilian and the Maróczy Bind are of this kind.'),
+        b('Each family asks for a different kind of play. Look at this position: White’s king has not castled, and his pawns have advanced on both wings. In most positions that would be reckless.', 'R:e1', 'G:b4', 'G:g4'),
+      ],
+    },
+    {
+      kind: 'squares', title: 'The locked pawns',
+      prompt: 'Tap the four pawns that lock this centre.',
+      what: 'pieces', answer: ['d4', 'e5', 'd5', 'e6'],
+      right: 'd4 and e5 for White, d5 and e6 for Black. None of them can move, and none can be captured by another pawn until a neighbour arrives. That is what makes a centre closed.',
+      wrongText: 'Look for pawns on the d-file and e-file that stand directly in front of an enemy pawn.',
+      revealAnn: ['Y:d4', 'Y:e5', 'Y:d5', 'Y:e6'],
+      hints: ['Two are white and two are black.', 'They stand on d4, d5, e5 and e6.'],
+    },
+    {
+      kind: 'move', title: 'Closed: the wing pawns are the attack',
+      prompt: 'From a game the engine played against itself. You are White, with your king still on e1. Black’s knight on g6 would like to come to h4 and exchange itself. Find the move that fits a closed centre.',
+      accept: [{ san: 'h4', text: 'A third wing pawn goes forward, with the king still at home. It takes h4 from the knight and threatens to drive it back with h5. This is safe only because the centre is locked: no file or diagonal leads to the white king. The engine rates this a pawn and a half above any other move.', grade: 'best' }],
+      wrong: [
+        { san: 'Bd3', text: 'A developing move of the kind that is right in most positions. Here it lets the knight into h4, where it exchanges a defender of d4, and White’s space on the kingside comes to nothing.', tag: 'missed-plan', line: 'Bd3 Nh4 Bb2 a6' },
+        { san: 'Be2', text: 'Preparing to castle is the reflex. In a closed centre the king is in no hurry, and the tempo was needed on the wing: Black drives the knight from b5 and is comfortable.', tag: 'missed-plan', line: 'Be2 a6 Nd6+ Bxd6' },
+      ],
+      otherwise: 'That is a normal move in a position that is not normal. Where does the black knight on g6 want to go, and which pawn can stop it and gain space at once?',
+      hints: ['The centre is locked. Is your king in any danger on e1?', 'Take the h4-square from the knight.', 'h4.'],
+      check: 'unique',
+      ex: {
+        quick: 'h4 gains space on the wing and keeps the knight out.',
+        purpose: 'To use the kingside pawns as attacking pieces while the locked centre keeps the king safe.',
+        opponent: 'Black wanted Nh4, exchanging the knight that defends d4.',
+        pattern: 'A wing pawn advance behind a closed centre.',
+        thinking: 'Ask first what kind of centre you have. In a closed one, development and castling can wait for a move that gains ground on a wing, because the opponent has no way through the middle to punish you.',
+        exceptions: 'A closed centre can be opened. Here Black’s breaks are c5, which is no longer possible, and f6. Before each wing move White checks that neither works.',
+      },
+    },
+    {
+      kind: 'explain', title: 'Open: the pieces decide',
+      fen: 'r5k1/p2n1ppp/2bq4/2pN4/4r3/1Q3N2/PP3PPP/2R2RK1 w - - 0 18',
+      beats: [
+        b('Now the opposite. No pawn stands on the d-file or the e-file. Both files are open from end to end, and so are the long diagonals.', 'G:d1>d8', 'G:e1>e8'),
+        b('In such a centre there are no pawn breaks to prepare and no wings to choose. Each side asks only: which of my pieces is not yet working, and where does it work hardest?'),
+        b('Kings matter more as well. Black’s rook, queen and bishop are all one move from the white king, with no centre pawn in the way.', 'R:g1', 'B:c6>g2', 'B:e4>g4'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'Open: judge every move by activity',
+      prompt: 'White to move. Compare a move that brings a new piece into play with one that takes a piece out.',
+      moves: [
+        { san: 'Rfd1', verdict: 'best', text: 'The last undeveloped piece goes to the open file, behind the knight on d5 and opposite the black queen. The engine rates the game level.', ann: ['G:f1>d1'] },
+        { san: 'Ne3', verdict: 'good', text: 'The knight steps back to a square where it guards g2 and g4 and stays in the centre. The engine rates it almost the same as the rook move.', ann: ['G:d5>e3'] },
+        { san: 'Nc3', verdict: 'mistake', text: 'The same knight retreats to a square where it attacks a rook and defends nothing. Black ignores the attack: Rg4 brings the rook in front of the white king with the bishop on c6 behind it, and the engine has Black nearly two pawns ahead. One passive move was enough.', line: 'Nc3 Rg4 Ne1 Rb8', ann: ['R:e4>g4', 'R:c6>g2'] },
+      ],
+    },
+    {
+      kind: 'choice', title: 'What an open centre asks',
+      prompt: 'Which statement fits an open centre?',
+      options: [
+        { text: 'There is time to manoeuvre a knight for five moves to its best square.', why: 'That is true of a closed centre. With open files and diagonals, five moves is long enough for the opponent to bring every piece to your king.' },
+        { text: 'A pawn advance in front of your own king is a good way to gain space.', why: 'With no centre pawns, the opponent’s pieces reach the weakened squares at once. The pawn advance that was right in the closed position is usually a mistake here.' },
+        { text: 'Development, open files and king safety come first, and one lost tempo can decide the game.', correct: true, why: 'Right. This is the world of the open games you learned first: every piece out, rooks to the open files, king safe, and no time wasted.' },
+      ],
+      hints: ['Think of what punishes a slow move.', 'How fast can pieces cross an empty centre?'],
+    },
+    {
+      kind: 'move', title: 'Semi-open: answer the wing with the centre', orient: 'b',
+      fen: 'r2qk2r/1b1nbpp1/p2ppn1p/1p6/3NP1P1/P1NBBP2/1PPQ3P/2KR3R b kq - 2 12',
+      prompt: 'A Sicilian from an engine game. White has one centre pawn on e4, and Black’s are back on d6 and e6: a semi-open centre. White has castled long and started his g-pawn and will follow with h4 and g5. You are Black, and your king is still in the middle.',
+      accept: [{ san: 'd5', text: 'The oldest rule about attacks: a pawn advance on the wing is best answered by a break in the centre. The pawn challenges e4, opens lines for the bishops on b7 and e7, and the white pawns on g4 and f3 suddenly look loose. The engine rates this half a pawn above every other move.', grade: 'best' }],
+      wrong: [
+        { san: 'Ne5', text: 'A good square, and it does nothing about the pawns. White plays h4 and g5 with gain of time on the knight on f6, and his attack is a move further on.', tag: 'counterplay', line: 'Ne5 h4 Nfd7 g5', soft: true },
+        { san: 'Nb6', text: 'A queenside move while the kingside pawns roll. After h4 and g5 the knight on f6 is driven back and the centre break is no longer possible.', tag: 'counterplay', line: 'Nb6 h4 Nfd7 f4', soft: true },
+      ],
+      otherwise: 'That lets White play h4 and g5. In a semi-open centre the side under attack on the wing has one standard answer. Where is it?',
+      hints: ['White has taken pawns away from the defence of his centre.', 'Which pawn break hits e4?', 'd5.'],
+      check: 'top',
+      ex: {
+        quick: 'd5 meets the wing attack with a break in the centre.',
+        purpose: 'To open the middle while White’s pawns and pieces are committed to the wing.',
+        opponent: 'White wanted h4 and g5, driving the knight from f6 and opening lines against the king.',
+        pattern: 'The central counter to a flank attack.',
+        thinking: 'A wing attack takes time and loosens the attacker’s own position. If the centre can be opened, the pieces that went to the wing are on the wrong side of the board. So before defending on the wing, look at your central break.',
+        exceptions: 'This is exactly what a closed centre prevents. In the first exercise Black had no such break, and that is why White could advance three wing pawns with his king at home.',
+      },
+    },
+    {
+      kind: 'choice', title: 'Which pieces like which centre?',
+      prompt: 'Which pairing is right?',
+      options: [
+        { text: 'Closed centre: knights. Open centre: bishops.', correct: true, why: 'Right. Locked pawns block diagonals and create outposts, and a knight can hop over the blockage. With the pawns gone the diagonals are long and there are no outposts, and a bishop covers both wings at once. When you can choose which minor piece to keep, look at the centre first.' },
+        { text: 'Closed centre: bishops. Open centre: knights.', why: 'It is the other way about. A bishop behind locked pawns of its own colour is the bad bishop of the French and the Stonewall, and a knight in an open position has no secure square.' },
+        { text: 'It makes no difference. A bishop is always slightly better.', why: 'The small average advantage of the bishop comes from open positions. In a closed one a knight on an outpost is regularly the better piece.' },
+      ],
+      hints: ['Which piece is hindered by blocked pawns?', 'Which piece needs a square that pawns cannot attack?'],
+    },
+    {
+      kind: 'choice', title: 'Name the centre',
+      fen: 'r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10',
+      prompt: 'The Maróczy Bind from earlier in this module. What kind of centre is it, and what follows?',
+      options: [
+        { text: 'Closed. Both sides should attack on the wings with pawns.', why: 'No centre pawns are locked here: the pawn on e4 has nothing in front of it, and Black’s pawn on d6 can still advance.' },
+        { text: 'Open. Everything depends on development.', why: 'White still has a pawn on e4 and Black has pawns on d6 and e7. The files are not open.' },
+        { text: 'Semi-open. White has the pawn in the centre and the space, and Black aims at that pawn and waits for a break.', correct: true, why: 'Right. White has a centre pawn on his fourth rank and Black’s have stayed back. The side with the pawn plays for space, and the other side for pressure and the freeing break, which is just how the Maróczy lesson went.' },
+      ],
+      hints: ['Is any pawn on the d-file or e-file blocked by an enemy pawn?', 'Which side has a pawn on its fourth rank there?'],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      prompt: 'In two or three sentences, say how you would play differently in a closed centre and in an open one. Mention pawns, time and the king.',
+      ideas: [
+        { label: 'Closed: play on the wing with pawn advances and breaks', keywords: ['wing', 'flank', 'pawn', 'break', 'advance'] },
+        { label: 'Closed: time to manoeuvre; the king can wait', keywords: ['time', 'manoeuvre', 'maneuver', 'slow', 'king', 'castle'] },
+        { label: 'Open: development and piece activity first', keywords: ['development', 'develop', 'activity', 'active', 'pieces', 'tempo'] },
+        { label: 'Open: king safety, no loosening pawn moves', keywords: ['safety', 'safe', 'weaken', 'loosen'] },
+        { label: 'Open files for the rooks', keywords: ['file', 'rook', 'diagonal'] },
+      ],
+      model: 'In a closed centre I play on the wing my pawns point to and use pawn advances there, I take time to put my pieces on their best squares, and my king can stay in the middle for a while. In an open centre I develop everything as fast as I can, put rooks on the open files, get my king safe at once and make no pawn moves in front of it, because one lost tempo is enough for the other side’s pieces to arrive.',
+    },
+    {
+      kind: 'review', title: 'Read the centre first',
+      principle: 'Look at the d-pawns and e-pawns before anything else. Locked pawns mean wing play, pawn breaks and time. No pawns mean pieces, tempo and king safety. A pawn on one side only means space against pressure, and a wing attack that can be answered in the centre.',
+      points: [
+        'Closed: locked on both files. Attack with wing pawns, manoeuvre, prefer knights.',
+        'Open: no d-pawns or e-pawns. Develop, take the open files, keep the king safe, prefer bishops.',
+        'Semi-open: one pawn on the fourth rank against pawns held back. Space against a freeing break.',
+        'A wing attack is answered by a break in the centre, if the centre can be opened.',
+        'The centre can change kind in one move. Check the breaks before you commit to a wing.',
+      ],
+      exceptions: [
+        'Many positions fall between these three: a centre with the pawns still facing each other and able to capture, or with one pawn each. The practice set uses only positions that fit one of the three clearly.',
+        'The positions are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'Castle early in every game.', reality: 'Castle early in open and semi-open centres. Behind a closed centre the king is safe where it stands, and the move may be better spent on a wing.' },
+    { myth: 'Advancing the pawns in front of your king is always weakening.', reality: 'It weakens the king only if the opponent’s pieces can get there. With the centre locked they often cannot, and the pawns become the attack.' },
+    { myth: 'When attacked on the wing, defend on the wing.', reality: 'First look at the centre. If it can be opened, that is the stronger answer, because the attacker’s pieces have left it.' },
+  ],
+  takeaways: [
+    'Read the d-file and e-file first.',
+    'Closed: wings, pawns, time, knights.',
+    'Open: pieces, tempo, king safety, bishops.',
+    'Wing attack? Look at the centre.',
+  ],
+  practice: { themes: ['centre-type'], count: 10, note: 'Positions from games the engine played against itself. Name the kind of centre, then see what it asks for and how the engine continued.' },
+});

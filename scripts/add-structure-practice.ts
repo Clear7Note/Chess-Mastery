@@ -25,6 +25,7 @@
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Chess, fileOf, playLine, rankOf, type Square } from '../src/chess/core';
 import { material } from '../src/chess/insight';
 import { structuresOf, type StructureFact, type StructureId } from '../src/chess/structures';
@@ -219,7 +220,10 @@ function merge() {
   console.log(`judged positions: ${bank.judge.length}`, count(bank.judge), '\nbreak decisions:', bank.breaks.length, count(bank.breaks));
 }
 
-if (flag('mine')) mine();
+// only when run as a program: scripts/add-formation-practice.ts imports the opening lines above
+const MAIN = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
+if (!MAIN) { /* imported */ }
+else if (flag('mine')) mine();
 else if (flag('merge')) merge();
 else if (flag('check')) { for (const [id, lines] of Object.entries(STARTS)) for (const l of lines) { const r = playLine(new Chess().fen(), l); const fen = r.fens[r.fens.length - 1]; console.log(id.padEnd(15), r.ok ? 'ok ' : `BAD ${r.error}`, structuresOf(fen).map((f) => `${f.id}/${f.side}`).join(',') || '(none yet)', fen); } }
 else console.log('use --mine, --merge or --check');

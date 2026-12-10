@@ -20,14 +20,18 @@ import { TakeItem } from './defenceItems';
 import { CompItem } from './evaluationItems';
 import { COMPS, EVAL_BLURB, EVAL_LABEL, EVAL_THEMES, MOMENTUM, evalPoolSize, isEvalTheme, pickComps, pickJudge, pickMomentum, JUDGE_PIECES, type CompPosition, type EvalTheme } from '../../content/practice';
 import { deficitText, unlikeText } from '../../chess/materialText';
+import { CentreItem, FormBreakItem } from './formationItems';
+import { BREAK_TIMING_THEME, CENTRE_THEME, CENTRES, FBREAKS, FORM_BLURB, FORM_LABEL, FORM_THEMES, PLANS, formPoolSize, formationOfTheme, isFormTheme, pickCentres, pickPlans, pickTiming, type CentrePosition, type FormBreakPosition, type FormTheme } from '../../content/practice';
+import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
   prompt?: string; deep?: boolean; safe?: boolean;
   sac?: SacPosition; take?: TakePosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
+  centre?: CentrePosition; fbreak?: FormBreakPosition;
   comp?: CompPosition; /** judge: a sentence put before the question, such as which pieces differ */ lead?: string;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
@@ -186,6 +190,28 @@ function evalItems(theme: EvalTheme, n: number, concept: string, source: Evidenc
   return pickPuzzles({ n, pool: POSITIONAL, rating: Math.max(o.rating, 1500), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p, prompt: `Nothing is to be won by force. Read the position: files, weak pawns, squares, the piece that does least. Then find the one quiet move the position asks for from ${sideOf(p.fen)}.` }));
 }
 
+/** the idea each formation drill is evidence for, when the link that opened it names no idea of its own */
+const FORM_CONCEPT: Record<FormTheme, string> = {
+  'plan-carlsbad': 'structure.carlsbad', 'plan-maroczy': 'structure.maroczy', 'plan-iqp': 'structure.iqp-play', 'plan-hanging': 'structure.hanging-play', 'plan-french': 'structure.french-chain',
+  'plan-sicilian': 'structure.sicilian', 'plan-kid': 'structure.kid-chain', 'plan-stonewall': 'structure.stonewall', 'centre-type': 'structure.centre-type', 'break-timing': 'structure.transformation',
+};
+const PLAN_NOTE = 'In every position the structure is on the board and the engine rates one move at least half a pawn above every other. The move is neither a capture nor a check, wins no material, and is not the answer to a threat: if you could pass, you would lose little. So the move is there because it achieves something. After you answer, the textbook plans of the structure are set beside the engine’s move. The two do not always agree, and when they differ the engine’s move is the one that was checked.';
+const FORM_NOTE = (t: FormTheme) => (t === CENTRE_THEME
+  ? 'The three answers come in equal numbers as far as the set allows. The kind of centre is read off the d- and e-pawns by a fixed rule, and positions that the rule cannot classify, such as a centre with pawns still able to capture each other, are not in the set.'
+  : t === BREAK_TIMING_THEME
+    ? 'Half of these advances are right at once and half are not. “Now” means the advance is the engine’s first choice or within 0.2 of a pawn of it; “not yet” means it is at least 0.9 of a pawn worse than the best move. The positions come from every structure of this module and of the middlegame-strategy module.'
+    : PLAN_NOTE);
+/** the items of one formation drill */
+function formItems(theme: FormTheme, n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  if (theme === CENTRE_THEME) return pickCentres({ n, seen: o.seen, exclude: o.exclude }).map((centre): Item => ({ key: centre.id, kind: 'centre', concept, unfamiliar: !o.seen[centre.id], showTheme: true, source, difficulty: 1600, centre }));
+  if (theme === BREAK_TIMING_THEME) return pickTiming({ n, seen: o.seen, exclude: o.exclude }).map((x): Item => ('form' in x
+    ? { key: x.form.id, kind: 'fbreak', concept, unfamiliar: !o.seen[x.form.id], showTheme: true, source, difficulty: x.form.rating, fbreak: x.form }
+    : { key: x.old.id, kind: 'break', concept, unfamiliar: !o.seen[x.old.id], showTheme: true, source, difficulty: x.old.rating, brk: x.old }));
+  const fm = formationOfTheme(theme)!;
+  return pickPlans(fm, { n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `${formationLead(p.fen, fm)} The pawns are marked. One move for ${sideOf(p.fen)} is clearly best. It wins no material, and it is neither a capture nor a check. Ask what this side of the structure wants, then find the move.` }));
+}
+
 function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getState>): { title: string; items: Item[]; note?: string } {
   const n = Math.max(1, Math.min(20, parseInt(q.get('n') ?? '8', 10) || 8));
   const mode = q.get('mode') ?? (q.get('themes') ? 'themes' : 'mixed');
@@ -220,6 +246,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(PAWN_MOVE_THEME)) {
       const credit = concept && bankCovers(concept, PAWN_MOVE_THEME) ? concept : 'planning.irreversible';
       return { title: 'Is this pawn move safe?', items: pickPawnMoves({ n, seen }).map((p) => pawnItem(p, credit, 'practice', seen)) };
+    }
+    const frm = themes.find(isFormTheme);
+    if (frm) {
+      const items = formItems(frm, n, concept && bankCovers(concept, frm) ? concept : FORM_CONCEPT[frm], 'practice', { seen });
+      return { title: FORM_LABEL[frm], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : FORM_NOTE(frm) };
     }
     const evl = themes.find(isEvalTheme);
     if (evl) {
@@ -271,6 +302,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (themes.includes(DETECT_THEME)) { for (const it of detectItems(2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.quiet!.id); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       if (themes.includes(TRADE_THEME) || themes.includes(TRADE_UNEVEN_THEME)) { for (const t of pickTrades({ n: 2, uneven: themes.includes(TRADE_UNEVEN_THEME), seen, exclude: used })) { used.add(t.id); items.push({ ...tradeItem(t, d.concept, 'review', seen), key: `${d.concept}-${t.id}` }); } continue; }
       if (themes.includes(PAWN_MOVE_THEME)) { for (const p of pickPawnMoves({ n: 2, seen, exclude: used })) { used.add(p.id); items.push({ ...pawnItem(p, d.concept, 'review', seen), key: `${d.concept}-${p.id}` }); } continue; }
+      const frm = themes.find(isFormTheme);
+      if (frm) { for (const it of formItems(frm, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const evl = themes.find(isEvalTheme);
       if (evl) { for (const it of evalItems(evl, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const dfd = themes.find(isDefendDrill);
@@ -429,6 +462,8 @@ function DrillSession() {
         {item.kind === 'trade' && <TradeItem trade={item.trade!} {...common} />}
         {item.kind === 'judge' && <JudgeItem pos={item.judge!} structures={item.structures} lead={item.lead} {...common} />}
         {item.kind === 'comp' && <CompItem pos={item.comp!} {...common} />}
+        {item.kind === 'centre' && <CentreItem pos={item.centre!} {...common} />}
+        {item.kind === 'fbreak' && <FormBreakItem pos={item.fbreak!} {...common} />}
         {item.kind === 'break' && <BreakItem pos={item.brk!} {...common} />}
         {item.kind === 'sac' && <SacItem pos={item.sac!} {...common} />}
         {item.kind === 'take' && <TakeItem pos={item.take!} {...common} />}
@@ -453,6 +488,7 @@ function Hub() {
   const attack = ATTACK_DRILLS.filter((t) => attackPoolSize(t) >= 8).map((t) => ({ t, concept: ATTACK_CONCEPT[t], m: conceptMastery(ATTACK_CONCEPT[t], s.evidence) }));
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
+  const formations = FORM_THEMES.filter((t) => formPoolSize(t) >= 8).map((t) => ({ t, concept: FORM_CONCEPT[t], m: conceptMastery(FORM_CONCEPT[t], s.evidence) }));
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
   const week = attempts.filter((e) => Date.now() - e.t < 7 * 86400000);
   return (
@@ -584,8 +620,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {formations.length > 0 && (<>
+        <h2>Pawn structures</h2>
+        <p className="muted">The drills of the advanced pawn structures module of the 1600–1800 stage. Eight ask for the move a named structure calls for, one asks what kind of centre is on the board, and one asks whether a pawn break is ready.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="form-themes">
+          {formations.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{FORM_LABEL[t]}</h3>
+              <p>{FORM_BLURB[t]}</p>
+              <p className="tiny muted">{formPoolSize(t)} {t === BREAK_TIMING_THEME ? 'decisions' : 'positions'}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements and {MOMENTUM.length} positions where one move keeps the advantage, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions and {CENTRES.length} centre positions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

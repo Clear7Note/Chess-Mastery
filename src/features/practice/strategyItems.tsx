@@ -111,7 +111,7 @@ const OWNS: Record<StructureId, (wing?: string) => string> = {
 };
 
 /** Break now, or prepare? The side with a pawn structure can play its thematic advance at once. */
-export function BreakItem({ pos, onResult, onNext }: Common & { pos: BreakPosition }) {
+export function BreakItem({ pos, lead, onResult, onNext }: Common & { pos: Omit<BreakPosition, 'st' | 'id' | 'rating' | 'source'> & { st?: StructureId }; /** names the structure in place of the stage-3 wording, for the formations of stage 4 */ lead?: string }) {
   const [picked, setPicked] = useState<null | boolean>(null);
   const [show, setShow] = useState<null | 'move' | 'best'>(null);
   const t0 = useRef(Date.now());
@@ -120,7 +120,7 @@ export function BreakItem({ pos, onResult, onNext }: Common & { pos: BreakPositi
   const san = useMemo(() => uciLineToSan(pos.fen, [pos.move])[0], [pos]);
   const bestSan = useMemo(() => uciLineToSan(pos.fen, [pos.best])[0], [pos]);
   const lines = useMemo(() => ({ move: uciLineToSan(pos.fen, pos.line), best: uciLineToSan(pos.fen, pos.bestLine) }), [pos]);
-  const fact = useMemo(() => structuresOf(pos.fen).find((f) => f.id === pos.st && f.side === col), [pos, col]);
+  const fact = useMemo(() => (pos.st ? structuresOf(pos.fen).find((f) => f.id === pos.st && f.side === col) : undefined), [pos, col]);
   const to = pos.move.slice(2, 4) as Square;
   const count = useMemo(() => { const c = new Chess(pos.fen); return { own: c.attackers(to, col).filter((s) => s !== pos.move.slice(0, 2)).length, opp: c.attackers(to, col === 'w' ? 'b' : 'w').length }; }, [pos, to, col]);
   const choose = (now: boolean) => {
@@ -138,7 +138,7 @@ export function BreakItem({ pos, onResult, onNext }: Common & { pos: BreakPositi
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Break now, or prepare?</span></div>
-          <div className="prompt">{who} has {OWNS[pos.st](fact?.wing)} and can play <span className="san">{san}</span> at once. Count who controls the square the pawn is going to, and look at what the advance opens and what it leaves behind. Is this the moment?</div>
+          <div className="prompt">{lead ? <><span data-testid="break-lead">{lead}</span> {who} can play <span className="san">{san}</span> at once.</> : <>{who} has {OWNS[pos.st ?? 'iqp'](fact?.wing)} and can play <span className="san">{san}</span> at once.</>} Count who controls the square the pawn is going to, and look at what the advance opens and what it leaves behind. Is this the moment?</div>
           <div className="row">
             <button className="btn" disabled={picked !== null} onClick={() => choose(true)} data-testid="break-opt-now">Play it now{picked !== null && pos.now && <span className="chip good">engine agrees</span>}</button>
             <button className="btn" disabled={picked !== null} onClick={() => choose(false)} data-testid="break-opt-wait">Not yet{picked !== null && !pos.now && <span className="chip good">engine agrees</span>}</button>

@@ -103,6 +103,9 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'defence.forced': ['defend-mixed'], 'defence.escape': ['defend-escape'], 'defence.accept': ['take-or-decline'],
   // stage 4 strategic evaluation: judged positions with unlike pieces, the momentum set, the compensation decision, and the positional set with the kind of move hidden (see the evaluation drills in content/practice.ts)
   'evaluation.factors': ['judge-pieces'], 'evaluation.lasting': ['keep-advantage'], 'evaluation.compensation': ['compensation'], 'evaluation.plan': ['plan-mixed'],
+  // stage 4 advanced pawn structures: plan moves sorted by formation, the kind of centre, and break timing across every structure (see the formation drills in content/practice.ts)
+  'structure.carlsbad': ['plan-carlsbad'], 'structure.maroczy': ['plan-maroczy'], 'structure.iqp-play': ['plan-iqp'], 'structure.hanging-play': ['plan-hanging'], 'structure.french-chain': ['plan-french'],
+  'structure.sicilian': ['plan-sicilian'], 'structure.kid-chain': ['plan-kid'], 'structure.stonewall': ['plan-stonewall'], 'structure.centre-type': ['centre-type'], 'structure.transformation': ['break-timing'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?

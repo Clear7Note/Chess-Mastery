@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T10:43:48.935Z",
+ "generatedAt": "2026-12-10T12:26:20.127Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -559,6 +559,56 @@
    "checks": 9
   },
   "b4-m1-plan": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 7
+  },
+  "b4-m2-carlsbad": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b4-m2-maroczy": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 25
+  },
+  "b4-m2-iqp": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b4-m2-hanging": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b4-m2-french": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b4-m2-sicilian": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
+  },
+  "b4-m2-kid": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b4-m2-stonewall": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b4-m2-centres": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "b4-m2-transformations": {
    "errors": 0,
    "warnings": 0,
    "checks": 7
