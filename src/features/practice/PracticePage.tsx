@@ -18,6 +18,8 @@ import { BreakItem, JudgeItem } from './strategyItems';
 import { SacItem } from './attackItems';
 import { TakeItem } from './defenceItems';
 import { TemptItem } from './advancedItems';
+import { PsacItem, ShutItem } from './sacrificeItems';
+import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
 import { CompItem } from './evaluationItems';
 import { COMPS, EVAL_BLURB, EVAL_LABEL, EVAL_THEMES, MOMENTUM, evalPoolSize, isEvalTheme, pickComps, pickJudge, pickMomentum, JUDGE_PIECES, type CompPosition, type EvalTheme } from '../../content/practice';
@@ -27,13 +29,13 @@ import { BREAK_TIMING_THEME, CENTRE_THEME, CENTRES, FBREAKS, FORM_BLURB, FORM_LA
 import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt' | 'psacq' | 'shut';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
   prompt?: string; deep?: boolean; safe?: boolean;
   sac?: SacPosition; take?: TakePosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
-  centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition;
+  centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition; psacq?: PsacDecision; shut?: ShutPosition;
   comp?: CompPosition; /** judge: a sentence put before the question, such as which pieces differ */ lead?: string;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
@@ -205,6 +207,45 @@ function advItems(theme: AdvDrill, n: number, concept: string, source: EvidenceS
   return [...moves, ...pickTempts({ n: k, seen: o.seen, exclude: o.exclude }).map(temptItem)].map((i) => ({ i, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.i);
 }
 
+/** the idea each positional sacrifice drill is evidence for, when the link that opened it names no idea of its own */
+const PSAC_CONCEPT: Record<PsacDrill, string> = {
+  'psac-pawn': 'sacrifice.pawn-activity', 'psac-exchange': 'sacrifice.exchange', 'psac-sound': 'sacrifice.judgement', 'psac-initiative': 'sacrifice.initiative', 'psac-lasting': 'sacrifice.long-term', 'psac-restricted': 'sacrifice.restricted',
+};
+const PSAC_NOTE: Record<PsacDrill, string> = {
+  'psac-pawn': 'Where you find the move: the engine’s first choice gives a pawn, five moves into its line you are still exactly a pawn behind, and every move that keeps the pawn is at least 0.4 of a pawn worse. Where you judge a sacrifice: half of them are sound and half are not. Before every sacrifice material is level, or the giver is a pawn behind already.',
+  'psac-exchange': 'Where you find the move: the engine’s first choice gives a rook for a bishop or knight, five moves into its line the exchange has not come back, and every move that keeps it is at least 0.4 of a pawn worse. Where you judge a sacrifice: half of them are sound and half are not. Before every sacrifice material is level within a point. Sound exchange sacrifices are rare in engine games, so this set is small.',
+  'psac-sound': 'Half of these sacrifices are sound and half are not. In every one the material is still gone five moves into the engine’s line, so the answer is never that it comes straight back.',
+  'psac-initiative': 'In every position you are one or two points behind and have enough for it, and the second-best move is at least a pawn worse than the best. These positions are shared with the drill “The advantage that one move keeps”.',
+  'psac-lasting': 'One side is one to three points behind and there are no queens on the board. Half of the positions have enough and half are short. These positions are a part of the set “Is there enough for the material?”.',
+  'psac-restricted': 'In every position exactly one knight, bishop or rook has no safe move, material is level within a point, and the engine has the other side at least 0.7 better.',
+};
+/** the items of one positional sacrifice drill */
+function psacItems(theme: PsacDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  const decision = (d: PsacDecision): Item => ({ key: d.id, kind: 'psacq', concept, unfamiliar: !o.seen[d.id], showTheme: true, source, difficulty: d.rating, psacq: d });
+  if (theme === 'psac-sound') return pickPsacDecisions({ n, seen: o.seen, exclude: o.exclude }).map(decision);
+  if (theme === 'psac-restricted') return pickShut({ n, seen: o.seen, exclude: o.exclude }).map((shut): Item => ({ key: shut.id, kind: 'shut', concept, unfamiliar: !o.seen[shut.id], showTheme: true, source, difficulty: 1700, shut }));
+  if (theme === 'psac-lasting') return pickCompsQueenless({ n, seen: o.seen, exclude: o.exclude }).map((comp): Item => ({ key: comp.id, kind: 'comp', concept, unfamiliar: !o.seen[comp.id], showTheme: true, source, difficulty: comp.rating, comp }));
+  if (theme === 'psac-initiative') return pickPuzzles({ n, pool: MOMENTUM_BEHIND, rating: Math.max(o.rating, 1650), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `${deficitText(p.fen).text} and has enough for it, but only one move keeps it that way. Find the move for ${sideOf(p.fen)} that keeps the initiative.` }));
+  const what = theme === 'psac-pawn' ? 'pawn' : 'exchange';
+  // half of a session finds the sacrifice and half asks the question from the other side: here is a sacrifice of this kind, is it sound?
+  // Decisions come in pairs, one sound and one not. When one half runs short, the other fills the session.
+  const pool = PSACQ.filter((d) => d.what === what && !o.exclude?.has(d.id));
+  const finds = psacFindPool(what).filter((p) => !o.exclude?.has(p.id));
+  const pairs = Math.min(pool.filter((d) => d.sound).length, pool.filter((d) => !d.sound).length);
+  let f = Math.min(Math.ceil(n / 2), finds.length);
+  const k = Math.min(n - f, 2 * pairs) - (Math.min(n - f, 2 * pairs) % 2);
+  f = Math.min(n - k, finds.length);
+  const prompt = (side: string) => (what === 'pawn'
+    ? `${side} has a pawn sacrifice here that the engine prefers to every move that keeps the pawn. The pawn does not come back. Find the move, and name what it buys.`
+    : `${side} has an exchange sacrifice here: a rook for a bishop or a knight, and the engine prefers it to every move that keeps the exchange. Find the move, and name what makes the smaller piece worth it.`);
+  const moves = pickPuzzles({ n: f, pool: finds, rating: Math.max(o.rating, 1650), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: true, source, difficulty: p.rating, puzzle: p, prompt: prompt(sideOf(p.fen)) }));
+  if (!k) return moves;
+  const shuffle = <T,>(xs: T[]) => xs.map((x) => ({ x, r: Math.random() })).sort((a, b) => a.r - b.r).map((y) => y.x);
+  const picks = pickPsacDecisions({ n: k, what, seen: o.seen, exclude: o.exclude });
+  return shuffle([...moves, ...picks.map(decision)]);
+}
+
 /** the idea each evaluation drill is evidence for, when the link that opened it names no idea of its own */
 const EVAL_CONCEPT: Record<EvalTheme, string> = { 'judge-pieces': 'evaluation.factors', 'keep-advantage': 'evaluation.lasting', compensation: 'evaluation.compensation', 'plan-mixed': 'evaluation.plan' };
 const EVAL_NOTE: Record<EvalTheme, string> = {
@@ -287,6 +328,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const items = advItems(adv, n, concept && bankCovers(concept, adv) ? concept : ADV_CONCEPT[adv], 'practice', { rating, seen });
       return { title: ADV_LABEL[adv], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : ADV_NOTE[adv] };
     }
+    const psac = themes.find(isPsacDrill);
+    if (psac) {
+      const items = psacItems(psac, n, concept && bankCovers(concept, psac) ? concept : PSAC_CONCEPT[psac], 'practice', { rating, seen });
+      return { title: PSAC_LABEL[psac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PSAC_NOTE[psac] };
+    }
     const frm = themes.find(isFormTheme);
     if (frm) {
       const items = formItems(frm, n, concept && bankCovers(concept, frm) ? concept : FORM_CONCEPT[frm], 'practice', { seen });
@@ -344,6 +390,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (themes.includes(PAWN_MOVE_THEME)) { for (const p of pickPawnMoves({ n: 2, seen, exclude: used })) { used.add(p.id); items.push({ ...pawnItem(p, d.concept, 'review', seen), key: `${d.concept}-${p.id}` }); } continue; }
       const adv = themes.find(isAdvDrill);
       if (adv) { for (const it of advItems(adv, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
+      const psac = themes.find(isPsacDrill);
+      if (psac) { for (const it of psacItems(psac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const frm = themes.find(isFormTheme);
       if (frm) { for (const it of formItems(frm, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const evl = themes.find(isEvalTheme);
@@ -510,6 +558,8 @@ function DrillSession() {
         {item.kind === 'sac' && <SacItem pos={item.sac!} {...common} />}
         {item.kind === 'take' && <TakeItem pos={item.take!} {...common} />}
         {item.kind === 'tempt' && <TemptItem pos={item.tempt!} {...common} />}
+        {item.kind === 'psacq' && <PsacItem pos={item.psacq!} {...common} />}
+        {item.kind === 'shut' && <ShutItem pos={item.shut!} {...common} />}
         {item.kind === 'pawnmove' && <PawnMoveItem pos={item.pawn!} {...common} />}
       </div>
     </div>
@@ -531,6 +581,7 @@ function Hub() {
   const attack = ATTACK_DRILLS.filter((t) => attackPoolSize(t) >= 8).map((t) => ({ t, concept: ATTACK_CONCEPT[t], m: conceptMastery(ATTACK_CONCEPT[t], s.evidence) }));
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
+  const sacrifices = PSAC_DRILLS.filter((t) => psacPoolSize(t) >= 8).map((t) => ({ t, concept: PSAC_CONCEPT[t], m: conceptMastery(PSAC_CONCEPT[t], s.evidence) }));
   const advTactics = ADV_DRILLS.filter((t) => advPoolSize(t) >= 8).map((t) => ({ t, concept: ADV_CONCEPT[t], m: conceptMastery(ADV_CONCEPT[t], s.evidence) }));
   const formations = FORM_THEMES.filter((t) => formPoolSize(t) >= 8).map((t) => ({ t, concept: FORM_CONCEPT[t], m: conceptMastery(FORM_CONCEPT[t], s.evidence) }));
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
@@ -692,8 +743,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {sacrifices.length > 0 && (<>
+        <h2>Positional sacrifices</h2>
+        <p className="muted">The drills of the positional sacrifices module of the 1600–1800 stage. In all of them material is given and does not come back: a pawn for activity, a rook for a bishop or knight, material for the initiative, compensation that lasts without the queens, and the piece that is on the board and cannot play.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="psac-themes">
+          {sacrifices.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{PSAC_LABEL[t]}</h3>
+              <p>{PSAC_BLURB[t]}</p>
+              <p className="tiny muted">{psacPoolSize(t)} {t === 'psac-sound' ? 'decisions' : 'positions'}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions and {TEMPTS.length} does-it-work decisions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions, {TEMPTS.length} does-it-work decisions, {PSACS.length} positional sacrifices to find, {PSACQ.length} sound-or-not decisions and {SHUT.length} positions with a shut-in piece, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

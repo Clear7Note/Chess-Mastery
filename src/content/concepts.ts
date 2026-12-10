@@ -165,6 +165,12 @@ export const CONCEPTS: Concept[] = [
   c('calc.long-sacrifice', 'Multi-stage sacrifices', 'calculation', 'A sacrifice whose point comes several moves later. Each stage has to hold against the best reply.', 4),
   c('calc.defensive', 'Defensive calculation', 'defense', 'Calculating as the defender: finding the only move, and then the next only move.', 4),
   c('calc.best-defence', 'Calculating against the best defence', 'calculation', 'Testing a line against the reply you would least like to see, not the one you hope for.', 4),
+  c('sacrifice.pawn-activity', 'Pawn sacrifices for activity', 'evaluation', 'Giving a pawn that will not come back for open lines, squares and time, and naming what it bought before you give it.', 4),
+  c('sacrifice.exchange', 'Positional exchange sacrifices', 'evaluation', 'A rook for a bishop or knight when the rooks have no open files and the smaller piece has a square nobody can challenge.', 4),
+  c('sacrifice.judgement', 'Judging a positional sacrifice', 'decisions', 'Telling a sacrifice that buys something lasting from material given for nothing: what was bought, how long it lasts, and what the opponent does with the extra material.', 4),
+  c('sacrifice.initiative', 'Sacrifices for the initiative', 'evaluation', 'Material for time: the sacrifice pays only while every move makes a threat, so the next moves are part of the price.', 4),
+  c('sacrifice.long-term', 'Long-term compensation', 'evaluation', 'Compensation that does not depend on an attack: structure, files, the bishop pair or a piece shut out. It survives the exchange of queens.', 4),
+  c('sacrifice.restricted', 'Exploiting restricted pieces', 'planning', 'A piece with no safe move does not count for what it is worth. Keep it shut in, and play where it cannot help.', 4),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

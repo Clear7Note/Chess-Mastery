@@ -73,6 +73,8 @@ export interface MoveStep extends StepBase {
   mateIn?: number;
   /** hide all teaching overlays while solving (independent exercise) */
   bare?: boolean;
+  /** check this step at a deeper search than the standard one, for positions whose compensation a shallow search does not see (never shallower) */
+  depth?: number;
 }
 export interface SquaresStep extends StepBase {
   kind: 'squares'; prompt: string; what: 'squares' | 'pieces';

@@ -1,0 +1,178 @@
+import { b, defineLesson } from './_dsl';
+
+// The Marshall Attack of the Ruy Lopez, up to White's eighth move
+const M = '1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3';
+
+export default defineLesson({
+  id: 'b4-m4-initiative', band: 4, module: 'b4-m4', order: 3,
+  title: 'Sacrifices for the initiative',
+  summary: 'Of the things a pawn can buy, time is the one that does not keep. A sacrifice for the initiative is paid for twice: once with the pawn, and again with every move that follows, each of which has to make a threat. This lesson walks through the Marshall Attack with the engine, where at three moves in a row exactly one move keeps Black level and every quiet move leaves him simply a pawn down. Then it tries the same test on two pawn sacrifices from engine games.',
+  objectives: [
+    'Say what the initiative is: moves that make threats the opponent has to answer',
+    'See why a sacrifice for time must be followed up at once, and a sacrifice for a square need not be',
+    'After a sacrifice, look first for the developing move that makes a threat',
+    'Count what a gambit pawn buys in moves, and reject one that buys none',
+    'Keep the queens on when you are the one with the initiative',
+  ],
+  concepts: ['sacrifice.initiative', 'evaluation.lasting', 'sacrifice.judgement'],
+  prerequisites: ['b4-m4-exchange'],
+  minutes: 40, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'Time does not keep', orient: 'b',
+      fen: M,
+      beats: [
+        b('You have the initiative when your moves make threats and the opponent’s moves answer them. While that lasts he does not get to carry out a plan of his own.'),
+        b('A pawn can buy the initiative. Of the four things a pawn buys, lines, squares, time and damage, this is time, and time is the one that does not keep. A knight on a square nobody can attack is still there ten moves later. A lead of two moves is gone after two quiet moves.'),
+        b('So a sacrifice for the initiative is paid for twice. The pawn is the first payment. The moves that follow are the second: each of them has to make a threat or bring a piece out with gain of time, until the initiative has turned into something that lasts.'),
+        b('This is the starting position of the Marshall Attack, named after Frank Marshall, who played it against Capablanca in 1918. Black is to play his eighth move.'),
+      ],
+    },
+    {
+      kind: 'sequence', title: 'The pawn is given', orient: 'b',
+      moves: [
+        { san: 'd5', text: 'Black offers the pawn on e5. The engine rates this the same as the quiet move of the d-pawn one square.', ann: ['Y:e5'] },
+        { san: 'exd5' }, { san: 'Nxd5' },
+        { san: 'Nxe5', text: 'White takes it.' },
+        { san: 'Nxe5' },
+        { san: 'Rxe5', text: 'White is a pawn ahead. Look at the pieces on his queenside: the knight, the bishop and the rook have not moved, and his one active piece is a rook in the middle of the board.', ann: ['Y:b1', 'Y:c1', 'Y:a1'] },
+        { san: 'c6', text: 'The knight on d5 was attacked twice, and the pawn defends it.', ann: ['G:c6>d5'] },
+        { san: 'd4' },
+      ],
+    },
+    {
+      kind: 'move', title: 'First threat', orient: 'b', depth: 18,
+      prompt: 'You are Black, a pawn down. Find the developing move that makes a threat on the way.',
+      accept: [{ san: 'Bd6', text: 'The bishop comes to the diagonal that leads to h2, and it attacks the rook. White has to spend his move on the rook. The engine has the game almost level after this, and after every quiet move it has White about a pawn better: that is, a pawn ahead with nothing against it.', grade: 'best' }],
+      wrong: [
+        { san: 'Bf6', text: 'This attacks the rook as well, but from the wrong side: on f6 the bishop looks at a defended pawn on d4, and not at the king. The rook steps back, and the engine has White a pawn better.', tag: 'coordination', line: 'Bf6 Re1' },
+        { san: 'Bb7', text: 'A developing move, and no threat. White uses the free move to bring out his own knight, and the lead in development that the pawn bought is one move smaller.', tag: 'passive-play', line: 'Bb7 Nd2' },
+        { san: 'Re8', text: 'Development again without a threat: the rook on e5 is protected by the pawn. White develops, and Black is a pawn down in an ordinary position.', tag: 'passive-play', line: 'Re8 Nd2' },
+      ],
+      otherwise: 'That gives White a free move for his queenside pieces. The engine’s move brings out a bishop and attacks the rook.',
+      hints: ['Which white piece stands where it can be attacked?', 'A bishop can attack it and aim at the king’s side with the same move.', 'Bd6.'],
+      reply: { move: 'Re1', beats: [b('The rook goes home. Black has developed a piece, and White has moved a piece back.')] },
+      check: 'top',
+    },
+    {
+      kind: 'move', title: 'Second threat', orient: 'b', depth: 18,
+      prompt: 'The same again. Bring another piece into play with a threat.',
+      accept: [{ san: 'Qh4', text: 'The queen and the bishop both aim at h2, and Black threatens to take there with check. White has one move that does not lose at once. The engine has the game level, and after every other black move it has White close to a pawn better.', grade: 'best' }],
+      wrong: [
+        { san: 'Bf5', text: 'A good square for the bishop and no threat. White develops his knight, and the engine has him most of a pawn better.', tag: 'passive-play', line: 'Bf5 Nd2' },
+        { san: 'Re8', text: 'This offers to exchange the rooks. Exchanges help the side with the extra pawn, and White is glad to make this one.', tag: 'wrong-exchange', line: 'Re8 Rxe8+ Qxe8 Nd2' },
+        { san: 'Qf6', text: 'The queen comes out, but to a square where she threatens nothing. The engine has White most of a pawn better.', tag: 'passive-play', line: 'Qf6 Nd2' },
+      ],
+      otherwise: 'That makes no threat, and White gets a free move to develop. There is a black move that threatens the pawn on h2.',
+      hints: ['The bishop on d6 already aims at h2.', 'Which piece can join it there in one move?', 'Qh4.'],
+      reply: { move: 'g3', beats: [b('The only move. Moving the h-pawn instead loses at once to the bishop’s capture on h3. The pawn on g3 blocks the bishop’s diagonal and attacks the queen, and it leaves the squares f3 and h3 without a pawn to guard them.', 'R:f3', 'R:h3')] },
+      check: 'top',
+    },
+    {
+      kind: 'move', title: 'Stay', orient: 'b', depth: 22,
+      prompt: 'The queen is attacked. She can go back, offer an exchange of queens, or stay near the king. Choose.',
+      accept: [{ san: 'Qh3', text: 'The queen settles on one of the squares the g-pawn just gave up, next to the king. The bishop will come to g4 with an attack on the white queen, and the rook to e8. The engine has the game exactly level: Black is a pawn down, and it thinks that is fair.', grade: 'best' }],
+      wrong: [
+        { san: 'Qg4', text: 'An offer to exchange queens. When they come off, the threats to the king go with them, and Black is left a pawn down in an endgame. The engine has White more than a pawn better.', tag: 'wrong-exchange', line: 'Qg4 Qxg4 Bxg4 Nd2' },
+        { san: 'Qf6', text: 'The queen leaves the king’s side with nothing done. White develops, and the weakness on g3 costs him nothing.', tag: 'passive-play', line: 'Qf6 Nd2' },
+        { san: 'Qd8', text: 'All the way home. Black has spent two moves on the queen to make White play one pawn move, and he is still a pawn down.', tag: 'passive-play', line: 'Qd8 Qd3' },
+      ],
+      otherwise: 'The queen has to stay where she ties White down. One of the squares the g-pawn used to guard is next to the king.',
+      hints: ['Which squares did the move of the g-pawn give up?', 'One of them is beside the white king.', 'Qh3.'],
+      check: 'top',
+      ex: {
+        quick: 'Qh3 keeps the queen on the weakened squares by the king. Going back, or exchanging queens, gives the pawn away for nothing.',
+        purpose: 'To keep White busy with his king while the last black pieces come out.',
+        opponent: 'White wants one quiet move to develop the knight and then another for the bishop. Then he is simply a pawn up.',
+        pattern: 'After a sacrifice for time, the queen stays on the board and close to the target.',
+        thinking: 'With the initiative, compare the candidates by the threats they make. A move that makes none has to be very good in some other way.',
+        exceptions: 'The initiative cannot be kept for ever. In the lines that follow from here it is usually turned into something that lasts: the pawn back, or the two bishops against a weakened king.',
+      },
+    },
+    {
+      kind: 'explain', title: 'The engine’s account', orient: 'b',
+      beats: [
+        b('Three moves in a row, the engine found exactly one black move that kept the game level, and each time it was the move that made a threat. Every other move left White between two thirds of a pawn and a full pawn better.'),
+        b('These verdicts need a deep search, eighteen to twenty-two plies. A shallower search counts the pawn, has White ahead after every move, and sees less difference between them. Compensation of this kind takes depth to see, for an engine as for a player.'),
+        b('That is the second payment. The pawn bought time, and time has to be used on the move it is bought. A sacrifice for a square can be followed by a quiet move. A sacrifice for the initiative cannot.'),
+        b('The same count tells you when to decline such a sacrifice as the buyer: if you cannot see where the next two or three threats will come from, you are buying one move, and one move is not worth a pawn.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'A pawn for two moves', transfer: true,
+      fen: 'rq1r2k1/1p1bbppp/p1nppn2/8/P2NPP2/2N1B3/1PPQB1PP/3R1RK1 w - - 0 15',
+      prompt: 'From a game the engine played against itself. Material is level. White’s pawns are ready to advance against the black king, and one black knight helps to hold the centre. White has a pawn move on the other wing that offers a pawn to draw that knight away. Find it.',
+      accept: [{ san: 'a5', text: 'The pawn can be taken by the knight on c6, and only by the knight. If it takes, the knight stands on the edge, a long way from the king’s side. The engine rates the offer level with its best quiet moves.', grade: 'best' }],
+      otherwise: 'The engine has several good quiet moves here and rates the pawn offer level with them. The question asks for the offer: the pawn stands on the a-file.',
+      hints: ['Which black piece guards d4 and e5?', 'A pawn can be put where only that piece can take it.', 'a5.'],
+      reply: { move: 'Nxa5', beats: [b('Black takes. White is a pawn down, and the knight is on the edge of the board.', 'Y:a5')] },
+      check: 'top',
+    },
+    {
+      kind: 'move', title: 'The second payment',
+      prompt: 'You have given the pawn. The knight needs two moves to get back. The engine finds one move here that justifies the sacrifice, and has White more than a pawn worse after anything else. Find it.',
+      accept: [{ san: 'g4', text: 'The pawn threatens to advance again and drive the knight from f6, the main defender of the king, while Black’s other knight is away on a5. The engine has White slightly better, a pawn down. After every other move it has Black more than a pawn better: the pawn would simply be gone.', grade: 'best' }],
+      wrong: [
+        { san: 'Kh1', text: 'A careful move, on the move that could not be spared. Black’s b-pawn advances, the knight will come back by c4 or c6, and White is a pawn down for nothing.', tag: 'passive-play', line: 'Kh1 b5' },
+        { san: 'Bf3', text: 'A sound developing move in an ordinary position. Here it gives Black the move he needs to start bringing the knight back.', tag: 'passive-play', line: 'Bf3 b5' },
+        { san: 'e5', text: 'A threat, but the wrong one: the pawn is taken twice, and the black queen comes to the middle of the board.', tag: 'premature-attack', line: 'e5 dxe5 fxe5 Qxe5' },
+        { san: 'f5', text: 'This advances on the right side without threatening anything yet. Black gets his queenside moving first.', tag: 'passive-play', line: 'f5 b5' },
+      ],
+      otherwise: 'That gives the knight on a5 time to come back. The engine’s move is a pawn advance that threatens to attack the knight on f6.',
+      hints: ['Which black piece defends the king’s side?', 'Which pawn can attack it in two moves?', 'g4.'],
+      check: 'unique',
+    },
+    {
+      kind: 'candidates', title: 'A pawn for no moves',
+      fen: 'rn2kbnr/pppq1ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7',
+      prompt: 'From another engine game. Material is level and White is far ahead in development: the engine has him a pawn and a half better. He can offer the b-pawn to gain time against the bishop that takes it. Count the moves.',
+      moves: [
+        { san: 'b4', verdict: 'mistake', text: 'The bishop takes with check. The c-pawn attacks it, and it goes back to d6, where it wanted to stand. Count: Black has developed a bishop, and White has played a pawn to c3, the square his knight would have used. The pawn bought no time at all, and the engine’s score falls from a pawn and a half for White to level.', line: 'b4 Bxb4+ c3 Bd6', ann: ['R:b2>b4'] },
+        { san: 'Nc3', verdict: 'best', text: 'A piece comes out. White was already ahead in development, and he stays ahead by developing. Nothing has to be paid for it.', ann: ['G:b1>c3'] },
+        { san: 'O-O', verdict: 'best', text: 'The same idea. The engine rates castling within a fifth of a pawn of the knight move.', ann: ['G:e1>g1'] },
+      ],
+    },
+    {
+      kind: 'reason', title: 'In your own words',
+      fen: `${M} d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3`, orient: 'b',
+      prompt: 'The Marshall Attack after Black’s 14th move. Black is a pawn down and the engine has the game level. What did Black’s last three moves have in common, and what would a quiet move have cost?',
+      ideas: [
+        { label: 'Each move made a threat or kept one', keywords: ['threat', 'attack', 'tempo', 'gain of time', 'forced'] },
+        { label: 'Each move brought a piece nearer the king', keywords: ['develop', 'piece', 'king', 'h2', 'bishop', 'queen'] },
+        { label: 'White’s queenside is still at home', keywords: ['queenside', 'undeveloped', 'at home', 'b1', 'c1', 'not moved', 'development'] },
+        { label: 'A quiet move leaves Black a pawn down for nothing', keywords: ['quiet', 'pawn down', 'nothing', 'free move', 'catch up', 'consolidate'] },
+      ],
+      model: 'The bishop to d6 attacked the rook, the queen to h4 threatened the pawn on h2, and the queen to h3 stayed on the squares the g-pawn had given up. Each move brought a piece towards the white king and gave White something to answer, so his queenside pieces are still at home. The engine found each of the three moves to be the only one that kept the game level. A quiet move at any point would have given White time to develop, and Black would have been a pawn down with nothing to show for it.',
+    },
+    {
+      kind: 'review', title: 'What to keep',
+      principle: 'A sacrifice for the initiative buys time, and time does not keep. The moves after the sacrifice are part of its price: each one makes a threat, until the initiative has become something that lasts.',
+      points: [
+        'The initiative: your moves make threats, and the opponent’s moves answer them.',
+        'After the sacrifice, look first for the developing move that makes a threat.',
+        'Keep the queens on. Exchanges help the side with the extra pawn.',
+        'Before sacrificing, see where the next two or three threats will come from.',
+        'Count what a gambit pawn buys in moves. If the piece that takes it ends up where it wanted to go, it bought none.',
+      ],
+      exceptions: [
+        'The Marshall is level by the engine’s count, not winning. A sacrifice for the initiative that is sound usually earns equality a pawn down, and the practical difficulty of defending.',
+        'The initiative must be cashed sooner or later: for the pawn back, for a lasting weakness, or for an attack that really breaks through. If none of these is in sight, the opponent will catch up.',
+        'If you already lead in development, you have the initiative for nothing. Developing keeps it. A pawn does not add to it.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'The sacrifice is the hard move.', reality: 'The moves after it are harder. In the Marshall the engine found three moves in a row where only one black move kept the balance.' },
+    { myth: 'A gambit always gains time.', reality: 'Count the moves. In the engine game the bishop took the pawn with check and went back to the square it wanted, and the gambit had bought nothing.' },
+    { myth: 'With the initiative, any active move will do.', reality: 'An active move that makes no threat is a quiet move. The second engine example had one move that justified the pawn, and a pawn advance in the centre was not it.' },
+  ],
+  takeaways: [
+    'Time does not keep.',
+    'The follow-up is part of the price.',
+    'Develop with threats.',
+    'Keep the queens on.',
+    'Count what the pawn buys in moves.',
+  ],
+  practice: { themes: ['psac-initiative'], count: 8 },
+  related: ['b4-m1-lasting', 'b4-m4-pawn'],
+});

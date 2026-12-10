@@ -35,14 +35,16 @@ const rulesOnly = process.argv.includes('--rules-only');
 let engine: UciEngine | null = null;
 const cache = new Map<string, EngineLine[]>();
 /** Kings and pawns only: evaluations settle late (a win is often a race many moves long) and searching is cheap, so look deeper. */
-const depthFor = (fen: string) => (/[qrbnQRBN]/.test(fen.split(' ')[0]) ? depth : Math.max(depth, 22));
+/** A step may ask for a deeper search than the standard one (never a shallower one). */
+let stepDepth = 0;
+const depthFor = (fen: string) => Math.max(stepDepth, /[qrbnQRBN]/.test(fen.split(' ')[0]) ? depth : Math.max(depth, 22));
 /**
  * Start every lesson, study and exercise from a clean engine. The search reuses what it remembers from earlier positions,
  * so without this the same lesson can get slightly different scores in a full run and when checked on its own.
  */
 const fresh = () => { cache.clear(); engine?.newGame(); };
 async function top(fen: string, n = 6): Promise<EngineLine[]> {
-  const k = `${fen}|${n}`;
+  const k = `${fen}|${n}|${depthFor(fen)}`;
   if (process.env.VDEBUG) console.log('top', fen, n);
   if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth: depthFor(fen), multipv: n })).lines);
   return cache.get(k)!;
@@ -57,7 +59,7 @@ async function lossOf(fen: string, san: string): Promise<{ loss: number; best: E
   let played = lines.find((l) => l.pv[0] === uci);
   const rank = played ? lines.indexOf(played) + 1 : 99;
   if (!played) {
-    const k = `${fen}|only|${uci}`;
+    const k = `${fen}|only|${uci}|${depthFor(fen)}`;
     if (process.env.VDEBUG) console.log('only', fen, uci);
     if (!cache.has(k)) cache.set(k, (await engine!.analyze(fen, { depth: depthFor(fen), multipv: 1, searchmoves: [uci] })).lines);
     played = cache.get(k)![0];
@@ -88,6 +90,9 @@ async function validate(): Promise<Report[]> {
     fresh();
     for (const cs of comp.steps) {
       const step = cs.step;
+      stepDepth = step.kind === 'move' && step.depth ? step.depth : 0;
+      // a deeper check starts from a clean engine: what the search remembers from the shallower checks before it would cut it short
+      if (stepDepth) { engine?.newGame(); for (const k of [...cache.keys()]) if (k.startsWith(`${cs.fen}|`)) cache.delete(k); }
       const where = `${lesson.id} step ${cs.index + 1} (${step.kind}${step.title ? `: ${step.title}` : ''})`;
       const err = (m: string) => rep.errors.push(`${where}: ${m}`);
       const warn = (m: string) => rep.warnings.push(`${where}: ${m}`);

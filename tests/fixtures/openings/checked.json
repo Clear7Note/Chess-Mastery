@@ -1548,7 +1548,8 @@
    "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
    "namedAt": 28,
    "lessons": [
-    "b4-m1-compensation"
+    "b4-m1-compensation",
+    "b4-m4-initiative"
    ]
   },
   "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3": {
@@ -1737,6 +1738,106 @@
    "namedAt": 2,
    "lessons": [
     "b4-m3-sacrifices"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6 5.Nb5 d6 6.c4 Nf6 7.N1c3 a6 8.Na3": {
+   "plies": 15,
+   "followed": 15,
+   "lastKnown": 15,
+   "eco": "B44",
+   "name": "Sicilian Defense: Taimanov Variation, Szén Variation",
+   "namedAt": 9,
+   "lessons": [
+    "b4-m4-pawn"
+   ]
+  },
+  "1.d4 Nf6 2.c4 c5 3.d5 e6 4.Nc3 exd5 5.cxd5 d6 6.e4 g6 7.Nf3 Bg7 8.Be2 O-O 9.O-O Re8 10.Nd2 Nbd7": {
+   "plies": 20,
+   "followed": 20,
+   "lastKnown": 20,
+   "eco": "A77",
+   "name": "Benoni Defense: Classical Variation, Czerniak Defense, Tal Line",
+   "namedAt": 20,
+   "lessons": [
+    "b4-m4-pawn"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6 5.Nb5 d6 6.c4 Nf6 7.N1c3 a6 8.Na3 d5 9.cxd5 exd5 10.exd5 Nb4 11.Be2 Bc5 12.O-O O-O 13.Bf3 Bf5 14.Bg5 Re8 15.Qd2 b5 16.Rad1 Nd3": {
+   "plies": 32,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "B44",
+   "name": "Sicilian Defense: Taimanov Variation, Gary Gambit",
+   "namedAt": 16,
+   "lessons": [
+    "b4-m4-pawn",
+    "b4-m4-restricted"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 d5 6.Nf3 c5 7.O-O Nc6 8.a3 Bxc3 9.bxc3 b6 10.cxd5 exd5 11.Bb2 c4 12.Bc2 Bg4 13.Qe1 Ne4 14.Nd2 Nxd2 15.Qxd2 Bh5 16.f3 Bg6 17.e4 Qd7 18.Rae1 dxe4 19.fxe4 Rfe8 20.Qf4 b5 21.Bd1 Re7 22.Bg4 Qe8 23.e5 a5 24.Re3 Rd8 25.Rfe1": {
+   "plies": 49,
+   "followed": 17,
+   "lastKnown": 17,
+   "eco": "E58",
+   "name": "Nimzo-Indian Defense: Normal Variation, Bernstein Defense, Exchange Line",
+   "namedAt": 17,
+   "lessons": [
+    "b4-m4-exchange"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 d5 6.Nf3 c5 7.O-O Nc6 8.a3 Bxc3 9.bxc3 b6 10.cxd5 exd5 11.Bb2 c4 12.Bc2 Bg4 13.Qe1 Ne4 14.Nd2 Nxd2 15.Qxd2 Bh5 16.f3 Bg6 17.e4 Qd7 18.Rae1 dxe4 19.fxe4 Rfe8 20.Qf4 b5 21.Bd1 Re7 22.Bg4 Qe8 23.e5 a5 24.Re3 Rd8 25.Rfe1 Re6 26.a4 Ne7 27.Bxe6 fxe6 28.Qf1 Nd5": {
+   "plies": 56,
+   "followed": 17,
+   "lastKnown": 17,
+   "eco": "E58",
+   "name": "Nimzo-Indian Defense: Normal Variation, Bernstein Defense, Exchange Line",
+   "namedAt": 17,
+   "lessons": [
+    "b4-m4-exchange"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3": {
+   "plies": 15,
+   "followed": 15,
+   "lastKnown": 15,
+   "eco": "C88",
+   "name": "Ruy Lopez: Closed",
+   "namedAt": 14,
+   "lessons": [
+    "b4-m4-initiative"
+   ]
+  },
+  "1.d4 Nf6 2.c4 c5 3.d5": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "A56",
+   "name": "Benoni Defense",
+   "namedAt": 4,
+   "lessons": [
+    "b4-m4-lasting"
+   ]
+  },
+  "1.d4 Nf6 2.c4 c5 3.d5 b5 4.cxb5 a6 5.bxa6 g6 6.Nc3 Bxa6 7.e4 Bxf1 8.Kxf1 d6 9.Nf3 Bg7 10.g3 O-O 11.Kg2 Nbd7 12.Re1": {
+   "plies": 23,
+   "followed": 21,
+   "lastKnown": 21,
+   "eco": "A59",
+   "name": "Benko Gambit Accepted: King Walk Variation",
+   "namedAt": 21,
+   "lessons": [
+    "b4-m4-lasting"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nc6 5.Nb5 d6 6.c4 Nf6 7.N1c3 a6 8.Na3 d5 9.cxd5 exd5 10.exd5 Nb4 11.Be2 Bc5 12.O-O O-O 13.Bf3 Bf5 14.Bg5 Re8 15.Qd2 b5 16.Rad1 Nd3 17.Nab1 h6 18.Bh4 b4 19.Na4 Bd6 20.Bg3 Rc8 21.b3 g5": {
+   "plies": 42,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "B44",
+   "name": "Sicilian Defense: Taimanov Variation, Gary Gambit",
+   "namedAt": 16,
+   "lessons": [
+    "b4-m4-restricted"
    ]
   }
  }

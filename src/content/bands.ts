@@ -274,7 +274,13 @@ export const MODULES: ModuleDef[] = [
     ch('Defensive calculation', 'Calculating as the defender: the only move, then the next only move, and the reply you must see before you play the first.', 'b4-m3-defence', ['calc.defensive']),
     ch('Calculating without a cooperative opponent', 'Testing a line against the reply you would least like to see. The habit that ties the module together.', 'b4-m3-best-defence', ['calc.best-defence']),
   ]),
-  m('b4-m4', 4, 4, 'Positional sacrifices', 'Material for lasting advantages.', outline(['Pawn sacrifices for activity', 'Exchange sacrifices', 'Sacrifices for the initiative', 'Long-term compensation', 'Exploiting restricted pieces'])),
+  m('b4-m4', 4, 4, 'Positional sacrifices', 'Material for lasting advantages.', [
+    ch('Pawn sacrifices for activity', 'A pawn that does not come back, given for lines, squares and time. Naming what it buys before giving it, and judging whether that is worth a pawn.', 'b4-m4-pawn', ['sacrifice.pawn-activity', 'sacrifice.judgement']),
+    ch('Exchange sacrifices', 'A rook for a bishop or knight: when rooks have no files and the smaller piece has a square nobody can challenge. Petrosian’s rook on e6.', 'b4-m4-exchange', ['sacrifice.exchange', 'sacrifice.judgement']),
+    ch('Sacrifices for the initiative', 'Material for time. The sacrifice pays only while every move makes a threat, so the moves that follow are part of the price.', 'b4-m4-initiative', ['sacrifice.initiative']),
+    ch('Long-term compensation', 'Compensation that needs no attack and survives the exchange of queens: structure, files, the bishop pair, a piece shut out. What the engine’s number says about a gambit.', 'b4-m4-lasting', ['sacrifice.long-term']),
+    ch('Exploiting restricted pieces', 'A piece with no safe move does not count for what it is worth. Keeping it shut in, and playing where it cannot help: Kasparov’s knight on d3.', 'b4-m4-restricted', ['sacrifice.restricted']),
+  ]),
   m('b4-m5', 4, 5, 'Practical decision-making', 'Choosing well when calculation runs out.', outline(['Choosing between reasonable plans', 'Unclear positions', 'Converting pressure', 'Maintaining an advantage', 'Complications when worse', 'Critical moments'])),
   m('b4-m6', 4, 6, 'Advanced endgames', 'Technique and drawing resources.', outline(['Complex rook endings', 'The bishop pair in the endgame', 'Knight manoeuvres', 'Majority and minority endings', 'Fortresses and perpetual check', 'Transitioning into favourable endings'])),
 

@@ -31,8 +31,10 @@ export interface Puzzle {
    *   check is clearly best without winning material or answering a threat (see scripts/add-formation-practice.ts).
    * adv: a position of the advanced tactics module (see scripts/add-advanced-tactics-practice.ts): a quiet winning move, a
    *   move in between, the refutation of a combination, a sacrifice that is not won back at once, or two only-moves in a row.
+   * psac: the first choice gives a pawn or the exchange and does not win it back (see scripts/add-sacrifice-practice.ts);
+   *   `line` is the engine's line starting with the sacrifice.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -105,11 +107,22 @@ export interface CompPosition {
   id: string; fen: string; behind: 'w' | 'b'; /** points of material the side is behind */ deficit: number;
   /** centipawns for the side that is behind, at depth 18 */ score: number; verdict: 'enough' | 'short'; /** the engine's line from the position */ line: string[]; rating: number; source: 'generated';
 }
+/** "sound or not?": a pawn is advanced to where it can be taken, or a rook takes a defended bishop or knight; the material does not come back */
+export interface PsacDecision {
+  id: string; fen: string; move: string; what: 'pawn' | 'exchange'; sound: boolean; /** the engine's score for the mover after the move, at depth 16 */ score: number;
+  /** centipawns worse than the first choice (0 when it is the first choice) */ loss: number; /** the best move that keeps the material, and the line after it */ best: string; bestLine: string[];
+  /** the move and the engine's line after it */ line: string[]; rating: number; source: 'generated';
+}
+/** "which piece has no safe move?": exactly one knight, bishop or rook on the board has none (src/chess/restricted.ts) */
+export interface ShutPosition {
+  id: string; fen: string; square: string; piece: 'n' | 'b' | 'r'; side: 'w' | 'b'; /** the piece's legal moves in SAN, none of them safe */ legal: string[];
+  /** the engine's score for the other side at depth 14, and its line */ score: number; line: string[]; source: 'generated';
+}
 /** "break now, or prepare?" for the formations of the advanced pawn-structures module; either side can be the one with the advance */
 export interface FormBreakPosition { id: string; fen: string; move: string; now: boolean; loss: number; best: string; line: string[]; bestLine: string[]; fm: FormationId; /** the mover is the side the formation is named for */ owner: boolean; rating: number; source: 'generated' }
 /** "what kind of centre is this?": the d- and e-pawns make it plainly closed, open or semi-open; the engine's first choice is stored for the feedback */
 export interface CentrePosition { id: string; fen: string; type: CentreType; /** semi-open: the side with the centre pawn */ side?: 'w' | 'b'; best: string; line: string[]; score: number; source: 'generated' }
-const raw = data as unknown as { adv?: Puzzle[]; tempts?: TemptPosition[]; plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+const raw = data as unknown as { psacs?: Puzzle[]; psacq?: PsacDecision[]; shut?: ShutPosition[]; adv?: Puzzle[]; tempts?: TemptPosition[]; plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -137,6 +150,10 @@ export const CENTRES: CentrePosition[] = raw.centres ?? [];
 /** positions of the advanced tactics module, and its "does it work?" decisions */
 export const ADV: Puzzle[] = raw.adv ?? [];
 export const TEMPTS: TemptPosition[] = raw.tempts ?? [];
+/** positional sacrifices (stage 4): find the pawn or exchange sacrifice, judge one that is proposed, and find the piece with no safe move */
+export const PSACS: Puzzle[] = raw.psacs ?? [];
+export const PSACQ: PsacDecision[] = raw.psacq ?? [];
+export const SHUT: ShutPosition[] = raw.shut ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -331,9 +348,38 @@ export const ADV_BLURB: Record<AdvDrill, string> = {
 export const advPool = (theme: AdvDrill): Puzzle[] => (theme === TEMPT_THEME ? [] : theme === ADV_MIXED_THEME ? ADV : ADV.filter((p) => advKind(p) === ADV_KIND_OF[theme]));
 export const advPoolSize = (theme: AdvDrill) => (theme === TEMPT_THEME ? TEMPTS.length : advPool(theme).length);
 
+// ---- positional sacrifice drills (stage 4, positional sacrifices) ----
+/**
+ * The drills of the positional sacrifices module of stage 4. Two ask for the sacrifice, one asks whether a proposed
+ * sacrifice is sound, two draw on sets of the evaluation module (the initiative that one move keeps, and compensation
+ * with the queens off), and one asks for the piece that has no safe move.
+ */
+export const PSAC_DRILLS = ['psac-pawn', 'psac-exchange', 'psac-sound', 'psac-initiative', 'psac-lasting', 'psac-restricted'] as const;
+export type PsacDrill = (typeof PSAC_DRILLS)[number];
+export const isPsacDrill = (t: string): t is PsacDrill => (PSAC_DRILLS as readonly string[]).includes(t);
+export const PSAC_LABEL: Record<PsacDrill, string> = {
+  'psac-pawn': 'Pawn sacrifices: find one, judge one', 'psac-exchange': 'Exchange sacrifices: find one, judge one', 'psac-sound': 'Sound sacrifice, or not?',
+  'psac-initiative': 'Behind in material: keep the initiative', 'psac-lasting': 'Compensation without queens', 'psac-restricted': 'The piece with no safe move',
+};
+export const PSAC_BLURB: Record<PsacDrill, string> = {
+  'psac-pawn': 'A pawn that does not come back. In some positions you find the sacrifice: the engine’s best move gives a pawn, and five moves later you are still a pawn behind and no worse. In the others you are shown a pawn sacrifice and decide whether it is sound. Either way, say to yourself what the pawn buys.',
+  'psac-exchange': 'A rook for a bishop or a knight, and the exchange does not come back. In some positions you find the sacrifice, and in the others you are shown one and decide whether it is sound. Either way, say what would make the smaller piece worth the bigger one here.',
+  'psac-sound': 'A pawn is offered where it can simply be taken, or a rook is given for a bishop or knight. In half of the positions the engine agrees with the sacrifice, and in half the material is gone for nothing. Decide.',
+  'psac-initiative': 'You are behind in material and have enough for it, but only for as long as you keep making the moves that matter. One move keeps the initiative, and the next best lets it go.',
+  'psac-lasting': 'One side is behind in material and the queens are off, so there is no attack to count on. Is what it has enough? Half of the positions say yes and half say no.',
+  'psac-restricted': 'One knight, bishop or rook on the board has no safe move at all. Find it. After your answer you see the engine’s line, in which the piece is still shut in four moves later.',
+};
+/** compensation judgements with no queen on the board: what the side behind has must last without an attack */
+export const COMPS_QUEENLESS: CompPosition[] = COMPS.filter((p) => !/[qQ]/.test(p.fen.split(' ')[0]));
+/** "one move keeps it" positions in which the mover is behind in material */
+export const MOMENTUM_BEHIND: Puzzle[] = MOMENTUM.filter((p) => !!p.deficit);
+export const psacFindPool = (what: 'pawn' | 'exchange'): Puzzle[] => PSACS.filter((p) => p.themes[0] === (what === 'pawn' ? 'pawn-sac' : 'exchange-sac'));
+export const psacPoolSize = (t: PsacDrill) => (t === 'psac-pawn' ? psacFindPool('pawn').length + PSACQ.filter((d) => d.what === 'pawn').length : t === 'psac-exchange' ? psacFindPool('exchange').length + PSACQ.filter((d) => d.what === 'exchange').length : t === 'psac-sound' ? PSACQ.length
+  : t === 'psac-initiative' ? MOMENTUM_BEHIND.length : t === 'psac-lasting' ? 2 * Math.min(COMPS_QUEENLESS.filter((p) => p.verdict === 'enough').length, COMPS_QUEENLESS.filter((p) => p.verdict === 'short').length) : SHUT.length);
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...ADV_LABEL, ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...ADV_LABEL, ...PSAC_LABEL, 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -615,4 +661,23 @@ export function pickAdv(theme: AdvDrill, o: { n: number; rating?: number; seen?:
   const out: Puzzle[] = [];
   for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (const b of shuffled(by, rand)) if (i < b.length && out.length < o.n) out.push(b[i]);
   return shuffled(out, rand);
+}
+
+// ---- positional sacrifice drills: picking ----
+/** "Sound or not?" decisions, half of them sound, pawns and exchanges mixed. */
+export function pickPsacDecisions(o: { n: number; what?: 'pawn' | 'exchange'; seen?: Seen; exclude?: Set<string>; rand?: () => number }): PsacDecision[] {
+  const rand = o.rand ?? Math.random;
+  const pool = PSACQ.filter((t) => !o.exclude?.has(t.id) && (!o.what || t.what === o.what));
+  return balanced(pool.filter((t) => t.sound), pool.filter((t) => !t.sound), o.n, o.seen, rand);
+}
+/** Compensation with the queens off, half "enough" and half "short". */
+export function pickCompsQueenless(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): CompPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = COMPS_QUEENLESS.filter((p) => !o.exclude?.has(p.id));
+  return balanced(pool.filter((p) => p.verdict === 'enough'), pool.filter((p) => p.verdict === 'short'), o.n, o.seen, rand);
+}
+/** Pieces with no safe move, unseen first. */
+export function pickShut(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): ShutPosition[] {
+  const rand = o.rand ?? Math.random;
+  return fresh(SHUT.filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
 }

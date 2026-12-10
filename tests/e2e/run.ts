@@ -948,17 +948,17 @@ async function run() {
   interface MomentumEntry { id: string; fen: string; solution: string[]; themes: string[]; deficit?: number }
   const momentumBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { momentum: MomentumEntry[] }).momentum;
 
-  await test('fourth stage: partly written, with three of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
+  await test('fourth stage: partly written, with four of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-4]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 3 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that three of its six modules are written');
+    assert(/Partly written · 4 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that four of its six modules are written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     assert(/Strategic evaluation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the written module');
     const links = await band.locator('a[href*="#/lesson/b4-m1-"]').count();
     assert(links === 4, `expected 4 lesson links in the first module of band 4, found ${links}`);
-    assert(!(await band.locator('a[href*="#/lesson/b4-m4-"]').count()), 'an outlined module must not link to lessons');
+    assert(!(await band.locator('a[href*="#/lesson/b4-m5-"]').count()), 'an outlined module must not link to lessons');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written stage has no stage check yet');
     await page.screenshot({ path: join(SHOTS, 'path-band4-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -1248,6 +1248,128 @@ async function run() {
       await noOverflow(page, `advanced drill ${themes}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-advanced-mobile.png') });
+  });
+
+  // ---- positional sacrifices (fourth module of the 1600 to 1800 stage) ----
+  interface PsacFind { id: string; fen: string; solution: string[]; themes: string[] }
+  interface PsacDecisionEntry { id: string; fen: string; move: string; what: 'pawn' | 'exchange'; sound: boolean }
+  interface ShutEntry { id: string; fen: string; square: string; piece: string }
+  const psacBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { psacs: PsacFind[]; psacq: PsacDecisionEntry[]; shut: ShutEntry[] };
+
+  await test('positional sacrifices: five lessons on the path, three of them open, and the practice page lists the six drills', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-4]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const links = await band.locator('a[href*="#/lesson/b4-m4-"]').count();
+    assert(links === 5, `expected 5 lesson links in the fourth module of band 4, found ${links}`);
+    assert(/Positional sacrifices/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the fourth written module');
+    for (const [id, title] of [['b4-m4-pawn', 'Pawn sacrifices for activity'], ['b4-m4-exchange', 'Exchange sacrifices'], ['b4-m4-restricted', 'Exploiting restricted pieces']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-sacrifices-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=psac-themes]').scrollIntoViewIfNeeded();
+    const tiles = page.locator('[data-testid=psac-themes] a[href*="themes="]');
+    assert((await tiles.count()) === 6, `the practice page should offer six positional sacrifice drills, found ${await tiles.count()}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-sacrifice-hub-desktop.png') });
+  });
+
+  await test('sacrifice practice: sound or not? eight decisions, four each way, each with the line in which the material stays gone', desktop, true, async (page) => {
+    const bank = psacBank().psacq;
+    await page.goto(`${BASE}/#/practice/drill?themes=psac-sound&concept=sacrifice.judgement&n=8`, { waitUntil: 'networkidle' });
+    let sound = 0;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=psac-item]');
+      const fen = await drillFen(page);
+      const entry = bank.find((t) => t.fen === fen);
+      assert(entry, `decision ${i + 1} is not in the bank: ${fen}`);
+      assert((await page.locator('[data-testid=psac-item]').getAttribute('data-sound')) === (entry.sound ? 'yes' : 'no'), 'the item should carry the stored answer');
+      assert((await page.locator('[data-testid=psac-item]').getAttribute('data-what')) === entry.what, 'the item should say what is given');
+      if (entry.sound) sound++;
+      // the last one is answered wrongly on purpose
+      const answer = i === 7 ? !entry.sound : entry.sound;
+      await page.locator(`[data-testid=${answer ? 'psac-opt-sound' : 'psac-opt-unsound'}]`).click();
+      await page.waitForSelector('[data-testid=psac-feedback]');
+      const fb = (await page.locator('[data-testid=psac-feedback]').textContent()) ?? '';
+      assert(i === 7 ? /^It is (not )?sound/.test(fb) : /^Right: it is (not )?sound/.test(fb), `decision ${i + 1}: unexpected verdict: ${fb.slice(0, 80)}`);
+      assert(entry.sound ? /still (a pawn|the exchange) behind at the end of this line/.test(fb) : /pawns worse than .+ (a pawn|the exchange) is gone/.test(fb), `decision ${i + 1}: the explanation should show that the material stays gone; got: ${fb.slice(0, 240)}`);
+      if (i === 0) {
+        await page.locator('[data-testid=psac-show-move]').click();
+        await page.waitForFunction((f) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== f, fen);
+        await page.screenshot({ path: join(SHOTS, 'practice-sound-or-not-desktop.png') });
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(sound === 4, `four of the eight sacrifices should be sound, found ${sound}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/7\/8/.test(summary), `seven of eight should be counted as right; summary: ${summary.slice(0, 160)}`);
+  });
+
+  await test('sacrifice practice: a sacrifice is found on the board, and the answer shows the material still gone five moves later', desktop, true, async (page) => {
+    const bank = psacBank().psacs;
+    let entry: PsacFind | undefined;
+    // sessions mix two kinds of question: reload until the first one asks for the move (and needs no promotion)
+    for (let tries = 0; tries < 12 && !entry; tries++) {
+      await page.goto(`${BASE}/#/practice/drill?themes=psac-pawn&concept=sacrifice.pawn-activity&n=8`, { waitUntil: 'networkidle' });
+      if (tries) await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle], [data-testid=psac-item]');
+      if (!(await page.locator('[data-testid=puzzle]').count())) continue;
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      const found = bank.find((p) => p.id === id);
+      assert(found && found.themes[0] === 'pawn-sac', `position ${id} should be a pawn sacrifice to find`);
+      if (found.solution[0].length === 4) entry = found;
+    }
+    assert(entry, 'no session began with a sacrifice to find');
+    await waitFen(page, entry.fen);
+    const prompt = (await page.locator('[data-testid=prompt]').textContent()) ?? '';
+    assert(/has a pawn sacrifice here that the engine prefers to every move that keeps the pawn/.test(prompt), `the question should say that a pawn is to be given; got: ${prompt.slice(0, 160)}`);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=psac-why]');
+    const why = (await page.locator('[data-testid=psac-why]').textContent()) ?? '';
+    assert(/A pawn sacrifice: a pawn went, and five moves into the engine’s line it has not come back/.test(why) && /The best move that keeps the material, .+?, is about \d\.\d of a pawn worse/.test(why), `the answer should show the pawn staying gone and the move that keeps it; got: ${why.slice(0, 260)}`);
+    assert((await page.locator('[data-testid=psac-why]').getAttribute('data-kind')) === 'pawn-sac', 'the explanation should be filed as a pawn sacrifice');
+    await page.screenshot({ path: join(SHOTS, 'practice-pawn-sacrifice-desktop.png') });
+  });
+
+  await test('sacrifice practice: the piece with no safe move is found by clicking it, with a second try after a wrong piece', desktop, true, async (page) => {
+    const bank = psacBank().shut;
+    await page.goto(`${BASE}/#/practice/drill?themes=psac-restricted&concept=sacrifice.restricted&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=shut-item]');
+    const fen = await drillFen(page);
+    const entry = bank.find((t) => t.fen === fen);
+    assert(entry, `the position is not in the bank: ${fen}`);
+    assert((await page.locator('[data-testid=shut-item]').getAttribute('data-square')) === entry.square, 'the item should carry the stored square');
+    // first a king, which is never the answer
+    const c = new Chess(fen!);
+    const king = c.board().flat().find((p) => p && p.type === 'k' && p.color === 'w')!.square;
+    const k = await squareXY(page, king); await page.mouse.click(k.x, k.y);
+    await page.waitForSelector('[data-testid=shut-wrong]');
+    assert(/knights, bishops and rooks only/.test((await page.locator('[data-testid=shut-wrong]').textContent()) ?? ''), 'a click on the king should be answered with a pointer to the right kind of piece');
+    const a = await squareXY(page, entry.square); await page.mouse.click(a.x, a.y);
+    await page.waitForSelector('[data-testid=shut-feedback]');
+    const fb = (await page.locator('[data-testid=shut-feedback]').textContent()) ?? '';
+    assert(/^Found on the second try/.test(fb) && new RegExp(`on ${entry.square} (has (one legal move|\\d+ legal moves)|has no legal move at all)`).test(fb) && /still there, with no safe move, four moves later/.test(fb), `the answer should name the piece and its moves; got: ${fb.slice(0, 260)}`);
+    await page.locator('[data-testid=shut-show-line]').click();
+    await page.waitForFunction((f) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== f, fen);
+    await page.screenshot({ path: join(SHOTS, 'practice-shut-in-desktop.png') });
+  });
+
+  await test('sacrifice practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [themes, concept, marker] of [['psac-pawn', 'sacrifice.pawn-activity', '[data-testid=puzzle], [data-testid=psac-item]'], ['psac-exchange', 'sacrifice.exchange', '[data-testid=puzzle], [data-testid=psac-item]'], ['psac-sound', 'sacrifice.judgement', '[data-testid=psac-item]'],
+      ['psac-initiative', 'sacrifice.initiative', '[data-testid=puzzle]'], ['psac-lasting', 'sacrifice.long-term', '[data-testid=comp-item]'], ['psac-restricted', 'sacrifice.restricted', '[data-testid=shut-item]']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(marker);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      assert(!/Only \d+ verified positions/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), `${themes}: the set should be full`);
+      await noOverflow(page, `sacrifice drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-sacrifice-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

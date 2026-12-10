@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T14:40:34.462Z",
+ "generatedAt": "2026-12-10T16:23:30.814Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -642,6 +642,31 @@
    "errors": 0,
    "warnings": 0,
    "checks": 13
+  },
+  "b4-m4-pawn": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b4-m4-exchange": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b4-m4-initiative": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 22
+  },
+  "b4-m4-lasting": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 3
+  },
+  "b4-m4-restricted": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
   }
  },
  "other": {
