@@ -219,7 +219,15 @@ export const MODULES: ModuleDef[] = [
     ch('Prophylaxis and restricting counterplay', 'Ask what your opponent wants to do, and spend a move on stopping it before you improve your own position.', 'b3-m2-prophylaxis', ['strategy.prophylaxis', 'thinking.opponent-plan']),
     ch('Switching the direction of attack', 'One weakness can be defended. Tie the defender to it, then open a second front as far away as you can.', 'b3-m2-two-weaknesses', ['strategy.two-weaknesses', 'strategy.prophylaxis']),
   ]),
-  m('b3-m3', 3, 3, 'Attacking chess', 'Enough pieces, open lines, right timing.', outline(['Counting attackers and defenders near the king', 'Opening lines', 'Destroying the pawn shield', 'The king in the centre', 'Opposite-side castling and pawn storms', 'Batteries and rook lifts', 'When an attack is premature'])),
+  m('b3-m3', 3, 3, 'Attacking chess', 'Enough pieces, open lines, right timing: how an attack on the king is built, when it works, and when it is a move too early.', [
+    ch('Counting attackers and defenders near the king', 'Choose the square, count both sides honestly, and bring one more piece when the numbers say not yet.', 'b3-m3-count', ['attack.count', 'attack.premature']),
+    ch('Opening lines against the king', 'The hook and the lever, the three answers a defender has, and moving your own pawn out of the way.', 'b3-m3-open-lines', ['attack.open-lines', 'tactics.clearance']),
+    ch('Destroying the pawn shield', 'A piece given up for a pawn in front of the king, followed move by move through the most famous double sacrifice of all.', 'b3-m3-pawn-shield', ['attack.pawn-shield', 'attack.count']),
+    ch('The king in the centre', 'Keep it there, open a file, get there first, and count the pieces in play instead of the pawns.', 'b3-m3-king-centre', ['attack.king-centre', 'opening.king-safety']),
+    ch('Opposite-side castling and pawn storms', 'The pawns on the far wing become attackers, and the race is won by the attack that finds fewer defenders.', 'b3-m3-pawn-storm', ['attack.pawn-storm', 'attack.open-lines']),
+    ch('Batteries and rook lifts', 'Two pieces on one line, the right one in front, and the rook that goes up the board and across.', 'b3-m3-batteries', ['attack.batteries', 'attack.count']),
+    ch('When an attack is premature', 'The defender that simply takes, the count after the sacrifice, the blow in the centre, and five questions to ask first.', 'b3-m3-premature', ['attack.premature', 'strategy.central-breaks']),
+  ]),
   m('b3-m4', 3, 4, 'Defensive chess', 'Active defence and counterattack.', outline(['Active defence', 'Counterattack', 'Trading attackers', 'Defensive sacrifices and returning material', 'Forced defensive moves', 'Escaping dangerous positions'])),
   m('b3-m5', 3, 5, 'Endgames', 'The classical positions.', outline(['Lucena position', 'Philidor position', 'Rook activity', 'Knight versus bishop endings', 'Opposite-coloured bishops', 'Pawn races', 'Advanced opposition, triangulation and zugzwang', 'Converting small material advantages'])),
 

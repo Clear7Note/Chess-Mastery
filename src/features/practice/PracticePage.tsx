@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
-import { ADVANCED_DRILL_THEMES, BLUNDER_CHECK_THEME, BREAKS, CALC_BLURB, CALC_LABEL, CALC_THEMES, DEFENCE, JUDGE, STRATEGY_BLURB, STRATEGY_LABEL, STRATEGY_STRUCTURES, STRATEGY_THEMES, isStrategyTheme, pickStrategy, strategyPoolSize, type BreakPosition, type JudgePosition, type StrategyTheme, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, OPENING_LINE_PREFIX, openingOfTheme, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, calcPool, conceptOf, isCalcTheme, mainTheme, pickCalc, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type CalcTheme, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
+import { ADVANCED_DRILL_THEMES, ATTACK, ATTACK_BLURB, ATTACK_DRILLS, ATTACK_LABEL, ATTACK_MIXED_THEME, SACS, SAC_THEME, attackPoolSize, isAttackDrill, pickAttack, pickSacs, type AttackDrill, type SacPosition, BLUNDER_CHECK_THEME, BREAKS, CALC_BLURB, CALC_LABEL, CALC_THEMES, DEFENCE, JUDGE, STRATEGY_BLURB, STRATEGY_LABEL, STRATEGY_STRUCTURES, STRATEGY_THEMES, isStrategyTheme, pickStrategy, strategyPoolSize, type BreakPosition, type JudgePosition, type StrategyTheme, DETECT_THEME, DRILL_THEMES, OPENING_QUIET, OPENING_LINE_PREFIX, openingOfTheme, PAWN_MOVES, PAWN_MOVE_THEME, POSITIONAL, POSITIONAL_DRILL_THEMES, PRACTICE_META, PUZZLES, QUIET, THEME_COUNTS, TRADES, TRADE_THEME, TRADE_UNEVEN_THEME, UNEVEN_MATERIAL, calcPool, conceptOf, isCalcTheme, mainTheme, pickCalc, pickPawnMoves, pickPuzzles, pickQuiet, pickTrades, themeLabel, type CalcTheme, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
 import type { ReviewStep } from '../../content/schema';
 import { LEVEL_LABEL, conceptMastery, type EvidenceSource } from '../../learning/mastery';
 import { endgameOfTheme } from '../../content/endgames';
@@ -14,14 +14,15 @@ import { Icon, PageHead, pct } from '../../ui/kit';
 import { BlunderItem, CaptureItem, DetectItem, EvaluateItem, OpeningItem, PawnMoveItem, RecallItem, TradeItem, VisualiseItem } from './items';
 import { PuzzlePlayer, type ItemResult } from './PuzzlePlayer';
 import { BreakItem, JudgeItem } from './strategyItems';
+import { SacItem } from './attackItems';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
   prompt?: string; deep?: boolean; safe?: boolean;
-  judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
+  sac?: SacPosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
 
@@ -93,6 +94,39 @@ function strategyItems(theme: StrategyTheme, n: number, concept: string, source:
     : { key: p.brk.id, kind: 'break', concept, unfamiliar: !o.seen[p.brk.id], showTheme: true, source, difficulty: p.brk.rating, brk: p.brk }));
 }
 
+/** the idea each attack drill is evidence for, when the link that opened it names no idea of its own */
+const ATTACK_CONCEPT: Record<AttackDrill, string> = {
+  [ATTACK_MIXED_THEME]: 'attack.count', reinforce: 'attack.batteries', 'line-opening': 'attack.open-lines', 'shield-sacrifice': 'attack.pawn-shield',
+  'king-centre': 'attack.king-centre', 'pawn-storm': 'attack.pawn-storm', [SAC_THEME]: 'attack.premature',
+};
+const ATTACK_PROMPT: Record<Exclude<AttackDrill, typeof SAC_THEME>, (side: string) => string> = {
+  [ATTACK_MIXED_THEME]: (side) => `Count the pieces ${side} has near the enemy king and the pieces that defend it. Then find the move that starts or strengthens the attack. It may be a sacrifice, a pawn move or a quiet move.`,
+  reinforce: (side) => `${side}’s attack is one piece short. Find the quiet move that brings another piece to bear on the king.`,
+  'line-opening': (side) => `${side}’s pieces are ready, and the lines in front of the king are closed. Find the pawn move that opens one.`,
+  'shield-sacrifice': (side) => `${side} can give up a piece for one of the pawns in front of the king. Work out what comes after the recapture, then play it.`,
+  'king-centre': (side) => `The other king is still in the middle. Find the move for ${side} that keeps it there or opens the centre.`,
+  'pawn-storm': (side) => `The kings are on opposite wings. Find the pawn advance for ${side} that opens lines against the king.`,
+};
+const ATTACK_NOTE: Record<AttackDrill, string> = {
+  [ATTACK_MIXED_THEME]: 'The kind of attacking move is hidden: a sacrifice, a pawn lever, a quiet move that adds a piece, or a move against a king in the centre. In each of those positions the engine rates one move clearly above the rest. About one position in four asks a different question: a sacrifice is shown, and you say whether it works.',
+  reinforce: 'Every answer here is a quiet move: no capture and no check. After it, one more piece bears on the squares round the king than before. When you have solved a position, the feedback says whether it was a rook lift, a battery or simply one more piece joining.',
+  'line-opening': 'Every answer here is a pawn move that attacks or takes one of the pawns in front of the king.',
+  'shield-sacrifice': 'Every answer here gives up a piece for a pawn next to the king, on a square where it can be taken. The engine rates it clearly above every other move.',
+  'king-centre': 'In every position the king you are attacking is still on its first rank in the middle and has not castled.',
+  'pawn-storm': 'In every position the kings have castled on opposite sides and the answer is a pawn advance on the wing where the enemy king lives.',
+  [SAC_THEME]: 'Half of these sacrifices are the engine’s own choice and half are at least a pawn and a half worse than its best move. In every position at least two attacking pieces already bear on the king, so the look of the position will not tell you.',
+};
+/** the items of one attack drill */
+function attackItems(theme: AttackDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  if (theme === SAC_THEME) return pickSacs({ n, seen: o.seen, exclude: o.exclude }).map((sac): Item => ({ key: sac.id, kind: 'sac', concept, unfamiliar: !o.seen[sac.id], showTheme: true, source, difficulty: sac.rating, sac }));
+  // the mixed drill is the practice of the chapter on counting: one item in four asks whether a sacrifice works, and shows the count
+  const k = theme === ATTACK_MIXED_THEME && n >= 4 ? Math.floor(n / 4) : 0;
+  const moves = pickAttack(theme, { n: n - k, rating: Math.max(o.rating, 1450), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: theme !== ATTACK_MIXED_THEME, source, difficulty: p.rating, puzzle: p, prompt: ATTACK_PROMPT[theme](sideOf(p.fen)) }));
+  if (!k) return moves;
+  const sacs = pickSacs({ n: k, seen: o.seen, exclude: o.exclude }).map((sac): Item => ({ key: sac.id, kind: 'sac', concept, unfamiliar: !o.seen[sac.id], showTheme: true, source, difficulty: sac.rating, sac }));
+  return [...moves, ...sacs].map((i) => ({ i, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.i);
+}
+
 function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getState>): { title: string; items: Item[]; note?: string } {
   const n = Math.max(1, Math.min(20, parseInt(q.get('n') ?? '8', 10) || 8));
   const mode = q.get('mode') ?? (q.get('themes') ? 'themes' : 'mixed');
@@ -127,6 +161,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(PAWN_MOVE_THEME)) {
       const credit = concept && bankCovers(concept, PAWN_MOVE_THEME) ? concept : 'planning.irreversible';
       return { title: 'Is this pawn move safe?', items: pickPawnMoves({ n, seen }).map((p) => pawnItem(p, credit, 'practice', seen)) };
+    }
+    const atk = themes.find(isAttackDrill);
+    if (atk) {
+      const items = attackItems(atk, n, concept && bankCovers(concept, atk) ? concept : ATTACK_CONCEPT[atk], 'practice', { rating, seen });
+      return { title: ATTACK_LABEL[atk], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : ATTACK_NOTE[atk] };
     }
     const strat = themes.find(isStrategyTheme);
     if (strat) {
@@ -163,6 +202,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (themes.includes(DETECT_THEME)) { for (const it of detectItems(2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.quiet!.id); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       if (themes.includes(TRADE_THEME) || themes.includes(TRADE_UNEVEN_THEME)) { for (const t of pickTrades({ n: 2, uneven: themes.includes(TRADE_UNEVEN_THEME), seen, exclude: used })) { used.add(t.id); items.push({ ...tradeItem(t, d.concept, 'review', seen), key: `${d.concept}-${t.id}` }); } continue; }
       if (themes.includes(PAWN_MOVE_THEME)) { for (const p of pickPawnMoves({ n: 2, seen, exclude: used })) { used.add(p.id); items.push({ ...pawnItem(p, d.concept, 'review', seen), key: `${d.concept}-${p.id}` }); } continue; }
+      const atk = themes.find(isAttackDrill);
+      if (atk) { for (const it of attackItems(atk, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const strat = themes.find(isStrategyTheme);
       if (strat) { for (const it of strategyItems(strat, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const calc = themes.find(isCalcTheme);
@@ -240,7 +281,7 @@ function DrillSession() {
     if (!item || results[idx]) return;
     setResults((rs) => { const c = [...rs]; c[idx] = r; return c; });
     record({ concept: item.concept, source: item.source, ok: r.ok, firstTry: r.firstTry, hints: r.hints, unfamiliar: item.unfamiliar, ms: r.ms, itemId: item.key, difficulty: item.difficulty, category: conceptCategory(item.concept), ...(item.stage ? { stage: item.stage } : {}) });
-    seeItem(item.puzzle?.id ?? item.quiet?.id ?? item.trade?.id ?? item.pawn?.id ?? item.judge?.id ?? item.brk?.id ?? item.key, r.ok);
+    seeItem(item.puzzle?.id ?? item.quiet?.id ?? item.trade?.id ?? item.pawn?.id ?? item.judge?.id ?? item.brk?.id ?? item.sac?.id ?? item.key, r.ok);
   };
   const next = () => setIdx((i) => i + 1);
   const restart = () => { setIdx(0); setResults([]); setRound((r) => r + 1); startRef.current = Date.now(); };
@@ -299,6 +340,7 @@ function DrillSession() {
         {item.kind === 'trade' && <TradeItem trade={item.trade!} {...common} />}
         {item.kind === 'judge' && <JudgeItem pos={item.judge!} structures={item.structures} {...common} />}
         {item.kind === 'break' && <BreakItem pos={item.brk!} {...common} />}
+        {item.kind === 'sac' && <SacItem pos={item.sac!} {...common} />}
         {item.kind === 'pawnmove' && <PawnMoveItem pos={item.pawn!} {...common} />}
       </div>
     </div>
@@ -317,6 +359,7 @@ function Hub() {
   const positional = POSITIONAL_DRILL_THEMES.map(withMastery);
   const calc = CALC_THEMES.filter((t) => calcPool(t).length >= 8).map((t) => ({ t, concept: CALC_CONCEPT[t], m: conceptMastery(CALC_CONCEPT[t], s.evidence) }));
   const strategy = STRATEGY_THEMES.filter((t) => strategyPoolSize(t) >= 8).map((t) => ({ t, concept: STRATEGY_CONCEPT[t], m: conceptMastery(STRATEGY_CONCEPT[t], s.evidence) }));
+  const attack = ATTACK_DRILLS.filter((t) => attackPoolSize(t) >= 8).map((t) => ({ t, concept: ATTACK_CONCEPT[t], m: conceptMastery(ATTACK_CONCEPT[t], s.evidence) }));
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
   const week = attempts.filter((e) => Date.now() - e.t < 7 * 86400000);
   return (
@@ -406,8 +449,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {attack.length > 0 && (<>
+        <h2>Attacking chess</h2>
+        <p className="muted">The drills of the attacking chess module of the 1400–1600 stage. In the first six the engine rates one attacking move at least half a pawn above every other, and the move wins no more than a pawn on the spot; in the last you decide whether a sacrifice in front of the king works.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="attack-themes">
+          {attack.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{ATTACK_LABEL[t]}</h3>
+              <p>{ATTACK_BLURB[t]}</p>
+              <p className="tiny muted">{attackPoolSize(t)} positions</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions and {BREAKS.length} pawn-break decisions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {ATTACK.length} attacking positions and {SACS.length} sacrifice decisions, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

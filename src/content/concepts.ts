@@ -107,6 +107,14 @@ export const CONCEPTS: Concept[] = [
   c('strategy.colour-complex', 'Weak colour complexes', 'evaluation', 'When the bishop of one colour is gone and the pawns stand on the other, a whole set of squares has no defender.', 3),
   c('strategy.prophylaxis', 'Prophylaxis', 'planning', 'Asking what the opponent wants to do, and spending a move to stop it before improving your own position.', 3),
   c('strategy.two-weaknesses', 'Switching the attack: the second weakness', 'planning', 'One weakness can be defended. Stretch the defence with a second one on the other side of the board.', 3),
+  // Band 3, module 3 — attacking chess
+  c('attack.count', 'Counting attackers and defenders near the king', 'attack', 'An attack needs more pieces at the king than the defender has there. Count both before you commit.', 3),
+  c('attack.open-lines', 'Opening lines against the king', 'attack', 'Pieces attack along files and diagonals. A pawn lever or a sacrifice opens the one that leads to the king.', 3),
+  c('attack.pawn-shield', 'Destroying the pawn shield', 'attack', 'The sacrifices on h7, g7, f7 and h6: what each one needs before it works.', 3),
+  c('attack.king-centre', 'The king in the centre', 'attack', 'An uncastled king is a target only while the centre can be opened. Open it before he gets away.', 3),
+  c('attack.pawn-storm', 'Opposite-side castling and pawn storms', 'attack', 'With the kings on different wings the pawns can advance, and the attack that arrives first usually wins.', 3),
+  c('attack.batteries', 'Batteries and rook lifts', 'attack', 'Lining up two pieces on one line, and bringing a rook to the attack along the third rank.', 3),
+  c('attack.premature', 'When an attack is premature', 'decisions', 'Too few pieces, an open centre, or a king that can run: the signs that an attack will only lose time or material.', 3),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),
@@ -133,4 +141,5 @@ export const THEME_CONCEPT: Record<string, string> = {
   'open-file': 'structure.files', outpost: 'structure.outposts', 'weak-pawn': 'structure.weak-pawns', 'passed-pawn': 'structure.passed-pawns',
   'pawn-lever': 'structure.chains', 'bishop-activity': 'pieces.bishops', 'seventh-rank': 'pieces.seventh-rank', space: 'strategy.space',
   'worst-piece': 'planning.worst-piece', defence: 'calc.defence',
+  reinforce: 'attack.batteries', 'line-opening': 'attack.open-lines', 'shield-sacrifice': 'attack.pawn-shield', 'king-centre': 'attack.king-centre', 'pawn-storm': 'attack.pawn-storm',
 };

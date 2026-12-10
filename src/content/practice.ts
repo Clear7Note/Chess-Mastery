@@ -11,6 +11,7 @@ import { THEME_CONCEPT } from './concepts';
 import { OPENINGS } from './openings';
 import { computeShape, type PuzzleShape } from './calcshape';
 import type { StructureId } from '../chess/structures';
+import { ATTACK_THEMES, type AttackTheme } from '../chess/attack';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -20,8 +21,9 @@ export interface Puzzle {
   /**
    * positional: a quiet position in which one move that is neither a capture nor a check is clearly best.
    * defence: nothing is to be won; one move holds the position and every other move is at least two pawns worse.
+   * attack: one attacking move against the king is clearly best, and it does not win material on the spot.
    */
-  kind?: 'positional' | 'defence';
+  kind?: 'positional' | 'defence' | 'attack';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -54,7 +56,13 @@ export interface BreakPosition {
   st: StructureId; rating: number; source: 'generated';
 }
 
-const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+/** "does the sacrifice work?": a piece can take a pawn of the king's shelter and be taken back; the engine either makes it its choice or rates it at least 1.5 pawns worse */
+export interface SacPosition {
+  id: string; fen: string; move: string; sound: boolean; /** centipawns worse than the best move */ loss: number; /** the engine's score after the sacrifice, for the side that makes it */ score: number;
+  best: string; line: string[]; bestLine: string[]; rating: number; source: 'generated';
+}
+
+const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -64,6 +72,9 @@ export const DEFENCE: Puzzle[] = raw.defence ?? [];
 export const TRADES: TradePosition[] = raw.trades ?? [];
 export const PAWN_MOVES: PawnMovePosition[] = raw.pawnMoves ?? [];
 export const JUDGE: JudgePosition[] = raw.judge ?? [];
+/** "find the attacking move": kept apart from the tactical pool, because the move starts an attack and wins nothing at once */
+export const ATTACK: Puzzle[] = raw.attack ?? [];
+export const SACS: SacPosition[] = raw.sacs ?? [];
 export const BREAKS: BreakPosition[] = raw.breaks ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
@@ -130,9 +141,32 @@ export const STRATEGY_BLURB: Record<StrategyTheme, string> = {
   'structure-majority': 'Positions with an extra pawn on one wing, and Carlsbad positions with the minority attack in the air. Judge who stands better, and decide whether the pawn advance is ready.',
   'structure-colour': 'Positions in which one king has lost the bishop that guarded the squares round it. Judge whether the weak squares matter here, or whether nothing can get to them.',
 };
+/**
+ * The drills of the attacking-chess module of stage 3. Five are sets of attacking positions sorted by the kind of
+ * move that is best; "attack-mixed" is all of them with the kind hidden; "sac-or-not" is a decision with two answers.
+ */
+export const ATTACK_MIXED_THEME = 'attack-mixed';
+export const SAC_THEME = 'sac-or-not';
+export const ATTACK_DRILLS = [ATTACK_MIXED_THEME, ...ATTACK_THEMES, SAC_THEME] as const;
+export type AttackDrill = AttackTheme | typeof ATTACK_MIXED_THEME | typeof SAC_THEME;
+export const isAttackDrill = (t: string): t is AttackDrill => (ATTACK_DRILLS as readonly string[]).includes(t);
+export const isAttackTheme = (t: string): t is AttackTheme => (ATTACK_THEMES as string[]).includes(t);
+export const ATTACK_LABEL: Record<AttackDrill, string> = {
+  [ATTACK_MIXED_THEME]: 'Find the attacking move', reinforce: 'Bring another piece to the attack', 'line-opening': 'Open a line to the king', 'shield-sacrifice': 'Sacrifice on the king’s shelter',
+  'king-centre': 'The king in the centre', 'pawn-storm': 'Pawn storms', [SAC_THEME]: 'Does the sacrifice work?',
+};
+export const ATTACK_BLURB: Record<AttackDrill, string> = {
+  [ATTACK_MIXED_THEME]: 'One attacking move is clearly best, and you are not told what kind. Count the pieces near the king on both sides before you look for it.',
+  reinforce: 'The attack is one piece short. Find the quiet move that brings another piece to bear on the king: a rook lifted along the third rank, a queen joining a bishop, a knight coming closer.',
+  'line-opening': 'Your pieces are ready and the lines are closed. Find the pawn move that opens a file or a diagonal in front of the king.',
+  'shield-sacrifice': 'A piece gives itself up for one of the pawns in front of the king. Work out what comes after the recapture before you play it.',
+  'king-centre': 'The other king has not castled. Find the move that keeps it in the middle or opens the centre before it gets away.',
+  'pawn-storm': 'The kings have castled on opposite sides. Find the pawn advance that opens lines first.',
+  [SAC_THEME]: 'A piece can be given up for a pawn in front of the king. Half of these sacrifices are the engine’s choice and half lose at least a pawn and a half. Count attackers and defenders, then decide.',
+};
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL, ...STRATEGY_LABEL,
+  ...CALC_LABEL, ...STRATEGY_LABEL, ...ATTACK_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -303,4 +337,26 @@ export function pickStrategy(theme: StrategyTheme, o: { n: number; seen?: Seen; 
   const judged = pickJudge({ ...o, theme, n: o.n - breaks.length, rand });
   const more = theme !== 'judge' && judged.length + breaks.length < o.n ? pickBreaks({ ...o, theme, n: o.n - judged.length - breaks.length, exclude: new Set([...(o.exclude ?? []), ...breaks.map((b) => b.id)]), rand }) : [];
   return shuffled([...judged.map((judge): StrategyPick => ({ ask: 'judge', judge })), ...[...breaks, ...more].map((brk): StrategyPick => ({ ask: 'break', brk }))], rand);
+}
+
+// ---- attack drills (stage 3, attacking chess) ----
+/** every position an attack drill can draw on */
+export const attackPool = (theme: AttackDrill): Puzzle[] => (theme === SAC_THEME ? [] : theme === ATTACK_MIXED_THEME ? ATTACK : ATTACK.filter((p) => p.themes.includes(theme)));
+export const attackPoolSize = (theme: AttackDrill) => (theme === SAC_THEME ? SACS.length : attackPool(theme).length);
+/** "Does the sacrifice work?" positions, half sound and half not. */
+export function pickSacs(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): SacPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = SACS.filter((t) => !o.exclude?.has(t.id));
+  return balanced(pool.filter((t) => t.sound), pool.filter((t) => !t.sound), o.n, o.seen, rand);
+}
+/** Attacking positions of one kind, or of all kinds in equal shares for the mixed drill. */
+export function pickAttack(theme: AttackDrill, o: { n: number; rating?: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  if (theme === SAC_THEME) return [];
+  if (theme !== ATTACK_MIXED_THEME) return pickPuzzles({ pool: attackPool(theme), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand });
+  // one of each kind in turn, so that the commonest kind does not fill the set
+  const by = ATTACK_THEMES.map((t) => pickPuzzles({ pool: attackPool(t), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand }));
+  const out: Puzzle[] = [];
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (const b of shuffled(by, rand)) if (i < b.length && out.length < o.n) out.push(b[i]);
+  return shuffled(out, rand);
 }

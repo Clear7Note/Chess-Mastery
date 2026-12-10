@@ -5,6 +5,7 @@ import { Chess, formatLine, tryChess, tryMove, uciLineToSan, uciOf, type Square 
 import { describeChange, whatChanged } from '../../chess/insight';
 import { positionalFactsFor } from '../../chess/positional';
 import { CONCEPT_BY_ID } from '../../content/concepts';
+import { describeAttackMove } from '../../chess/attack';
 import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
@@ -143,6 +144,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const ann = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : undefined;
   const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
   const done = status === 'solved' || status === 'shown';
+  const attackWhy = useMemo(() => (done && puzzle.kind === 'attack' ? describeAttackMove(puzzle.fen, puzzle.solution[0]) : null), [done, puzzle]);
   const altLine = useMemo(() => (defence && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
@@ -182,6 +184,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
+                {attackWhy && <p className="small" style={{ margin: 0 }} data-testid="attack-why"><b>What kind of move it was:</b> {attackWhy}</p>}
                 {why.length > 0 && <div data-testid="positional-why"><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What this move does (read off the board)</div><ul className="bullets small">{why.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 {facts.length > 0 && <div><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What the first move did (computed from the board)</div><ul className="bullets small">{facts.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 <div className="row">
