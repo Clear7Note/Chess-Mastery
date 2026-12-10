@@ -5,6 +5,7 @@ import { Chess, formatLine, tryChess, tryMove, uciLineToSan, uciOf, type Square 
 import { describeChange, whatChanged } from '../../chess/insight';
 import { positionalFactsFor } from '../../chess/positional';
 import { CONCEPT_BY_ID } from '../../content/concepts';
+import { describeDefence, METHOD_NAME } from '../../chess/defence';
 import { describeAttackMove } from '../../chess/attack';
 import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
@@ -145,6 +146,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
   const done = status === 'solved' || status === 'shown';
   const attackWhy = useMemo(() => (done && puzzle.kind === 'attack' ? describeAttackMove(puzzle.fen, puzzle.solution[0]) : null), [done, puzzle]);
+  // defensive-chess positions: what was threatened, and by which method the saving move meets it
+  const defendHow = useMemo(() => {
+    if (!(done && defence && puzzle.method && puzzle.line)) return null;
+    const pf = puzzle.fen.split(' '); pf[1] = pf[1] === 'w' ? 'b' : 'w'; pf[3] = '-';
+    const passed = pf.join(' ');
+    const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
+    return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
+  }, [done, defence, puzzle]);
   const altLine = useMemo(() => (defence && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
@@ -184,6 +193,12 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
+                {defendHow && (
+                  <div className="small" data-testid="defence-how">
+                    <p style={{ margin: 0 }}><b>{defendHow.threat.length ? 'The threat:' : 'The danger:'}</b> {defendHow.threat.length ? <>if it were {solver === 'w' ? 'Black' : 'White'}’s move, the engine would play {formatLine(defendHow.passed, defendHow.threat)}.</> : <>{solver === 'w' ? 'White' : 'Black'} is in check and has to answer it.</>}</p>
+                    <p style={{ margin: '6px 0 0' }}><b>{defendHow.name}.</b> {defendHow.text}{defendHow.line.length > 1 ? <> The engine’s line: {formatLine(puzzle.fen, defendHow.line)}.</> : null}</p>
+                  </div>
+                )}
                 {attackWhy && <p className="small" style={{ margin: 0 }} data-testid="attack-why"><b>What kind of move it was:</b> {attackWhy}</p>}
                 {why.length > 0 && <div data-testid="positional-why"><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What this move does (read off the board)</div><ul className="bullets small">{why.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 {facts.length > 0 && <div><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What the first move did (computed from the board)</div><ul className="bullets small">{facts.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
@@ -201,6 +216,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : defence && puzzle.method
+              ? 'Position from a game the engine played against itself, started from a sharp opening. Stockfish searches at three depths, the deepest 16, agree on one move that holds and rate every other move at least a pawn and a half worse. The method named after the answer is read off the board by a program. Not hand-reviewed.'
               : defence
               ? 'Position from a game simulated by the engine. Stockfish search at depth 16 finds one move that holds the balance and rates every other move at least two pawns worse. Not hand-reviewed.'
               : `${puzzle.source === 'composed' ? 'Composed training position built around one pattern.' : 'Position from a game simulated by the engine.'} Solution verified by Stockfish search; not hand-reviewed. Estimated difficulty ${puzzle.rating}.`}

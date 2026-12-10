@@ -12,6 +12,7 @@ import { OPENINGS } from './openings';
 import { computeShape, type PuzzleShape } from './calcshape';
 import type { StructureId } from '../chess/structures';
 import { ATTACK_THEMES, type AttackTheme } from '../chess/attack';
+import { DEFENCE_METHODS, METHOD_NAME, type DefenceMethod } from '../chess/defence';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -32,6 +33,12 @@ export interface Puzzle {
   gap?: number; alt?: string; altLine?: string[];
   /** defence only: the position before and the move that created the problem, when the position was reached by one move from a bank position */
   last?: { fen: string; move: string };
+  /**
+   * defending positions of the defensive-chess module: the method of the saving move (src/chess/defence.ts), the
+   * engine's line after it (the saving move first), the move the opponent would play if the defender passed and the
+   * line after that (absent when the defender is in check), and the engine's score for the defender after the saving move
+   */
+  method?: DefenceMethod; line?: string[]; threat?: string; threatLine?: string[]; score?: number;
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
 /** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
@@ -62,7 +69,14 @@ export interface SacPosition {
   best: string; line: string[]; bestLine: string[]; rating: number; source: 'generated';
 }
 
-const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+/** "take it, or leave it?": a piece has just been sacrificed in front of the king; the best capture and the best move that leaves it differ by at least a pawn */
+export interface TakePosition {
+  id: string; fen: string; /** the square the sacrificed piece stands on */ square: string; verdict: 'take' | 'decline';
+  take: string; takeLine: string[]; decline: string; declineLine: string[];
+  /** centipawns for the defender after the best capture and after the best move that leaves the piece, at depth 16 */
+  scoreTake: number; scoreDecline: number; sound: boolean; last: { fen: string; move: string }; rating: number; source: string;
+}
+const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -75,6 +89,9 @@ export const JUDGE: JudgePosition[] = raw.judge ?? [];
 /** "find the attacking move": kept apart from the tactical pool, because the move starts an attack and wins nothing at once */
 export const ATTACK: Puzzle[] = raw.attack ?? [];
 export const SACS: SacPosition[] = raw.sacs ?? [];
+/** "find the move that holds": the defender is under a real threat and one move meets it; sorted by the method of defence */
+export const DEFEND: Puzzle[] = raw.defend ?? [];
+export const TAKES: TakePosition[] = raw.takes ?? [];
 export const BREAKS: BreakPosition[] = raw.breaks ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
@@ -164,9 +181,39 @@ export const ATTACK_BLURB: Record<AttackDrill, string> = {
   'pawn-storm': 'The kings have castled on opposite sides. Find the pawn advance that opens lines first.',
   [SAC_THEME]: 'A piece can be given up for a pawn in front of the king. Half of these sacrifices are the engine’s choice and half lose at least a pawn and a half. Count attackers and defenders, then decide.',
 };
+
+// ---- defence drills (stage 3, defensive chess) ----
+/**
+ * The drills of the defensive-chess module of stage 3. Four are sets of defending positions sorted by the method of
+ * the saving move, "defend-escape" joins the king walks and the perpetual checks, "defend-mixed" is every method
+ * with the method hidden, and "take-or-decline" is a decision with two answers.
+ */
+export const DEFEND_MIXED_THEME = 'defend-mixed';
+export const TAKE_THEME = 'take-or-decline';
+export const DEFEND_DRILLS = [DEFEND_MIXED_THEME, 'defend-active', 'defend-counter', 'defend-trade', 'defend-return', 'defend-escape', TAKE_THEME] as const;
+export type DefendDrill = typeof DEFEND_DRILLS[number];
+export const isDefendDrill = (t: string): t is DefendDrill => (DEFEND_DRILLS as readonly string[]).includes(t);
+/** the methods each drill draws on */
+export const DEFEND_METHODS: Record<Exclude<DefendDrill, typeof TAKE_THEME>, DefenceMethod[]> = {
+  [DEFEND_MIXED_THEME]: ['active', 'counter', 'trade', 'return', 'run', 'perpetual', 'parry'],
+  'defend-active': ['active'], 'defend-counter': ['counter'], 'defend-trade': ['trade'], 'defend-return': ['return'], 'defend-escape': ['run', 'perpetual'],
+};
+export const DEFEND_LABEL: Record<DefendDrill, string> = {
+  [DEFEND_MIXED_THEME]: 'Find the move that holds', 'defend-active': 'Defend with a threat', 'defend-counter': 'Counterattack', 'defend-trade': 'Trade off an attacker',
+  'defend-return': 'Give material back', 'defend-escape': 'Escape with the king', [TAKE_THEME]: 'Take it, or leave it?',
+};
+export const DEFEND_BLURB: Record<DefendDrill, string> = {
+  [DEFEND_MIXED_THEME]: 'You are under a real threat and one move meets it. You are not told how: by a threat of your own, an exchange, a king move, or by giving something back.',
+  'defend-active': 'One move meets the threat and makes a threat of its own at the same time. Find it, and see why the quieter defences fail.',
+  'defend-counter': 'The threat cannot be parried well, and it does not have to be. Find the move that lets the opponent carry it out and hits harder somewhere else.',
+  'defend-trade': 'An attack needs its pieces. Find the exchange that takes one of them off the board.',
+  'defend-return': 'Holding on to everything loses. Find the move that gives material back and ends the danger. About half the positions ask a different question: a piece has just been sacrificed, and you say whether to take it.',
+  'defend-escape': 'No piece can save the king, so it saves itself: by walking away from the attack, or by giving checks that never end.',
+  [TAKE_THEME]: 'A piece has just been sacrificed in front of your king. In half of these positions taking it is right and in half it loses at least a pawn against the best way to decline. Decide.',
+};
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL, ...STRATEGY_LABEL, ...ATTACK_LABEL,
+  ...CALC_LABEL, ...STRATEGY_LABEL, ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -337,6 +384,29 @@ export function pickStrategy(theme: StrategyTheme, o: { n: number; seen?: Seen; 
   const judged = pickJudge({ ...o, theme, n: o.n - breaks.length, rand });
   const more = theme !== 'judge' && judged.length + breaks.length < o.n ? pickBreaks({ ...o, theme, n: o.n - judged.length - breaks.length, exclude: new Set([...(o.exclude ?? []), ...breaks.map((b) => b.id)]), rand }) : [];
   return shuffled([...judged.map((judge): StrategyPick => ({ ask: 'judge', judge })), ...[...breaks, ...more].map((brk): StrategyPick => ({ ask: 'break', brk }))], rand);
+}
+
+// ---- defence drills: picking ----
+/** every position a defence drill can draw on */
+export const defendPool = (theme: DefendDrill): Puzzle[] => (theme === TAKE_THEME ? [] : DEFEND.filter((p) => !!p.method && DEFEND_METHODS[theme].includes(p.method)));
+export const defendPoolSize = (theme: DefendDrill) => (theme === TAKE_THEME ? TAKES.length : defendPool(theme).length);
+/** "Take it, or leave it?" positions, half of each answer. */
+export function pickTakes(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TakePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = TAKES.filter((t) => !o.exclude?.has(t.id));
+  return balanced(pool.filter((t) => t.verdict === 'take'), pool.filter((t) => t.verdict === 'decline'), o.n, o.seen, rand);
+}
+/** Defending positions of one method, or of every method in equal shares for the mixed drill and the escape drill. */
+export function pickDefend(theme: DefendDrill, o: { n: number; rating?: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  if (theme === TAKE_THEME) return [];
+  const methods = DEFEND_METHODS[theme];
+  if (methods.length === 1) return pickPuzzles({ pool: defendPool(theme), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand });
+  // one of each method in turn, so that the commonest method does not fill the set
+  const by = methods.map((m) => pickPuzzles({ pool: DEFEND.filter((p) => p.method === m), n: o.n, rating: o.rating, seen: o.seen, exclude: o.exclude, rand }));
+  const out: Puzzle[] = [];
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (const b of shuffled(by, rand)) if (i < b.length && out.length < o.n) out.push(b[i]);
+  return shuffled(out, rand);
 }
 
 // ---- attack drills (stage 3, attacking chess) ----

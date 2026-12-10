@@ -793,6 +793,133 @@ async function run() {
     await page.screenshot({ path: join(SHOTS, 'practice-attack-mobile.png') });
   });
 
+  type DefendEntry = { id: string; fen: string; solution: string[]; method: string; threat?: string };
+  const defendBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { defend: DefendEntry[] }).defend;
+  const METHOD_NAMES = /Active defence|Counterattack|Trading an attacker|Giving material back|The king walks away|Perpetual check|A plain parry/;
+  /** plays the saving move of the defending position on screen and returns its entry */
+  async function solveDefend(page: Page, bank: DefendEntry[]) {
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry, `position ${id} is not in the defending set`);
+    await waitFen(page, entry.fen);
+    await page.waitForFunction(() => !/Watch the last move/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=defence-how]');
+    assert(/solved|checkmate/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), `${id}: the stored move should be accepted`);
+    return entry;
+  }
+
+  await test('defensive chess: the module is on the learning path, and its first and last lessons open', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
+    const text = (await page.locator('.page').textContent()) ?? '';
+    for (const title of ['Active defence', 'Counterattack', 'Trading attackers', 'Defensive sacrifices and returning material', 'Forced defensive moves', 'Escaping dangerous positions']) assert(text.includes(title), `the lessons page should list "${title}"`);
+    await page.goto(`${BASE}/#/lesson/b3-m4-active`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/Active defence/.test((await page.locator('body').textContent()) ?? ''), 'the first defensive lesson should open');
+    await page.screenshot({ path: join(SHOTS, 'lesson-defence-desktop.png') });
+    await page.goto(`${BASE}/#/lesson/b3-m4-escape`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/Escaping dangerous positions/.test((await page.locator('body').textContent()) ?? ''), 'the last defensive lesson should open');
+  });
+
+  await test('defence practice: take it, or leave it? four of each, each with both lines and the count', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=defend-themes]');
+    for (const t of ['defend-mixed', 'defend-active', 'defend-counter', 'defend-trade', 'defend-return', 'defend-escape', 'take-or-decline']) assert(await page.locator(`[data-testid=defend-themes] [data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    await page.locator('[data-testid=defend-themes]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'practice-defence-tiles-desktop.png') });
+    await page.goto(`${BASE}/#/practice/drill?themes=take-or-decline&concept=defence.accept&n=8`, { waitUntil: 'networkidle' });
+    let take = 0, leave = 0;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=take-opt-take]:not([disabled])');
+      const right = (await page.locator('[data-testid=take-item]').getAttribute('data-verdict')) === 'take';
+      if (right) take++; else leave++;
+      // the first question is answered wrongly on purpose
+      const say = i === 0 ? !right : right;
+      await page.locator(`[data-testid=take-opt-${say ? 'take' : 'decline'}]`).click();
+      await page.waitForSelector('[data-testid=take-feedback]');
+      const text = (await page.locator('[data-testid=take-feedback]').textContent()) ?? '';
+      if (i === 0) assert(!/Right:/.test(text) && /It should be (taken|left alone)/.test(text), `a wrong answer should be corrected; got: ${text.slice(0, 120)}`);
+      else assert(right ? /Right: take it/.test(text) && /The best way to decline/.test(text) : /Right: leave it/.test(text) && /Taking loses more/.test(text), `the stored answer should be confirmed with both lines; got: ${text.slice(0, 160)}`);
+      assert(/The count near the king on [a-h][1-8]/.test((await page.locator('[data-testid=take-count]').textContent()) ?? ''), 'the answer should count the pieces near the king');
+      if (i === 1) {
+        const before = await drillFen(page);
+        await page.locator('[data-testid=take-show-take]').click();
+        await page.waitForFunction((b) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== b, before);
+        await page.screenshot({ path: join(SHOTS, 'practice-take-desktop.png') });
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(take === 4 && leave === 4, `a set of eight should hold four pieces to take and four to leave, not ${take} and ${leave}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/7\/8/.test(summary), `seven of eight should be counted as right; summary: ${summary.slice(0, 160)}`);
+    assert(/Accepting or declining a sacrifice/.test(summary), 'the session should be credited to accepting or declining a sacrifice');
+  });
+
+  await test('defence practice: the mixed set hides the method, and each solved position names it with the threat', desktop, true, async (page) => {
+    const bank = defendBank();
+    await page.goto(`${BASE}/#/practice/drill?themes=defend-mixed&concept=defence.forced&n=7`, { waitUntil: 'networkidle' });
+    const methods = new Set<string>();
+    for (let i = 0; i < 7; i++) {
+      await page.waitForSelector('[data-testid=puzzle]');
+      await page.waitForFunction(() => !/Watch the last move/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+      assert(/Name it first/.test((await page.locator('[data-testid=prompt]').textContent()) ?? ''), 'the mixed set should ask for the threat first');
+      const entry = await solveDefend(page, bank);
+      methods.add(entry.method);
+      const how = (await page.locator('[data-testid=defence-how]').textContent()) ?? '';
+      assert(METHOD_NAMES.test(how), `the answer should name the method; got: ${how.slice(0, 160)}`);
+      assert(entry.threat ? /The threat: if it were (White|Black)’s move, the engine would play/.test(how) : /The danger: (White|Black) is in check/.test(how), `the answer should say what was threatened; got: ${how.slice(0, 160)}`);
+      assert(/Why only this move/.test((await page.locator('[data-testid=defence-why]').textContent()) ?? ''), 'the answer should show the second-best move');
+      if (i === 0) await page.screenshot({ path: join(SHOTS, 'practice-defence-desktop.png') });
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(methods.size === 7, `a set of seven should hold one position of each method, not only ${[...methods].join(', ')}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/7\/7/.test(summary), `seven of seven should be counted as right; summary: ${summary.slice(0, 160)}`);
+    assert(/Forced defensive moves/.test(summary), 'the session should be credited to forced defensive moves');
+  });
+
+  await test('defence practice: the giving-back set holds four moves to find and four pieces to take or leave', desktop, true, async (page) => {
+    const bank = defendBank();
+    await page.goto(`${BASE}/#/practice/drill?themes=defend-return&concept=defence.return-material&n=8`, { waitUntil: 'networkidle' });
+    let moves = 0, takes = 0;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=puzzle], [data-testid=take-item]');
+      if (await page.locator('[data-testid=take-item]').count()) {
+        takes++;
+        const right = (await page.locator('[data-testid=take-item]').getAttribute('data-verdict')) === 'take';
+        await page.locator(`[data-testid=take-opt-${right ? 'take' : 'decline'}]`).click();
+        await page.waitForSelector('[data-testid=take-feedback]');
+      } else {
+        moves++;
+        const entry = await solveDefend(page, bank);
+        assert(entry.method === 'return', `${entry.id} should come from the giving-back set`);
+        assert(/gives material back: \d+ points? within two moves/.test((await page.locator('[data-testid=defence-how]').textContent()) ?? ''), 'the answer should say how much was given back');
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(moves === 4 && takes === 4, `a set of eight should hold four moves and four decisions, not ${moves} and ${takes}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/8\/8/.test(summary), `eight of eight should be counted as right; summary: ${summary.slice(0, 160)}`);
+    assert(/Giving material back/.test(summary), 'the session should be credited to giving material back');
+  });
+
+  await test('defence practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [themes, concept, marker] of [['defend-active', 'defence.active', 'puzzle'], ['defend-counter', 'defence.counter', 'puzzle'], ['defend-trade', 'defence.trade-attackers', 'puzzle'], ['defend-return', 'defence.return-material', 'drill'],
+      ['defend-mixed', 'defence.forced', 'puzzle'], ['defend-escape', 'defence.escape', 'puzzle'], ['take-or-decline', 'defence.accept', 'take-item']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(`[data-testid=${marker}]`);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      assert(!/Only \d+ verified positions/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), `${themes}: the set should be full`);
+      await noOverflow(page, `defence drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-defence-mobile.png') });
+  });
+
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/analysis`, { waitUntil: 'networkidle' });
     await page.fill('[data-testid=pgn-input]', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 1-0');

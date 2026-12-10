@@ -95,6 +95,9 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 3 attacking chess: attacking positions sorted by the kind of move that is best, and the sacrifice decision (see pickAttack in content/practice.ts)
   'attack.count': ['attack-mixed'], 'attack.open-lines': ['line-opening'], 'attack.pawn-shield': ['shield-sacrifice'], 'attack.king-centre': ['king-centre'],
   'attack.pawn-storm': ['pawn-storm'], 'attack.batteries': ['reinforce'], 'attack.premature': ['sac-or-not'],
+  // stage 3 defensive chess: defending positions sorted by the method of the saving move, and the accept-or-decline decision (see pickDefend in content/practice.ts)
+  'defence.active': ['defend-active'], 'defence.counter': ['defend-counter'], 'defence.trade-attackers': ['defend-trade'], 'defence.return-material': ['defend-return'],
+  'defence.forced': ['defend-mixed'], 'defence.escape': ['defend-escape'], 'defence.accept': ['take-or-decline'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?

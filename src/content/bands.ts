@@ -228,7 +228,14 @@ export const MODULES: ModuleDef[] = [
     ch('Batteries and rook lifts', 'Two pieces on one line, the right one in front, and the rook that goes up the board and across.', 'b3-m3-batteries', ['attack.batteries', 'attack.count']),
     ch('When an attack is premature', 'The defender that simply takes, the count after the sacrifice, the blow in the centre, and five questions to ask first.', 'b3-m3-premature', ['attack.premature', 'strategy.central-breaks']),
   ]),
-  m('b3-m4', 3, 4, 'Defensive chess', 'Active defence and counterattack.', outline(['Active defence', 'Counterattack', 'Trading attackers', 'Defensive sacrifices and returning material', 'Forced defensive moves', 'Escaping dangerous positions'])),
+  m('b3-m4', 3, 4, 'Defensive chess', 'Name the threat, then answer it in the way that costs least: with a move that also attacks, with a bigger threat, with an exchange, with material given back, or with the king’s own feet.', [
+    ch('Active defence', 'The defending move that also attacks something, so the opponent has to answer you before he can go on.', 'b3-m4-active', ['defence.active', 'awareness.threats']),
+    ch('Counterattack', 'When to answer a threat with a bigger one, how to count who gets there first, and the check that changes nothing.', 'b3-m4-counter', ['defence.counter', 'defence.active']),
+    ch('Trading attackers', 'An attack is its pieces. Find the one it cannot do without and exchange it: capture, offer, or oppose.', 'b3-m4-trade', ['defence.trade-attackers', 'planning.trades']),
+    ch('Defensive sacrifices and returning material', 'Extra material is for spending. Give back the least that ends the attack, and decide whether an offered piece should be taken.', 'b3-m4-return', ['defence.return-material', 'defence.accept']),
+    ch('Forced defensive moves', 'Take, block, guard, move, counter: list every answer, test each against the reply, and play the one that is left.', 'b3-m4-forced', ['defence.forced', 'awareness.threats']),
+    ch('Escaping dangerous positions', 'The king that walks away in time, the enemy pawn used as a shield, and the checks that never end.', 'b3-m4-escape', ['defence.escape']),
+  ]),
   m('b3-m5', 3, 5, 'Endgames', 'The classical positions.', outline(['Lucena position', 'Philidor position', 'Rook activity', 'Knight versus bishop endings', 'Opposite-coloured bishops', 'Pawn races', 'Advanced opposition, triangulation and zugzwang', 'Converting small material advantages'])),
 
   m('b4-m1', 4, 1, 'Strategic evaluation', 'Weighing every factor and judging compensation.', outline(['The evaluation factors together', 'Long-term versus temporary advantages', 'Understanding compensation', 'Choosing a plan consistent with the position'])),

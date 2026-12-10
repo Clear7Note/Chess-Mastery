@@ -115,6 +115,14 @@ export const CONCEPTS: Concept[] = [
   c('attack.pawn-storm', 'Opposite-side castling and pawn storms', 'attack', 'With the kings on different wings the pawns can advance, and the attack that arrives first usually wins.', 3),
   c('attack.batteries', 'Batteries and rook lifts', 'attack', 'Lining up two pieces on one line, and bringing a rook to the attack along the third rank.', 3),
   c('attack.premature', 'When an attack is premature', 'decisions', 'Too few pieces, an open centre, or a king that can run: the signs that an attack will only lose time or material.', 3),
+  // Band 3, module 4 — defensive chess
+  c('defence.active', 'Active defence', 'defense', 'Meeting a threat with a move that makes one of its own, so that the defender is not the only one with something to answer.', 3),
+  c('defence.counter', 'Counterattack', 'defense', 'Letting the opponent carry out a threat because your own is bigger or faster, and knowing when that is true.', 3),
+  c('defence.trade-attackers', 'Trading attackers', 'defense', 'An attack runs on pieces. Exchanging the most dangerous one often ends it, even at a small price.', 3),
+  c('defence.return-material', 'Giving material back', 'defense', 'Material won can be spent: returning it at the right moment to end an attack, and the defensive sacrifice.', 3),
+  c('defence.accept', 'Accepting or declining a sacrifice', 'defense', 'Take the piece when you can see no forced win for the attacker; decline when the capture opens the line that mates.', 3),
+  c('defence.forced', 'Forced defensive moves', 'defense', 'Recognising that only one move holds, by listing every way to meet the threat and refuting all but one.', 3),
+  c('defence.escape', 'Escaping dangerous positions', 'defense', 'The king walks out of the attack by itself, or the defender forces a draw by perpetual check.', 3),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),

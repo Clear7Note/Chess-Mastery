@@ -1,0 +1,208 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b3-m4-trade', band: 3, module: 'b3-m4', order: 3,
+  title: 'Trading attackers',
+  summary: 'An attack is made of pieces, and it can be taken apart piece by piece. Learn to pick out the attacker that matters most, to exchange it by capturing it, by offering your own piece on its line, or by opposing it on its file, and to see why the exchange is worth a pawn or a worse ending when the alternative is being mated.',
+  objectives: [
+    'Count the attackers and pick the one the attack cannot do without',
+    'Exchange queens when the opponent’s queen is the heart of the attack',
+    'Capture a knight before it lands on the square next to your king',
+    'Offer an exchange by moving an attacked piece onto the attacker’s line',
+    'Oppose a rook that has reached your second rank',
+  ],
+  concepts: ['defence.trade-attackers', 'planning.trades'],
+  prerequisites: ['b3-m4-counter'],
+  minutes: 28, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'A rook to win, and a king to lose',
+      fen: '8/6pk/Q1q1p2p/1p1n1p2/p2P3P/3NP1P1/P2R1PK1/2r5 w - - 2 41',
+      beats: [
+        b('This position is from a practice game. Material is level. Black’s rook has come down to c1, and White’s knight can take it for nothing.', 'G:d3>c1'),
+        b('Before you take anything, look at what the opponent’s pieces are aiming at. The black queen stands on the long diagonal, and at the far end of that diagonal is the white king. Only the knight on d5 is in between.', 'R:c6>g2', 'Y:d5'),
+        b('If that knight moves, the queen gives check. So Black threatens to take on e3 with the knight: check from the knight and from the queen at once. The king must go to h2, and then the rook on c1 mates on h1.', 'R:d5>e3', 'R:c1>h1'),
+        b('Three black pieces take part: the queen gives the line, the knight opens it, and the rook mates. And White’s own queen is attacked as well.', 'R:c6>a6'),
+        b('Now look for a defence. Nothing can be put on the long diagonal, a double check cannot be answered by a capture, and no white piece can cover h1. The white queen is on a6, at the other end of the board. This cannot be held by adding defenders. It can be held by removing an attacker.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Take the queen off',
+      prompt: 'Black threatens a double check on e3 and mate on h1, and your queen is attacked. What do you play?',
+      accept: [{ san: 'Qxc6', text: 'The queens go off, and with them the long diagonal. The knight check on e3 is now only a check, and the rook on c1 has to recapture instead of mating. White is a little worse in the ending, and alive.', grade: 'best' }],
+      wrong: [
+        { san: 'Nxc1', text: 'This wins a rook and loses the game. The knight takes on e3 with double check, the king goes to h2, and with the rook gone it is the queen that mates, on g2.', tag: 'king-safety', line: 'Nxc1 Nxe3+ Kh2 Qg2#', },
+        { san: 'Qa5', text: 'The queen saves herself and leaves the king to its fate: double check on e3, and the rook mates on h1.', tag: 'missed-threat', line: 'Qa5 Nxe3+ Kh2 Rh1#' },
+      ],
+      otherwise: 'After that move Black still has the double check on e3. Which black piece does the whole idea depend on, and can you exchange it?',
+      hints: ['The mate needs the queen on the long diagonal.', 'Your queen is attacked by his. That also means your queen attacks his.', 'Qxc6.'],
+      reply: { move: 'Rxc6', beats: [b('The rook takes back. It had been about to give mate on h1, and now it stands on c6, doing ordinary work.', 'B:c1>c6')] },
+      check: 'unique',
+      ex: {
+        quick: 'The exchange of queens removes the piece that made the double check possible.',
+        purpose: 'To end a mating attack by taking away its most important piece.',
+        opponent: 'Black wanted the check on e3. Without his queen it does nothing.',
+        pattern: 'Enemy queen aimed at your king with a piece ready to uncover her: exchange queens if you can.',
+        thinking: 'Count the attackers and ask what each one does. Then ask which of them you can exchange. One piece fewer and the whole plan may be gone.',
+        exceptions: 'The ending is slightly better for Black, who has the more active rook. That is the price, and it is small beside mate in two.',
+      },
+    },
+    {
+      kind: 'explain', title: 'An attack is its pieces',
+      beats: [
+        b('In the chapter on attacking you learned to count: an attack succeeds where the attacker has more pieces than the defender. The same sum can be changed from the other side.'),
+        b('The defender can add a defender. That is what most players try first, and it often means dragging a piece to a passive square.'),
+        b('Or he can **take away an attacker**, by exchanging it. Three attackers against two defenders becomes two against one after one pair is exchanged, and that is no better for the attacker; often it is worse, because the piece that goes is the one the idea depended on.'),
+        b('Which attacker? Ask what each one does. The piece that **cannot be replaced** is the one to exchange: the queen, in most mating attacks; the knight that is about to land next to your king; the bishop that owns the colour of the squares your pawns have left; the rook that has reached your second rank.'),
+        b('An exchange can be made in three ways. You **capture** the attacker with a piece of the same value. You **offer** one of your pieces on its line, so that he must take or retreat. Or you **oppose** it: a rook facing a rook, a bishop facing a bishop.'),
+      ],
+    },
+    {
+      kind: 'explain', title: 'The knight that is coming',
+      fen: 'r1r5/p3p1k1/3ppnp1/7p/q1nPP2P/1N3P2/P1PQB1P1/1K1R3R w - - 5 25',
+      beats: [
+        b('Another practice game. White is a pawn up. His king has castled long, and Black’s queen and both rooks are on that side of the board. The knight has just arrived on c4.', 'R:c4'),
+        b('The knight attacks the queen, and the natural reaction is to move her. Look at what the knight does next. From c4 it goes to a3 with check, and then the rook on c8 takes on c2.', 'R:c4>a3', 'R:c8>c2'),
+        b('If the queen steps to d3 to keep guarding c2, that is exactly what happens: check on a3, the king goes to b2, and the rook takes on c2 anyway, because a queen that takes back is taken by the knight.', 'B:d2>d3'),
+        b('The knight is the piece that cannot be replaced. Black’s queen and rooks are aimed at a2 and c2, but they need the knight on a3 to break in. And one white piece can take it.', 'G:e2>c4'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Before it lands',
+      prompt: 'The knight on c4 attacks your queen and is heading for a3. What do you do about it?',
+      accept: [{ san: 'Bxc4', text: 'The bishop takes the knight before it can give check. The queen is no longer attacked, there is no check on a3, and Black has to spend a move recapturing.', grade: 'best' }],
+      wrong: [
+        { san: 'Qd3', text: 'The queen keeps an eye on c2, and the knight checks on a3. After the king goes to b2 the rook takes on c2 with check, and the attack breaks through.', tag: 'passive-play', line: 'Qd3 Na3+ Kb2 Rxc2+' },
+        { san: 'Qc1', text: 'The queen defends c2 from behind, and the knight still comes to a3 with check. The king has to go into the corner, and the knight takes on c2 with check.', tag: 'passive-play', line: 'Qc1 Na3+ Ka1 Nxc2+' },
+      ],
+      otherwise: 'That leaves the knight on the board, and it will check on a3. Which of your pieces can take it?',
+      hints: ['Do not ask where the queen should go. Ask whether the piece that attacks her can be removed.', 'The bishop on e2 looks along the diagonal to c4.', 'Bxc4.'],
+      reply: { move: 'Qxc4', beats: [b('Black takes back with the queen. She is still pointing at c2 and a2, but the piece that was going to open the door is gone.', 'B:a4>c4')] },
+      check: 'unique',
+      ex: {
+        quick: 'The bishop exchanges itself for the knight that was about to check on a3.',
+        purpose: 'To take the key attacker off the board before it does its work.',
+        opponent: 'Black needed the knight on a3. His heavy pieces cannot break in on their own.',
+        pattern: 'A knight arriving on c4 or f4 in front of a castled king: take it with the bishop while you can.',
+        thinking: 'When a piece attacks your queen, first ask whether that piece can be captured. If it is also the most dangerous attacker, the capture does two jobs.',
+        exceptions: 'White gives up his bishop for a knight, and in an open position that can matter later. With three heavy pieces aimed at his king it does not matter now.',
+      },
+    },
+    {
+      kind: 'sequence', title: 'And then the queens',
+      beats: [b('One exchange has stopped the threat. A second one ends the attack.')],
+      moves: [
+        { san: 'Qd3', text: 'Now this move is good. With the knight gone there is no check on a3, so the queen can offer herself for exchange.', ann: ['G:d2>d3', 'G:d3>c4'] },
+        { san: 'a5', text: 'Black cannot avoid the exchange without retreating, so he gets on with his pawns.', ann: ['B:a7>a5'] },
+        { san: 'Qxc4', text: 'Queens off.', ann: ['G:d3>c4'] },
+        { san: 'Rxc4', text: 'The rook recaptures.', ann: ['B:c8>c4'] },
+        { san: 'Rd3', text: 'White covers his third rank. He is still a pawn up, his king is in no danger at all, and the engine calls the position level. Two exchanges, and what is left of the attack is a pair of rooks with nothing to aim at.', ann: ['G:d1>d3'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'An attacked queen',
+      fen: '8/1p4pk/p3p2p/2n1q3/5rQ1/5B1P/PPP3P1/1K1R4 w - - 9 38',
+      beats: [
+        b('A third practice game. Material is level. Black’s rook has just attacked the white queen.', 'R:f4>g4'),
+        b('The queen has to move. Before you choose a square, find the real threat. Black’s queen stands on the long diagonal and looks at b2. His knight is one move from a4, where it attacks b2 a second time.', 'R:e5>b2', 'R:c5>a4'),
+        b('So if the queen simply steps back, to g3 for instance, the knight goes to a4 and b2 cannot be held: the pawn on c3 would be taken by the knight with check.', 'B:g4>g3'),
+        b('The queen needs a square where she does more than get out of the way. Notice that the black queen on e5 is defended by nothing.', 'Y:e5'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Offer the exchange',
+      prompt: 'Your queen is attacked, and Black is preparing to bring his knight to a4. Find the queen move that ends his attack.',
+      accept: [{ san: 'Qh5', text: 'The queen moves out of the rook’s attack and attacks the black queen along the fifth rank. The queen on e5 is undefended, so Black must exchange or give up the long diagonal. Either way the attack on b2 is over.', grade: 'best' }],
+      wrong: [
+        { san: 'Qg3', text: 'This pins the rook against the queen for a moment, but it does nothing about b2. The knight comes to a4, and if the c-pawn advances to block the diagonal, the knight takes it with check.', tag: 'missed-threat', line: 'Qg3 Na4 c3 Nxc3+ bxc3 Rb4+' },
+        { san: 'Qxf4', text: 'A queen for a rook. Black takes back and is winning on material.', tag: 'wrong-exchange', line: 'Qxf4 Qxf4' },
+      ],
+      otherwise: 'The queen is safe there, but Black’s queen and knight still combine against b2. From which square does your queen attack his?',
+      hints: ['His queen is on e5 and nothing defends her.', 'Your queen can reach the fifth rank with one move.', 'Qh5.'],
+      reply: { move: 'Qxh5', beats: [b('Black exchanges. Keeping the queens on would have meant leaving the long diagonal, and then there is no attack on b2 either.', 'B:e5>h5')] },
+      check: 'unique',
+      ex: {
+        quick: 'The queen escapes the rook and attacks the undefended black queen.',
+        purpose: 'To force the queens off, or the black queen off the long diagonal.',
+        opponent: 'Black wanted the knight on a4 with the queen behind it on e5.',
+        pattern: 'Your queen is attacked: look for the square from which she attacks his.',
+        thinking: 'A piece that must move anyway should move with a purpose. When you are under attack, the best purpose is an exchange he cannot refuse.',
+      },
+    },
+    {
+      kind: 'sequence', title: 'A quiet ending',
+      beats: [b('See what is left.')],
+      moves: [
+        { san: 'Bxh5', text: 'The bishop takes back.', ann: ['G:f3>h5'] },
+        { san: 'g6', text: 'Black attacks the bishop.', ann: ['B:g7>g6'] },
+        { san: 'Bf3', text: 'The bishop returns to its diagonal. A knight on a4 would now threaten nothing at all, and with bishop against knight on an open board the engine even prefers White a little.', ann: ['G:h5>f3'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'A rook on the second rank',
+      fen: '5rk1/p4pb1/6q1/2pn2N1/1pp4P/7Q/PPP1r3/1KBR2R1 w - - 2 27',
+      beats: [
+        b('The last position. Both sides are attacking, and it is White to move. Count Black’s attack first, because his is nearer.', 'Y:b1'),
+        b('The rook on e2 and the queen on g6 both attack c2. The bishop on g7 looks down the long diagonal at b2. The threat is to take on c2 with the queen, with check, drive the king to a1, and give up the bishop on b2 to mate.', 'R:e2>c2', 'R:g6>c2', 'R:g7>b2'),
+        b('The rook on the second rank is the piece that makes it work: it attacks c2, and it would cut the king off afterwards. White has three ideas. He can put the knight on e4 to block the queen’s diagonal. He can step into the corner with the king. Or he can oppose the rook with his own.'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'Block, step aside, or oppose',
+      prompt: 'Black threatens to take on c2 with check and mate on b2. Compare three defences.',
+      moves: [
+        { san: 'Rd2', verdict: 'best', text: 'The rook defends c2 and faces the rook on e2. Black can exchange, and then one of his three attackers is gone and the bishop has taken its place on d2, still guarding the king. Or he can retreat, and the second rank is White’s again. The engine calls the position level.', line: 'Rd2 Rxd2 Bxd2 c3 h5', ann: ['G:d1>d2', 'G:d2>e2', 'G:d2>c2'] },
+        { san: 'Ne4', verdict: 'mistake', text: 'The knight shuts the queen out for one move. But it has left g5, where it was White’s own best attacker, and on e4 nothing defends it: the queen simply takes it, protected by the rook on e2. White gets some play on the g-file for the piece, and it is not enough: the engine puts Black a pawn and a half ahead.', line: 'Ne4 Qxe4 Qg3 Nc3+', ann: ['B:g5>e4', 'R:g6>e4'] },
+        { san: 'Ka1', verdict: 'mistake', text: 'The king avoids the check on c2 and nothing more. All three attackers are still there, the knight comes to f4 to drive the white queen away, and c2 falls. Stepping aside did not change the count.', line: 'Ka1 Nf4 Qg4 Qxc2', ann: ['B:b1>a1', 'R:d5>f4'] },
+      ],
+    },
+    {
+      kind: 'choice', title: 'Which one to exchange',
+      prompt: 'Your king is under attack from a queen, a rook and a knight. You can exchange one of them. How do you choose?',
+      options: [
+        { text: 'The most valuable one: always the queen.', why: 'Often it is the queen, and in the first position it was. But in the second position the knight was the one to take: the queen and rooks could not break in without it.' },
+        { text: 'The one the attack cannot do without: ask what each piece does, and remove the one whose job nobody else can do.', correct: true, why: 'Right. The queen on the long diagonal, the knight heading for a3, the rook on the second rank: in each position one piece carried the idea, and that was the piece to exchange.' },
+        { text: 'Whichever can be exchanged without losing a pawn.', why: 'A pawn, or a slightly worse ending, is a fair price for ending a mating attack. Choose by what the piece does, and then count the cost.' },
+      ],
+      hints: ['In the second position, which black piece was going to give the check on a3?'],
+    },
+    {
+      kind: 'choice', title: 'And when not to',
+      prompt: 'Exchanging pieces helps the defender. Which of these is a reason not to exchange?',
+      options: [
+        { text: 'The piece you would give up is the only one guarding your king, and the piece you would take is not part of the attack.', correct: true, why: 'Right. An exchange helps when an attacker leaves the board. Giving your best defender for a piece that was doing nothing on the other wing changes the count the wrong way.' },
+        { text: 'The exchange leaves you with a slightly worse ending.', why: 'That is usually worth it. In the first position White accepted a slightly worse rook ending, and the alternative was mate in two.' },
+        { text: 'You would have to give a bishop for a knight.', why: 'In the second position White did exactly that, and it was the only move. The value of a piece in an attack is what it is about to do.' },
+      ],
+      hints: ['Think of the count: attackers against defenders. Which exchange makes it worse for you?'],
+    },
+    {
+      kind: 'review', title: 'One attacker fewer',
+      principle: 'When you cannot bring enough defenders, take away an attacker. Find the piece the attack depends on and exchange it, even at a small price.',
+      points: [
+        'Count the attackers and ask what each one does.',
+        'Exchange the piece that cannot be replaced: usually the queen, often the knight about to land, sometimes the rook on your second rank.',
+        'Three ways to exchange: capture it, offer a piece on its line, oppose it.',
+        'When a piece attacks your queen, ask first whether that piece can be taken.',
+        'When your queen must move, look for the square from which she attacks his.',
+        'A pawn or a slightly worse ending is a fair price for the end of an attack.',
+      ],
+      exceptions: [
+        'Do not give up your best defender for a piece that is not attacking.',
+        'If you are the one with the attack, the same rule runs the other way: keep the pieces on.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'The way to meet an attack is to bring more defenders.', reality: 'Sometimes. It is often easier to remove one attacker than to find two defenders.' },
+    { myth: 'Offering a queen exchange is a sign of weakness.', reality: 'It is the strongest defensive move there is when his queen is the heart of the attack. In two of these positions it was the only move.' },
+    { myth: 'A bishop should not be given for a knight.', reality: 'A knight about to check on a3 is worth more than a bishop on e2. Value the piece by what it will do next.' },
+  ],
+  takeaways: [
+    'An attack is its pieces: remove one.',
+    'Exchange the piece the idea depends on.',
+    'Capture, offer, or oppose.',
+    'Pay a small price gladly.',
+  ],
+  practice: { themes: ['defend-trade'], count: 8, note: 'Positions from practice games in which you are under attack and the one move that holds leads to an exchange of equal pieces within two moves. The piece that leaves the board is the opponent’s queen or a piece that bore on the squares round your king. After each answer you see the threat and the second-best move. Sorted by program, not by a person.' },
+});
