@@ -142,6 +142,11 @@ export const CONCEPTS: Concept[] = [
   c('calc.defence', 'Finding defensive resources', 'defense', 'Looking for the opponent’s best defence in your lines, and for your own when you are the one under attack.', 3),
   c('calc.intuition', 'Intuition and calculation', 'decisions', 'Knowing which positions must be calculated and which can be played on general grounds.', 3),
   c('calc.elimination', 'Eliminating candidates', 'calculation', 'Choosing a move by refuting the others, when the best move cannot be proved directly.', 3),
+  // Band 4, module 1 — strategic evaluation
+  c('evaluation.factors', 'Weighing the factors together', 'evaluation', 'Material, king safety, piece activity, pawn structure and space are counted one at a time and then weighed against each other: which of them decides here, and why.', 4),
+  c('evaluation.lasting', 'Lasting and passing advantages', 'evaluation', 'Structure and material stay; a lead in development and the initiative leave. The side with the passing advantage has to turn it into something that stays, and the other side has to survive until it is gone.', 4),
+  c('evaluation.compensation', 'Judging compensation', 'evaluation', 'What a pawn or the exchange has bought: time, open lines, a king kept in the middle, squares, a piece that cannot move. And whether it is enough.', 4),
+  c('evaluation.plan', 'A plan that fits the position', 'planning', 'The evaluation chooses the plan: play on the side where you are stronger, against the weakness that cannot be repaired, with the pieces that the pawn structure favours.', 4),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

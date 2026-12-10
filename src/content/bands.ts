@@ -3,7 +3,8 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 3 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Bands 4–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
+ * Band 4 is partly authored: its first module is written and the other five are outlined.
+ * Bands 5–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until their lessons are written.
  */
 export const BANDS: BandDef[] = [
@@ -50,7 +51,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Calculates forcing lines accurately', 'Chooses plans that fit the position', 'Holds and wins the standard rook endings'],
   },
   {
-    id: 4, range: '1600 → 1800', from: 1600, to: 1800, title: 'Advanced positional understanding', status: 'outlined',
+    id: 4, range: '1600 → 1800', from: 1600, to: 1800, title: 'Advanced positional understanding', status: 'partial',
     tagline: 'Whole-position evaluation, the great pawn structures, positional sacrifices and critical-moment awareness.',
     prerequisites: ['Band 3 competencies; reliable calculation and knowledge of basic imbalances'],
     objectives: ['Evaluate positions across all factors and weigh compensation', 'Play the major pawn structures from both sides', 'Use quiet moves, intermediate moves and positional sacrifices', 'Recognise critical moments and convert pressure'],
@@ -247,7 +248,12 @@ export const MODULES: ModuleDef[] = [
     ch('One pawn more: converting it', 'King first, pieces off and pawns on, a passed pawn from the majority, the decoy, and no hurry.', 'b3-m5-conversion', ['endgame.conversion']),
   ]),
 
-  m('b4-m1', 4, 1, 'Strategic evaluation', 'Weighing every factor and judging compensation.', outline(['The evaluation factors together', 'Long-term versus temporary advantages', 'Understanding compensation', 'Choosing a plan consistent with the position'])),
+  m('b4-m1', 4, 1, 'Strategic evaluation', 'Weighing every factor, judging compensation, and letting the verdict choose the plan.', [
+    ch('Weighing the factors: from a list to a verdict', 'A hole that cannot be used, a rook that is worth less than two pieces, a king that outvotes a pawn: what each item on the list is worth in this position.', 'b4-m1-factors', ['evaluation.factors']),
+    ch('Lasting and passing advantages: trading one for another', 'An advantage in time is spent before it expires; a lasting one is fixed in place, and exchanged for a better one when the moment comes.', 'b4-m1-lasting', ['evaluation.lasting']),
+    ch('Compensation: what the material bought', 'Three questions for any position where one side is behind: what was bought, how long it lasts, and what happens when the queens come off.', 'b4-m1-compensation', ['evaluation.compensation']),
+    ch('A plan the position agrees with', 'From verdict to plan: the side of the board, the target, the pawn break and the piece that has to be improved first.', 'b4-m1-plan', ['evaluation.plan']),
+  ]),
   m('b4-m2', 4, 2, 'Advanced pawn structures', 'The great recurring structures from both sides.', outline(['Carlsbad', 'Maróczy Bind', 'Isolated queen\'s pawn', 'Hanging pawns', 'French chains', 'Sicilian structures', 'King\'s Indian structures', 'Stonewall', 'Open, closed and semi-open centres', 'Structure transformations and timing breaks'])),
   m('b4-m3', 4, 3, 'Advanced tactics and calculation', 'Quiet moves and the strongest defence.', outline(['Quiet tactical moves', 'Intermediate moves', 'Counter-combinations', 'Multi-stage sacrifices', 'Defensive calculation', 'Calculating without a cooperative opponent'])),
   m('b4-m4', 4, 4, 'Positional sacrifices', 'Material for lasting advantages.', outline(['Pawn sacrifices for activity', 'Exchange sacrifices', 'Sacrifices for the initiative', 'Long-term compensation', 'Exploiting restricted pieces'])),

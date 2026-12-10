@@ -61,8 +61,8 @@ function BandCard({ band, open, onToggle }: { band: BandDef; open: boolean; onTo
   const written = mods.filter((m) => m.chapters.every((c) => c.lessonId));
   return (
     <section className="card" style={{ marginBottom: 16 }} data-testid={`band-${band.id}`}>
-      <button onClick={onToggle} className="row between" style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'inherit', flexWrap: 'nowrap', alignItems: 'flex-start' }} aria-expanded={open}>
-        <div>
+      <button onClick={onToggle} className="row between" style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: 'inherit', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' }} aria-expanded={open}>
+        <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <div className="eyebrow">Stage {band.id} · {band.range}</div>
           <h2 style={{ margin: '2px 0 4px' }}>{band.title}</h2>
           <p className="muted" style={{ margin: 0 }}>{band.tagline}</p>

@@ -13,6 +13,7 @@ import { computeShape, type PuzzleShape } from './calcshape';
 import type { StructureId } from '../chess/structures';
 import { ATTACK_THEMES, type AttackTheme } from '../chess/attack';
 import { DEFENCE_METHODS, METHOD_NAME, type DefenceMethod } from '../chess/defence';
+import { unlikePieces } from '../chess/materialText';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -23,8 +24,10 @@ export interface Puzzle {
    * positional: a quiet position in which one move that is neither a capture nor a check is clearly best.
    * defence: nothing is to be won; one move holds the position and every other move is at least two pawns worse.
    * attack: one attacking move against the king is clearly best, and it does not win material on the spot.
+   * momentum: one move keeps an advantage of position or time, or keeps enough for the material given up, and the
+   *   second-best move lets it go (see scripts/add-evaluation-practice.ts); `deficit` is the material the mover is behind.
    */
-  kind?: 'positional' | 'defence' | 'attack';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -39,6 +42,8 @@ export interface Puzzle {
    * line after that (absent when the defender is in check), and the engine's score for the defender after the saving move
    */
   method?: DefenceMethod; line?: string[]; threat?: string; threatLine?: string[]; score?: number;
+  /** momentum only: points of material the side to move is behind */
+  deficit?: number;
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
 /** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
@@ -76,7 +81,12 @@ export interface TakePosition {
   /** centipawns for the defender after the best capture and after the best move that leaves the piece, at depth 16 */
   scoreTake: number; scoreDecline: number; sound: boolean; last: { fen: string; move: string }; rating: number; source: string;
 }
-const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+/** "is there enough for the material?": one side is one to three points behind, and the engine says whether what it has is enough */
+export interface CompPosition {
+  id: string; fen: string; behind: 'w' | 'b'; /** points of material the side is behind */ deficit: number;
+  /** centipawns for the side that is behind, at depth 18 */ score: number; verdict: 'enough' | 'short'; /** the engine's line from the position */ line: string[]; rating: number; source: 'generated';
+}
+const raw = data as unknown as { attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -93,6 +103,10 @@ export const SACS: SacPosition[] = raw.sacs ?? [];
 export const DEFEND: Puzzle[] = raw.defend ?? [];
 export const TAKES: TakePosition[] = raw.takes ?? [];
 export const BREAKS: BreakPosition[] = raw.breaks ?? [];
+/** "is there enough for the material?" */
+export const COMPS: CompPosition[] = raw.comps ?? [];
+/** "one move keeps it": kept apart from the tactical pool, because the move wins nothing and every other move lets an advantage go */
+export const MOMENTUM: Puzzle[] = raw.momentum ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -211,9 +225,28 @@ export const DEFEND_BLURB: Record<DefendDrill, string> = {
   'defend-escape': 'No piece can save the king, so it saves itself: by walking away from the attack, or by giving checks that never end.',
   [TAKE_THEME]: 'A piece has just been sacrificed in front of your king. In half of these positions taking it is right and in half it loses at least a pawn against the best way to decline. Decide.',
 };
+// ---- evaluation drills (stage 4, strategic evaluation) ----
+/**
+ * The drills of the strategic-evaluation module of stage 4. "judge-pieces" is the judged set narrowed to positions in
+ * which the two sides have different pieces for the same points; "keep-advantage" is the momentum set; "compensation"
+ * is a decision with two answers; "plan-mixed" is the positional set with the kind of move hidden.
+ */
+export const EVAL_THEMES = ['judge-pieces', 'keep-advantage', 'compensation', 'plan-mixed'] as const;
+export type EvalTheme = (typeof EVAL_THEMES)[number];
+export const isEvalTheme = (t: string): t is EvalTheme => (EVAL_THEMES as readonly string[]).includes(t);
+export const EVAL_LABEL: Record<EvalTheme, string> = {
+  'judge-pieces': 'Unlike pieces: who stands better?', 'keep-advantage': 'One move keeps it', compensation: 'Is there enough for the material?', 'plan-mixed': 'What does the position ask for?',
+};
+export const EVAL_BLURB: Record<EvalTheme, string> = {
+  'judge-pieces': 'The points are level and the pieces are not: a bishop against a knight, the two bishops, a rook against two minor pieces. Weigh what each piece can do in this position, then decide who stands better.',
+  'keep-advantage': 'You stand well, or you have given up material and have enough for it, and it will not last. One move keeps it and the next best lets it go. Find that move.',
+  compensation: 'One side is one to three points behind: a pawn or two, the exchange, sometimes a whole minor piece. Half of the time what it has in return is enough and half of the time it is not. Look at what the material bought, then decide.',
+  'plan-mixed': 'Nothing is to be won by force. One quiet move is clearly best, and you are not told what kind: a file to take, a piece to improve, a weakness to fix, a pawn to advance. Read the position first.',
+};
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL, ...STRATEGY_LABEL, ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -358,11 +391,11 @@ export const breakPool = (theme: StrategyTheme): BreakPosition[] => BREAKS.filte
 export const strategyPoolSize = (theme: StrategyTheme) => judgePool(theme).length + breakPool(theme).length;
 /** unseen first, in random order within each group */
 const fresh = <T extends { id: string }>(xs: T[], seen: Seen | undefined, rand: () => number): T[] => { const s = shuffled(xs, rand); return [...s.filter((x) => !seen?.[x.id]), ...s.filter((x) => seen?.[x.id])]; };
-export interface PickJudgeOptions { n: number; theme?: StrategyTheme; seen?: Seen; exclude?: Set<string>; rand?: () => number }
+export interface PickJudgeOptions { n: number; theme?: StrategyTheme; /** choose from this set instead of the theme's */ pool?: JudgePosition[]; seen?: Seen; exclude?: Set<string>; rand?: () => number }
 /** "Who stands better?" positions with the three answers in equal numbers as far as the pool allows. */
 export function pickJudge(o: PickJudgeOptions): JudgePosition[] {
   const rand = o.rand ?? Math.random;
-  const pool = judgePool(o.theme ?? 'judge').filter((p) => !o.exclude?.has(p.id));
+  const pool = (o.pool ?? judgePool(o.theme ?? 'judge')).filter((p) => !o.exclude?.has(p.id));
   const by = (['white', 'level', 'black'] as const).map((v) => fresh(pool.filter((p) => p.verdict === v), o.seen, rand));
   const out: JudgePosition[] = [];
   // start with a different answer each time, so that a short set does not always lean the same way
@@ -384,6 +417,26 @@ export function pickStrategy(theme: StrategyTheme, o: { n: number; seen?: Seen; 
   const judged = pickJudge({ ...o, theme, n: o.n - breaks.length, rand });
   const more = theme !== 'judge' && judged.length + breaks.length < o.n ? pickBreaks({ ...o, theme, n: o.n - judged.length - breaks.length, exclude: new Set([...(o.exclude ?? []), ...breaks.map((b) => b.id)]), rand }) : [];
   return shuffled([...judged.map((judge): StrategyPick => ({ ask: 'judge', judge })), ...[...breaks, ...more].map((brk): StrategyPick => ({ ask: 'break', brk }))], rand);
+}
+
+// ---- evaluation drills: picking ----
+/** judged positions in which the two sides have different pieces for the same points */
+export const JUDGE_PIECES: JudgePosition[] = JUDGE.filter((p) => unlikePieces(p.fen));
+export const evalPoolSize = (theme: EvalTheme) => (theme === 'judge-pieces' ? JUDGE_PIECES.length : theme === 'keep-advantage' ? MOMENTUM.length : theme === 'compensation' ? COMPS.length : POSITIONAL.length);
+/** "Is there enough for the material?" positions, half of each answer as far as the bank allows. */
+export function pickComps(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): CompPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = COMPS.filter((p) => !o.exclude?.has(p.id));
+  const by = (['enough', 'short'] as const).map((v) => fresh(pool.filter((p) => p.verdict === v), o.seen, rand));
+  const out: CompPosition[] = [];
+  const first = Math.floor(rand() * 2);
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (let k = 0; k < 2 && out.length < o.n; k++) { const b = by[(first + k) % 2]; if (i < b.length) out.push(b[i]); }
+  return shuffled(out, rand);
+}
+/** "One move keeps it" positions, unseen first. */
+export function pickMomentum(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  return fresh(MOMENTUM.filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
 }
 
 // ---- defence drills: picking ----

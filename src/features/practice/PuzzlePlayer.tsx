@@ -126,6 +126,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const fromSq = firstMove.slice(0, 2);
   const positional = puzzle.kind === 'positional';
   const defence = puzzle.kind === 'defence';
+  const momentum = puzzle.kind === 'momentum';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
     check: 'The saving move is a **check**: a threat of your own that has to be answered first.', capture: 'The saving move is a **capture**: remove the piece that does the damage.',
     king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
@@ -134,6 +135,12 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const hintTexts = defence ? [
     `Start with the threat. If it were ${solver === 'w' ? 'Black' : 'White'} to move, what would happen? Then list every way to meet it: capture the attacker, block the line, move the target, defend it, or make a bigger threat of your own.`,
     HOW[puzzle.how ?? 'quiet'],
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : momentum ? [
+    puzzle.deficit
+      ? 'You are behind in material, so a quiet game favours your opponent. Ask what your compensation consists of, and what the opponent needs one move to do about it: castle, finish development, close a line, exchange your best piece.'
+      : 'Your advantage is one of time or position, and it will not wait. Ask what the opponent needs one move to do: castle, finish development, close a line, bring a piece back. The move you want strikes before that.',
+    'The move is not played to win material at once. Look for the move that opens a line, keeps a king where it is, or stops the one move that would free the opponent.',
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : [
     positional
@@ -154,7 +161,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => (defence && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, done, puzzle]);
+  const momentumLine = useMemo(() => (momentum && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
 
@@ -192,6 +200,11 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             {done && (
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
+                {momentum && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="momentum-why">
+                    <b>Why only this move:</b> after it the engine has {solver === 'w' ? 'White' : 'Black'} {(puzzle.score ?? 0) >= 40 ? `better by about ${((puzzle.score ?? 0) / 100).toFixed(1)} pawns` : 'level'}{puzzle.deficit ? ', with the material still missing' : ', with material still level'}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. Its second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 80) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. {puzzle.deficit ? 'Compensation of this kind lasts only as long as the moves that keep it are found.' : 'An advantage of this kind is lost by a move that merely looks sensible.'}
+                  </p>
+                )}
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
                 {defendHow && (
                   <div className="small" data-testid="defence-how">

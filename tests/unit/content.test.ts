@@ -98,7 +98,7 @@ describe('curriculum structure', () => {
     expect(end.chapters).toHaveLength(8);
     expect(LESSONS.filter((l) => l.module === 'b3-m5').map((l) => l.id)).toEqual(end.chapters.map((c) => c.lessonId));
     expect(BANDS.find((b) => b.id === 3)!.status).toBe('available');
-    expect(BANDS.find((b) => b.id === 4)!.status).toBe('outlined');
+    expect(BANDS.find((b) => b.id === 5)!.status).toBe('outlined');
     expect(LESSONS.filter((l) => l.band === 3)).toHaveLength(40);
     // each chapter of the endgame module follows the one before it, and the first follows the end of the defence module
     const order = LESSONS.filter((l) => l.module === 'b3-m5').sort((a, b) => a.order - b.order);

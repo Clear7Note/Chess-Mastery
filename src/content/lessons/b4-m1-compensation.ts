@@ -1,0 +1,181 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b4-m1-compensation', band: 4, module: 'b4-m1', order: 3,
+  title: 'Compensation: what the material bought',
+  summary: 'One side is a pawn down and the engine says the position is level. Something is making up the difference, and you need to be able to name it, date it and test it, whether you are the one who gave the pawn or the one who took it. Three questions do the work: what was bought, how long does it last, and what happens when the queens come off.',
+  objectives: [
+    'Name what the material bought: time, open lines, an exposed king, squares, a centre, a piece that cannot get out',
+    'Say whether the compensation is of the passing kind, which must be used, or the lasting kind, which can wait',
+    'When you have given material for an attack, keep the queens on and keep making threats',
+    'When you have taken material, find the one resource the opponent’s play depends on and remove it before taking more',
+    'Recognise the second pawn that costs more than it is worth',
+  ],
+  concepts: ['evaluation.compensation', 'evaluation.lasting', 'strategy.static-dynamic'],
+  prerequisites: ['b4-m1-lasting'],
+  minutes: 35, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'Three questions',
+      fen: 'r1b2rk1/5ppp/p1pb4/1p1n4/3P4/1BP3Pq/PP3P1P/RNBQR1K1 w - - 1 15',
+      beats: [
+        b('This is the Marshall Attack, one of the most heavily analysed positions in chess. Black gave up his e-pawn a few moves ago and has not won it back. White has seven pawns and Black has six. The engine rates the position within half a pawn of level.'),
+        b('When the count and the verdict disagree like this, something is making up the difference. That something is called **compensation**, and you judge it with three questions.'),
+        b('**What did the material buy?** Name it: moves, open lines, a king without shelter, a strong square, a centre, an enemy piece shut out of the game. If you cannot name anything, there is nothing there.'),
+        b('**How long does it last?** You learned to put dates on advantages in the last lesson. Compensation made of time has to be used at once. Compensation made of structure can wait.'),
+        b('**What happens when the queens come off?** An attack on the king is worth much less without queens, and the extra pawn is worth more with every exchange. Compensation that survives the exchange of queens is the lasting kind.'),
+      ],
+    },
+    {
+      kind: 'choice', title: 'What did the pawn buy?',
+      prompt: 'Look at the Marshall position and answer the first question for Black. What did his pawn buy?',
+      options: [
+        { text: 'The two bishops.', why: 'Both sides still have both bishops. That is not the difference.' },
+        { text: 'A better pawn structure.', why: 'Black’s pawns are no better than White’s, and he has one fewer of them.' },
+        { text: 'Time and the white king: four black pieces point at the kingside, the light squares around the king are weak, and three white pieces have not moved.', correct: true, why: 'Right. The queen is already on h3. The pawn on g3 has left f3 and h3 without a guard, the bishop on c8 comes to g4 next with an attack on the queen, and the bishop on d6 and the knight are aimed the same way. Meanwhile White’s knight, bishop and rook on the queenside are where they started.' },
+        { text: 'Nothing that can be named. It is a gamble on the opponent going wrong.', why: 'If that were so, the engine would say White is a pawn up, and it does not. The compensation here can be pointed at piece by piece.' },
+      ],
+      hints: ['Count the white pieces still on their starting squares.', 'Which squares near the white king lost their pawn cover when g3 was played?'],
+    },
+    {
+      kind: 'sequence', title: 'White makes an offer',
+      beats: [b('Now the second and third questions. Black’s compensation is made of time and an attack, so it has a short date on it. White knows that too. Watch what he does about it.')],
+      moves: [
+        { san: 'Qe2', text: 'The queen heads for f1, to challenge the queen on h3.', ann: ['B:e2>f1'] },
+        { san: 'Bg4', text: 'The last minor piece comes out with an attack on the queen.', ann: ['R:g4>e2'] },
+        { san: 'Qf1', text: 'White offers to exchange queens.', ann: ['Y:f1', 'Y:h3'] },
+      ],
+    },
+    {
+      kind: 'choice', title: 'Take the queen, or keep yours?', orient: 'b',
+      prompt: 'You are Black, a pawn down. White offers an exchange of queens on f1. Use the third question. What do you do?',
+      options: [
+        { text: 'Exchange. My queen is attacked, and exchanging keeps things simple.', why: 'Simple is what the side with the extra pawn wants. After the queens come off White’s king has nothing to fear, he develops in peace, and the engine puts him ahead. You paid a pawn for an attack and have just handed the attack back.' },
+        { text: 'Keep the queens on: Qh5.', correct: true, why: 'Right. The queen stays on the kingside, the bishop will drop back to h3 with an attack on the white queen, and a rook comes to e8. The engine rates this as level, and the exchange as about a third of a pawn worse. That gap is the value of the queen to an attack. The side that gave material for an attack keeps the queens.' },
+        { text: 'Take the pawn on h2 with check.', why: 'The pawn on h2 is defended by the king, and the queen would simply be lost.' },
+        { text: 'It makes no difference; the position is level either way.', why: 'The difference is small in the engine’s numbers and large in practice. With queens on, White has to find the right move every time. Without them he just plays chess with an extra pawn.' },
+      ],
+      hints: ['What is Black’s compensation made of?', 'Would an attack on the king be stronger or weaker without the queen?'],
+    },
+    {
+      kind: 'explain', title: 'The second pawn',
+      fen: 'r3kbnr/pp1b1ppp/4p3/3pP3/3q4/2NB4/PP3PPP/R1BQ1RK1 b kq - 1 10',
+      orient: 'b',
+      beats: [
+        b('Now sit in the other chair. This is the Milner-Barry Gambit against the French Defence. You are Black and you have won a pawn. White has two pieces out and has castled, and his rooks and other bishop have open lines waiting for them. You have a queen and one bishop out, and your king is in the middle.'),
+        b('Ask the first question about White’s position. What did his pawn buy? Development, the open c-file, and one particular move: the knight can jump to b5, attacking the queen and threatening a check on c7.', 'B:c3>b5', 'R:b5>c7', 'G:a1>c1'),
+        b('And there is a second pawn on offer. The queen can take on e5.', 'Y:e5'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'Take more, or take something away?', orient: 'b',
+      prompt: 'You are Black, a pawn ahead. Compare three moves.',
+      moves: [
+        { san: 'a6', verdict: 'best', text: 'A small pawn move that removes the centre of White’s play: the knight can no longer use b5. The engine rates Black most of a pawn ahead after it. You took one pawn, and now you take away what White got for it.', ann: ['G:a7>a6', 'R:b5'] },
+        { san: 'Qxe5', verdict: 'inferior', text: 'Two pawns. But the e-file is now open with your king at the end of it, and White gets a rook there with gain of time. The engine’s figure drops from most of a pawn for Black to level. The second pawn cost more than a pawn.', line: 'Qxe5 Re1 Qb8 Nxd5', ann: ['R:d4>e5', 'Y:e8'] },
+        { san: 'Qb6', verdict: 'inferior', text: 'The queen steps back before it is chased. That is sensible, but it uses a move on a piece that has already moved twice, and the engine rates Black’s advantage at only a fraction of a pawn afterwards.', ann: ['B:d4>b6'] },
+      ],
+    },
+    {
+      kind: 'move', title: 'Enough, if you find it',
+      fen: 'r3kbnr/pp1b1ppp/4p3/3pq3/8/2NB4/PP3PPP/R1BQ1RK1 w kq - 0 11',
+      prompt: 'Black took the second pawn. You are White, two pawns down. The engine says you have exactly enough for them, and only one move keeps it that way. Find it.',
+      accept: [{ san: 'Re1', text: 'The rook takes the open file with an attack on the queen, so Black gets no free move. When the queen retreats, the pawn on e6 is pinned against the king, and the knight can take on d5 without being captured. The engine rates the position as level, two pawns down.', grade: 'best' }],
+      wrong: [
+        { san: 'Nb5', text: 'The right idea a move too late and in the wrong order. Black is not attacked, so he has time for a6, and when the knight retreats you have spent two moves and are still two pawns down.', tag: 'premature-attack', line: 'Nb5 a6 Re1 Qb8 Nd4 Bd6' },
+        { san: 'f4', text: 'This attacks the queen with a pawn, but the queen goes to d6 or checks on d4 and then retreats, and the f-pawn has only opened your own king. The rook was the piece that needed the tempo.', tag: 'premature-attack', line: 'f4 Qd4+ Kh1 Nf6' },
+      ],
+      otherwise: 'You are two pawns down, so a quiet move is a losing move. Which of your pieces can come into play with an attack on the black queen?',
+      hints: ['The queen on e5 stands on a file that has just been opened.', 'Bring a rook to that file.', 'Re1.'],
+      reply: { move: 'Qb8', beats: [b('The queen goes all the way home. Black has two extra pawns and has made four queen moves to get them.')] },
+      check: 'unique',
+      ex: {
+        quick: 'Re1 develops a rook with an attack on the queen and pins the e6 pawn against the king.',
+        purpose: 'To use compensation made of time before it runs out.',
+        opponent: 'Black needs two quiet moves: one for the bishop and one to castle. A move that does not threaten anything gives him the first.',
+        pattern: 'A rook to the file that the opponent’s pawn grab has opened, with gain of time on the queen.',
+        thinking: 'When you are behind in material, ask of each move whether it makes the opponent answer. Compensation of the passing kind is kept alive one threat at a time.',
+        exceptions: 'If no move makes a threat, the compensation was not enough, and the practical choice is whichever move sets the hardest problems.',
+      },
+    },
+    {
+      kind: 'sequence', title: 'What two pawns bought',
+      beats: [b('Three more moves of the main line.')],
+      moves: [
+        { san: 'Nxd5', text: 'The pawn on e6 cannot capture, because it would expose its own king to the rook. One pawn back.', ann: ['R:e1>e8', 'Y:e6'] },
+        { san: 'Bd6', text: 'Black develops, and the bishop covers c7.' },
+        { san: 'Qg4', text: 'The queen attacks g7.', ann: ['R:g4>g7'] },
+        { san: 'Kf8', text: 'The king defends the pawn and gives up castling for good. Black is still a pawn ahead, and the engine calls the position close to level. The second pawn bought White an open file and a black king that can no longer castle.' },
+      ],
+    },
+    {
+      kind: 'move', title: 'In the other chair again',
+      fen: 'r1bqk2r/p4pp1/2pb1n1p/n3N3/4p3/8/PPPPBPPP/RNBQK2R w KQkq - 2 11',
+      prompt: 'The Two Knights Defence, a main line. You are White and a pawn ahead. Black has more space, more pieces out, and your knight on e5 is attacked. Ask what his compensation is made of, and find the move that answers it.',
+      accept: [{ san: 'd4', text: 'His compensation is your development: the bishop on c1 and the knight on b1 cannot get out. So the d-pawn moves. If Black takes it in passing, the knight recaptures on d3 and comes home from its exposed square, and White castles next. The engine rates the position as level, which is the best White can do here.', grade: 'best' }],
+      wrong: [
+        { san: 'Nc4', text: 'The knight escapes by offering an exchange, and Black accepts. Now your bishop has moved four times, Black castles with every piece aimed at your king, and your queenside is still at home. The engine puts Black more than a pawn ahead, although he is a pawn down.', tag: 'opening-principle', line: 'Nc4 Nxc4 Bxc4 O-O' },
+      ],
+      otherwise: 'That keeps the pawn for now, but it does nothing about the reason Black is happy to be a pawn down. Count your pieces that have not moved, and find the pawn move that lets them out.',
+      hints: ['Which of your pieces cannot move at all at the moment?', 'The bishop on c1 is waiting for a pawn to get out of its way.', 'd4.'],
+      reply: { move: 'exd3', beats: [b('Black takes in passing, since otherwise the pawn on d4 would support the knight for good.')] },
+      check: 'top',
+      ex: {
+        quick: 'd4 lets the queenside pieces out and gives the knight a way back through d3.',
+        purpose: 'To answer compensation made of development by developing.',
+        opponent: 'Black wanted to castle, play Qc7 and Re8, and catch the white king in the middle with the queenside still asleep.',
+        pattern: 'The side with the extra pawn opens the way for its own pieces first and counts pawns afterwards.',
+        thinking: 'When you are the one who took the material, ask the first question about the opponent: what did it buy him? Then play against that. Here it bought a lead in development, so the answer is a developing move.',
+        exceptions: 'Sometimes the answer is to give the material back. A pawn returned for a finished development is usually a good bargain, and often the only way to stop an attack.',
+      },
+    },
+    {
+      kind: 'explain', title: 'The kind that lasts',
+      fen: 'rnb2rk1/pp2ppbp/6p1/8/3PP3/5N2/q2BBPPP/1R1Q1RK1 b - - 1 12',
+      beats: [
+        b('One more kind. This is a line of the Grünfeld Defence in which Black’s queen has taken the a-pawn. Black is a pawn ahead, and it is a good pawn: his a- and b-pawns are passed.', 'Y:a7', 'Y:b7'),
+        b('White has pawns side by side on d4 and e4, and Black has no pawn on the c- or d-file to exchange them with. White also has a rook pressing on b7 down the half-open file, and every piece developed. Black’s queen is a long way from home and his queenside pieces have not moved.', 'G:d4', 'G:e4', 'G:b1>b7', 'R:a2'),
+        b('The engine rates White slightly better. Part of this compensation is the passing kind: the queen will get home, and the pieces will come out. But the two centre pawns are the lasting kind. They will still be there when the queens are off, and that is why White is in no hurry here and plays quiet moves.'),
+      ],
+    },
+    {
+      kind: 'reason', title: 'Three answers',
+      prompt: 'Answer the three questions for White in this position, in your own words: what the pawn bought, how long each part of it lasts, and what an exchange of queens would change.',
+      ideas: [
+        { label: 'Bought: a pawn centre on d4 and e4', keywords: ['centre', 'center', 'd4', 'e4', 'central pawns', 'pawn centre', 'pawn center'] },
+        { label: 'Bought: development and the b-file, with Black’s queen far from home', keywords: ['development', 'developed', 'b-file', 'rook', 'queen', 'a2', 'out of play', 'offside', 'undeveloped', 'tempo', 'time'] },
+        { label: 'Date: the lead in development passes; the centre lasts', keywords: ['lasting', 'lasts', 'permanent', 'passing', 'temporary', 'fades', 'stays', 'long-term', 'long term'] },
+        { label: 'Queens off: the centre remains, so much of the compensation survives', keywords: ['queens', 'exchange', 'endgame', 'ending', 'survive', 'still', 'remains'] },
+      ],
+      model: 'The pawn bought a broad centre, pawns on d4 and e4 with no black c- or d-pawn to exchange them, plus a lead in development and the half-open b-file against b7, with the black queen out of play on a2. The development and the queen’s bad square are the passing kind: in three or four moves Black will have sorted himself out. The centre is the lasting kind. If the queens came off I would lose the chance to chase his queen, but the centre would still be there, so I would still have something for the pawn. I am not obliged to attack at once.',
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'Compensation is judged with three questions: what did the material buy, how long does it last, and what happens when the queens come off. The answers tell both players what to do.',
+      points: [
+        'Name what was bought: time, lines, the enemy king, squares, a centre, a piece shut out. If you cannot name it, it is not there.',
+        'Compensation made of time is kept alive by threats. One quiet move can be the end of it.',
+        'The side that gave material for an attack keeps the queens on. The side that took it offers to exchange them.',
+        'The side with the extra material plays against the compensation first: remove the key square or finish development, and count pawns afterwards.',
+        'A second pawn is worth taking only if it does not open a line to your own king or cost the moves you needed.',
+        'Compensation made of structure, such as a strong centre or a buried enemy piece, survives exchanges and does not need to hurry.',
+      ],
+      exceptions: [
+        'Engines defend better than people. A gambit the engine rates as a little short of enough can still be a good practical choice, and one it rates as fully sound still requires exact moves from the side that gave the pawn.',
+        'Returning the material at the right moment is often the best answer to compensation. Holding on to every pawn is how most gambits succeed.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'A pawn is a pawn. If I am a pawn up and nothing is hanging, I am winning.', reality: 'By the old rule of thumb a pawn is worth about three moves of development in the opening, and less than that when a king is caught in the middle. Count what the opponent has for it before you count the pawn.' },
+    { myth: 'If I have sacrificed, I should exchange pieces to reach the opponent’s king faster.', reality: 'Exchanges favour the side with more material. The attacker keeps pieces on, and above all the queen.' },
+    { myth: 'Compensation means an attack on the king.', reality: 'That is one kind, and it is the kind that expires. A pawn centre, the two bishops, or an enemy piece that cannot get out are compensation too, and they last into the endgame.' },
+  ],
+  takeaways: [
+    'Three questions: what was bought, how long it lasts, what the exchange of queens changes.',
+    'Passing compensation needs threats; lasting compensation can wait.',
+    'With the extra material, play against what the opponent bought before taking more.',
+    'The second pawn is often the expensive one.',
+  ],
+  practice: { themes: ['compensation'], count: 8, note: 'In each position one side is one to three points behind: a pawn or two, the exchange, sometimes a whole minor piece. In about half of them the engine finds enough for the material and in the other half it does not. Decide which, then compare what you saw with what the board shows and with the engine’s line.' },
+});

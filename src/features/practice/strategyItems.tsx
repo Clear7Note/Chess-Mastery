@@ -34,7 +34,7 @@ const VERDICT_TEXT: Record<Verdict, string> = { white: 'White is better', level:
  * Who stands better? Material is level in points. After the answer the board's differences are laid out one
  * heading at a time, next to the engine's verdict and its line.
  */
-export function JudgeItem({ pos, structures, onResult, onNext }: Common & { pos: JudgePosition; /** the structures this drill is about: their pawns or squares are marked on the board */ structures?: StructureId[] }) {
+export function JudgeItem({ pos, structures, lead, onResult, onNext }: Common & { pos: JudgePosition; /** the structures this drill is about: their pawns or squares are marked on the board */ structures?: StructureId[]; /** a sentence put before the question */ lead?: string }) {
   const [picked, setPicked] = useState<null | Verdict>(null);
   const [showLine, setShowLine] = useState(false);
   const t0 = useRef(Date.now());
@@ -60,7 +60,7 @@ export function JudgeItem({ pos, structures, onResult, onNext }: Common & { pos:
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Who stands better?</span><span className="chip">Material is level</span></div>
           <div className="prompt">
             {facts.length > 0 && <>{sentence(facts.map(describeFact).join('; '))} (marked). </>}
-            Neither side is ahead in material. Go through the differences one at a time: minor pieces, pawn structure, space, piece activity, king safety. Then decide who stands better.
+            {lead ? <span data-testid="judge-lead">{lead} The points are level. Ask what each of the unlike pieces can do in this position, then go through the other differences: pawn structure, space, piece activity, king safety. Then decide who stands better.</span> : <>Neither side is ahead in material. Go through the differences one at a time: minor pieces, pawn structure, space, piece activity, king safety. Then decide who stands better.</>}
           </div>
           <div className="row">
             {(['white', 'level', 'black'] as const).map((v) => (

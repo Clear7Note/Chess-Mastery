@@ -101,6 +101,8 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 3 defensive chess: defending positions sorted by the method of the saving move, and the accept-or-decline decision (see pickDefend in content/practice.ts)
   'defence.active': ['defend-active'], 'defence.counter': ['defend-counter'], 'defence.trade-attackers': ['defend-trade'], 'defence.return-material': ['defend-return'],
   'defence.forced': ['defend-mixed'], 'defence.escape': ['defend-escape'], 'defence.accept': ['take-or-decline'],
+  // stage 4 strategic evaluation: judged positions with unlike pieces, the momentum set, the compensation decision, and the positional set with the kind of move hidden (see the evaluation drills in content/practice.ts)
+  'evaluation.factors': ['judge-pieces'], 'evaluation.lasting': ['keep-advantage'], 'evaluation.compensation': ['compensation'], 'evaluation.plan': ['plan-mixed'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?
