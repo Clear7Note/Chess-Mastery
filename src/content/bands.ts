@@ -36,7 +36,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Plays with a stated plan', 'Wins material through 2–3 move tactics', 'Understands what their opening is trying to achieve'],
   },
   {
-    id: 3, range: '1400 → 1600', from: 1400, to: 1600, title: 'Strategic thinking and calculation', status: 'outlined',
+    id: 3, range: '1400 → 1600', from: 1400, to: 1600, title: 'Strategic thinking and calculation', status: 'partial',
     tagline: 'Disciplined calculation meets real strategy: imbalances, attack, defence and the classical rook endings.',
     prerequisites: ['Band 2 competencies; comfortable with pawn-structure vocabulary and 3-move tactics'],
     objectives: ['Generate candidate moves and calculate trees to a quiet position', 'Identify imbalances and choose plans from them', 'Attack with enough pieces and defend actively', 'Know Lucena and Philidor and use zugzwang'],
@@ -196,7 +196,17 @@ export const MODULES: ModuleDef[] = [
     ch('Bishop against knight', 'A trapped knight, pawns on two wings, a bad bishop, and the rook’s pawn with the wrong bishop.', 'b2-m5-bishop-knight', ['endgame.bishop-knight', 'pieces.bishops', 'structure.outposts']),
   ]),
 
-  m('b3-m1', 3, 1, 'Calculation', 'Candidate moves, trees and honest evaluation.', outline(['Candidate move generation', 'Calculation trees', 'Forcing variations', 'Evaluating the end of a line', 'Not stopping too early', 'Visualising without moving pieces', 'Finding defensive resources', 'Intuition versus calculation', 'Eliminating candidates'])),
+  m('b3-m1', 3, 1, 'Calculation', 'How to work a line out: which moves to look at, in what order, how far, and what to conclude. Each chapter has a drill of its own in the practice arena.', [
+    ch('Candidate moves: make the list first', 'Most missed wins are never looked at. Forcing moves, one or two quiet moves, and the moves your opponent would like to make.', 'b3-m1-candidates', ['calc.candidates']),
+    ch('Calculation trees: one branch at a time', 'A candidate is a trunk and every reply is a branch. Take them one at a time, give each a verdict, and do not go back.', 'b3-m1-trees', ['calc.tree', 'calc.candidates']),
+    ch('Forcing variations: how to see four moves ahead', 'Checks, captures and threats leave one or two replies, which is why a long forcing line can be followed to its end.', 'b3-m1-forcing', ['calc.forcing', 'calc.tree']),
+    ch('The end of the line: giving a verdict', 'Count everything that was exchanged, look at the kings, then the pieces, and stop where you already know the answer.', 'b3-m1-evaluate', ['calc.evaluate', 'awareness.counting']),
+    ch('One move further: where a line really ends', 'The missing move hides in the middle, where you assumed a recapture, or at the end, after your own last move.', 'b3-m1-one-more', ['calc.one-more', 'tactics.zwischenzug']),
+    ch('Seeing the board four moves from now', 'What left, what arrived, what opened: keeping the picture in your head correct, and rebuilding it when it blurs.', 'b3-m1-visualise', ['calc.deep-visualise', 'calc.visualise']),
+    ch('Defensive resources: the move that saves the line', 'The defender’s list of answers to a threat, used for yourself in trouble and for your opponent before you trust an attack.', 'b3-m1-defence', ['calc.defence', 'calc.one-more']),
+    ch('Intuition and calculation: when to do which', 'Five alarm bells that say a position must be calculated, and playing on principle when none of them rings.', 'b3-m1-intuition', ['calc.intuition', 'calc.ghosts']),
+    ch('Eliminating candidates: the last move standing', 'When you cannot prove a move is good, prove the others are bad, and then check the survivor.', 'b3-m1-elimination', ['calc.elimination', 'calc.defence']),
+  ]),
   m('b3-m2', 3, 2, 'Middlegame strategy', 'Imbalances and the plans they suggest.', outline(['Static and dynamic advantages', 'Identifying imbalances', 'Pawn majorities and minority attacks', 'Central pawn breaks', 'Playing against the isolated queen\'s pawn', 'Hanging pawns', 'Outposts: creating and using', 'Weak colour complexes', 'Prophylaxis and restricting counterplay', 'Switching the direction of attack'])),
   m('b3-m3', 3, 3, 'Attacking chess', 'Enough pieces, open lines, right timing.', outline(['Counting attackers and defenders near the king', 'Opening lines', 'Destroying the pawn shield', 'The king in the centre', 'Opposite-side castling and pawn storms', 'Batteries and rook lifts', 'When an attack is premature'])),
   m('b3-m4', 3, 4, 'Defensive chess', 'Active defence and counterattack.', outline(['Active defence', 'Counterattack', 'Trading attackers', 'Defensive sacrifices and returning material', 'Forced defensive moves', 'Escaping dangerous positions'])),

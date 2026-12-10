@@ -9,14 +9,26 @@ import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
 import { OPENINGS } from './openings';
+import { computeShape, type PuzzleShape } from './calcshape';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
   pre?: { fen: string; blunder: string; safe: string; evalBefore: number };
   /** generated: from an engine-simulated game. composed: built around one pattern. lichess: imported from the Lichess puzzle database. */
   source: 'generated' | 'composed' | 'lichess';
-  /** positional: a quiet position in which one move that is neither a capture nor a check is clearly best */
-  kind?: 'positional';
+  /**
+   * positional: a quiet position in which one move that is neither a capture nor a check is clearly best.
+   * defence: nothing is to be won; one move holds the position and every other move is at least two pawns worse.
+   */
+  kind?: 'positional' | 'defence';
+  /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
+  shape?: PuzzleShape;
+  /** defence only: how the saving move works */
+  how?: 'check' | 'capture' | 'king' | 'block' | 'quiet';
+  /** defence only: centipawns between the saving move and the engine's second choice (capped at 1500), that second choice, and the line that follows it */
+  gap?: number; alt?: string; altLine?: string[];
+  /** defence only: the position before and the move that created the problem, when the position was reached by one move from a bank position */
+  last?: { fen: string; move: string };
 }
 export interface QuietPosition { id: string; fen: string; good: string[]; source: string }
 /** "trade or keep?": one equal exchange is on offer, and the engine clearly prefers making it or declining it */
@@ -30,11 +42,13 @@ export interface PawnMovePosition {
   cost?: 'unguarded-piece' | 'unguarded-square' | 'opened-line' | 'pawn-lost'; rating: number; source: 'generated';
 }
 
-const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[] };
+const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
 export const POSITIONAL: Puzzle[] = raw.positional ?? [];
+/** "find the only move": positions in which exactly one move holds; kept apart from the tactical pool, because nothing is won in them */
+export const DEFENCE: Puzzle[] = raw.defence ?? [];
 export const TRADES: TradePosition[] = raw.trades ?? [];
 export const PAWN_MOVES: PawnMovePosition[] = raw.pawnMoves ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
@@ -58,7 +72,29 @@ export const TRADE_THEME = 'trade-decision';
 /** the same drill, from positions in which one side is at least two points ahead */
 export const TRADE_UNEVEN_THEME = 'trade-uneven';
 export const PAWN_MOVE_THEME = 'pawn-move-check';
+/**
+ * The calculation drills of stage 3. None is a tag on positions: each chooses positions by the shape of the
+ * solution (or from the "only move" set) and asks its own kind of question. See pickCalc below.
+ */
+export const CALC_THEMES = ['candidates', 'calc-deep', 'forcing-line', 'evaluate', 'poisoned-capture', 'visualise', 'defence', 'blunder-deep'] as const;
+export type CalcTheme = (typeof CALC_THEMES)[number];
+export const isCalcTheme = (t: string): t is CalcTheme => (CALC_THEMES as readonly string[]).includes(t);
+export const CALC_LABEL: Record<CalcTheme, string> = {
+  candidates: 'Candidate moves', 'calc-deep': 'Longer lines', 'forcing-line': 'Forcing lines', evaluate: 'Count the end of the line',
+  'poisoned-capture': 'Is this capture safe?', visualise: 'Visualisation, five moves deep', defence: 'Find the only move', 'blunder-deep': 'Is this move safe, looking deeper?',
+};
+export const CALC_BLURB: Record<CalcTheme, string> = {
+  candidates: 'The theme is hidden, and in half of the positions the winning move is quiet: neither a check nor a capture. List your candidates before you choose.',
+  'calc-deep': 'Every solution is at least three of your own moves long. Work the line out to its end before you touch a piece.',
+  'forcing-line': 'Every move of the solution is a check or a capture. Follow the forcing line until the position is quiet.',
+  evaluate: 'Read a line, keep the board still, and say what has been won when it ends. Seeing the moves is half of calculation; counting at the end is the other half.',
+  'poisoned-capture': 'A capture is on offer. Half of them win material and half lose to a reply one move further on. Look past the recapture.',
+  visualise: 'Follow five moves in your head without moving the pieces, then say where a piece ends up.',
+  defence: 'Nothing is to be won here. One move holds the position and every other move loses at least two pawns. Find it.',
+  'blunder-deep': 'Two natural moves; one loses material, and the punishment takes at least two moves to see.',
+};
 export const THEME_LABEL: Record<string, string> = {
+  ...CALC_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -79,13 +115,14 @@ export const ADVANCED_DRILL_THEMES: string[] = ADVANCED_MOTIFS.filter((t) => (TH
 /** positional themes with enough positions for a real set */
 export const POSITIONAL_DRILL_THEMES: string[] = POSITIONAL_THEMES.filter((t) => (THEME_COUNTS[t] ?? 0) >= 8);
 
-export interface PickOptions { themes?: string[]; n: number; rating?: number; seen?: Record<string, { seen: number; ok: number; last: number }>; exclude?: Set<string>; needPre?: boolean; minMoves?: number; rand?: () => number }
+export interface PickOptions { themes?: string[]; n: number; rating?: number; seen?: Record<string, { seen: number; ok: number; last: number }>; exclude?: Set<string>; needPre?: boolean; minMoves?: number; /** choose from this set instead of the tactical pool */ pool?: Puzzle[]; filter?: (p: Puzzle) => boolean; rand?: () => number }
 /** Choose puzzles: matching themes, near the target rating, unseen first, then least recently seen. */
 export function pickPuzzles(o: PickOptions): Puzzle[] {
   const rand = o.rand ?? Math.random;
   // positional positions join the pool only when one of their themes is asked for by name
   const positional = !!o.themes?.some((t) => POSITIONAL_THEMES.includes(t));
-  let pool = (positional ? [...POSITIONAL, ...PUZZLES] : PUZZLES).filter((p) => !o.exclude?.has(p.id));
+  let pool = (o.pool ?? (positional ? [...POSITIONAL, ...PUZZLES] : PUZZLES)).filter((p) => !o.exclude?.has(p.id));
+  if (o.filter) pool = pool.filter(o.filter);
   if (o.themes?.length) pool = pool.filter((p) => p.themes.some((t) => o.themes!.includes(t)));
   if (o.needPre) pool = pool.filter((p) => !!p.pre);
   if (o.minMoves) pool = pool.filter((p) => p.solution.length >= o.minMoves!);
@@ -125,4 +162,68 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id);
+
+// ---- calculation drills (stage 3) ----
+const shapes = new Map<string, PuzzleShape>();
+/** the stored shape of a position, or one worked out now for a position that has none (an imported set) */
+export function shapeOf(p: Puzzle): PuzzleShape {
+  if (p.shape) return p.shape;
+  let s = shapes.get(p.id);
+  if (!s) { s = computeShape(p); shapes.set(p.id, s); }
+  return s;
+}
+/** the answer buckets of "count the end of the line", by points won */
+export const GAIN_BUCKETS = [
+  { id: 'mate', label: 'Checkmate', min: Infinity, max: Infinity },
+  { id: 'small', label: '1 or 2 points: a pawn or two, or a rook for a minor piece', min: 1, max: 2 },
+  { id: 'piece', label: '3 or 4 points: a knight or a bishop, perhaps with a pawn', min: 3, max: 4 },
+  { id: 'rook', label: '5 to 7 points: a rook, or a piece and some pawns', min: 5, max: 7 },
+  { id: 'queen', label: '8 points or more: a queen, or a new queen', min: 8, max: 99 },
+] as const;
+export const gainBucket = (g: number | 'mate'): (typeof GAIN_BUCKETS)[number]['id'] => (g === 'mate' ? 'mate' : GAIN_BUCKETS.find((b) => g >= b.min && g <= b.max)?.id ?? 'queen');
+
+const CALC_FILTER: Record<CalcTheme, (p: Puzzle) => boolean> = {
+  candidates: () => true,
+  'calc-deep': (p) => p.solution.length >= 5,
+  'forcing-line': (p) => p.solution.length >= 3 && !!shapeOf(p).f,
+  evaluate: (p) => p.solution.length >= 3 && shapeOf(p).g !== undefined,
+  'poisoned-capture': (p) => !!shapeOf(p).c || (!!p.pre && !!shapeOf(p).pc),
+  visualise: (p) => p.solution.length >= 5,
+  defence: () => true,
+  'blunder-deep': (p) => !!p.pre && p.solution.length >= 3,
+};
+const calcPools = new Map<CalcTheme, Puzzle[]>();
+/** every position a calculation drill can draw on */
+export function calcPool(theme: CalcTheme): Puzzle[] {
+  let pool = calcPools.get(theme);
+  if (!pool) { pool = (theme === 'defence' ? DEFENCE : PUZZLES).filter(CALC_FILTER[theme]); calcPools.set(theme, pool); }
+  return pool;
+}
+/** how each chosen position is to be asked */
+export interface CalcPick { puzzle: Puzzle; ask: 'solve' | 'evaluate' | 'capture' | 'visualise' | 'blunder'; /** capture only: is the capture sound? */ safe?: boolean }
+export interface PickCalcOptions { n: number; rating?: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }
+/** Choose the positions of one calculation drill. Two-sided drills come out half and half, in random order. */
+export function pickCalc(theme: CalcTheme, o: PickCalcOptions): CalcPick[] {
+  const rand = o.rand ?? Math.random;
+  const base = { rating: o.rating, seen: o.seen, exclude: o.exclude, rand, pool: calcPool(theme) };
+  const half = (a: (p: Puzzle) => boolean, b: (p: Puzzle) => boolean): [Puzzle[], Puzzle[]] => {
+    const A = pickPuzzles({ ...base, n: Math.ceil(o.n / 2), filter: a });
+    const used = new Set([...(o.exclude ?? []), ...A.map((p) => p.id)]);
+    const B = pickPuzzles({ ...base, exclude: used, n: o.n - A.length, filter: b });
+    // if one side of the bank runs short, the other fills the set
+    const more = A.length + B.length < o.n ? pickPuzzles({ ...base, exclude: new Set([...used, ...B.map((p) => p.id)]), n: o.n - A.length - B.length, filter: a }) : [];
+    return [[...A, ...more], B];
+  };
+  if (theme === 'candidates') {
+    const [quiet, forcing] = half((p) => !!shapeOf(p).q, (p) => !shapeOf(p).q);
+    return shuffled([...quiet, ...forcing], rand).map((puzzle) => ({ puzzle, ask: 'solve' }));
+  }
+  if (theme === 'poisoned-capture') {
+    // a position with both shapes is asked from the side of the capture that loses, which is the rarer kind
+    const [bad, good] = half((p) => !!p.pre && !!shapeOf(p).pc, (p) => !!shapeOf(p).c);
+    return shuffled([...bad.map((puzzle): CalcPick => ({ puzzle, ask: 'capture', safe: false })), ...good.map((puzzle): CalcPick => ({ puzzle, ask: 'capture', safe: true }))], rand);
+  }
+  const ask: CalcPick['ask'] = theme === 'evaluate' ? 'evaluate' : theme === 'visualise' ? 'visualise' : theme === 'blunder-deep' ? 'blunder' : 'solve';
+  return pickPuzzles({ ...base, n: o.n, rating: theme === 'visualise' && o.rating ? o.rating + 150 : o.rating }).map((puzzle) => ({ puzzle, ask }));
+}

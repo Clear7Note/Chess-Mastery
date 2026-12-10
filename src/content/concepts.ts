@@ -96,6 +96,16 @@ export const CONCEPTS: Concept[] = [
   c('endgame.rook-behind', 'Rooks behind passed pawns', 'endgames', 'Behind your own passed pawn or behind your opponent’s: the rook’s best post in either case.', 2),
   c('endgame.rook-pawn', 'Rook and pawn against rook', 'endgames', 'Where the defending king stands decides the result: in front of the pawn, or cut off from it.', 2),
   c('endgame.bishop-knight', 'Bishop against knight', 'endgames', 'Which minor piece is better depends on the pawns: open play on two wings, or fixed pawns and an outpost.', 2),
+  // Band 3, module 1 — calculation
+  c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
+  c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),
+  c('calc.forcing', 'Forcing variations', 'calculation', 'Lines in which every move is a check, a capture or a threat that must be answered, so the replies can be counted.', 3),
+  c('calc.evaluate', 'Judging the end of a line', 'calculation', 'Stopping only in a quiet position, then counting material and looking at king safety and piece activity.', 3),
+  c('calc.one-more', 'One move further', 'calculation', 'Before trusting a line, looking at the forcing reply that comes after its last move.', 3),
+  c('calc.deep-visualise', 'Holding a longer line in your head', 'calculation', 'Seeing which squares and lines have changed four or five moves from now.', 3),
+  c('calc.defence', 'Finding defensive resources', 'defense', 'Looking for the opponent’s best defence in your lines, and for your own when you are the one under attack.', 3),
+  c('calc.intuition', 'Intuition and calculation', 'decisions', 'Knowing which positions must be calculated and which can be played on general grounds.', 3),
+  c('calc.elimination', 'Eliminating candidates', 'calculation', 'Choosing a move by refuting the others, when the best move cannot be proved directly.', 3),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));
@@ -111,5 +121,5 @@ export const THEME_CONCEPT: Record<string, string> = {
   'smothered-mate': 'tactics.smothered', 'greek-gift': 'tactics.greek-gift', 'exchange-sacrifice': 'tactics.exchange-sac',
   'open-file': 'structure.files', outpost: 'structure.outposts', 'weak-pawn': 'structure.weak-pawns', 'passed-pawn': 'structure.passed-pawns',
   'pawn-lever': 'structure.chains', 'bishop-activity': 'pieces.bishops', 'seventh-rank': 'pieces.seventh-rank', space: 'strategy.space',
-  'worst-piece': 'planning.worst-piece',
+  'worst-piece': 'planning.worst-piece', defence: 'calc.defence',
 };

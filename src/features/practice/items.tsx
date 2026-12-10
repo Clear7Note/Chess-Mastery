@@ -7,7 +7,8 @@ import { describeChange, whatChanged } from '../../chess/insight';
 import { material } from '../../chess/insight';
 import { describeGuards, pawnMoveReason, pawnMoveView } from '../../chess/pawnmove';
 import { tradeFacts } from '../../chess/tradefacts';
-import type { PawnMovePosition, Puzzle, QuietPosition, TradePosition } from '../../content/practice';
+import { materialLedger } from '../../content/calcshape';
+import { GAIN_BUCKETS, gainBucket, shapeOf, type PawnMovePosition, type Puzzle, type QuietPosition, type TradePosition } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
 import { describeScore, formatScore } from '../../engine/uci';
@@ -73,7 +74,7 @@ export function DetectItem({ puzzle, quiet, onResult, onNext }: Common & { puzzl
 }
 
 /** Blunder check: two candidate moves, one of which loses material. Which is safe? */
-export function BlunderItem({ puzzle, onResult, onNext }: Common & { puzzle: Puzzle }) {
+export function BlunderItem({ puzzle, deep, onResult, onNext }: Common & { puzzle: Puzzle; /** the punishment is at least two moves long */ deep?: boolean }) {
   const pre = puzzle.pre!;
   const [picked, setPicked] = useState<string | null>(null);
   const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen: pre.fen, last: null });
@@ -100,13 +101,13 @@ export function BlunderItem({ puzzle, onResult, onNext }: Common & { puzzle: Puz
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{side(pre.fen)} to move</span><span className="chip">Blunder check</span></div>
-          <div className="prompt">You are choosing between these two moves. One of them loses material at once. Which one is safe?</div>
+          <div className="prompt">{deep ? 'You are choosing between these two moves. One of them loses material, and the punishment takes at least two moves to see. Rule one out: which one is safe?' : 'You are choosing between these two moves. One of them loses material at once. Which one is safe?'}</div>
           <div className="row">{opts.map((o) => <button key={o.uci} className="btn" disabled={!!picked} onClick={() => choose(o.uci, o.safe)} data-testid={`blunder-opt-${o.safe ? 'safe' : 'bad'}`}><span className="san">{o.san}</span>{picked && (o.safe ? <span className="chip good">safe</span> : <span className="chip danger">loses</span>)}</button>)}</div>
           {picked && (
             <div className="stack fade-in" style={{ marginTop: 10 }}>
               <div className={`feedback ${picked === pre.safe ? 'ok' : 'no'}`}>
                 <b className="tag">{picked === pre.safe ? 'Safe choice' : 'That one loses'}</b>
-                After <span className="san">{blunderSan}</span> the reply {formatLine(puzzle.fen, punish)} wins material. Before you play a move, ask what it stops defending and what your opponent's checks and captures are afterwards.
+                After <span className="san">{blunderSan}</span> the reply {formatLine(puzzle.fen, punish)} wins material. {deep ? 'A candidate is ruled out by one line that refutes it. Follow the forcing replies to your move until they stop, not only the first one.' : "Before you play a move, ask what it stops defending and what your opponent's checks and captures are afterwards."}
               </div>
               <NextBtn onNext={onNext} />
             </div>
@@ -272,6 +273,120 @@ export function VisualiseItem({ puzzle, onResult, onNext }: Common & { puzzle: P
           )}
         </div>
         <p className="tiny faint" style={{ margin: 0 }}>Line taken from an engine-verified practice position.</p>
+      </div>
+    </div>
+  );
+}
+
+const POINTS: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const ARTICLE: Record<string, string> = { p: 'a pawn', n: 'a knight', b: 'a bishop', r: 'a rook', q: 'a queen' };
+const listPieces = (ps: string[]) => (ps.length ? `${ps.map((x) => ARTICLE[x] ?? x).join(', ')} (${ps.reduce((a, x) => a + (POINTS[x] ?? 0), 0)})` : 'nothing');
+
+/** Count the end of the line: read a line, keep the board still, and say what has been won when it stops. */
+export function EvaluateItem({ puzzle, onResult, onNext }: Common & { puzzle: Puzzle }) {
+  const t0 = useRef(Date.now());
+  const who = side(puzzle.fen), other = who === 'White' ? 'Black' : 'White';
+  const q = useMemo(() => {
+    const sans = uciLineToSan(puzzle.fen, puzzle.solution);
+    const gain = shapeOf(puzzle).g ?? 0;
+    return { sans, end: fenAfterUci(puzzle.fen, puzzle.solution), gain, bucket: gainBucket(gain), ledger: materialLedger(puzzle.fen, puzzle.solution) };
+  }, [puzzle]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [atEnd, setAtEnd] = useState(true);
+  const choose = (id: string) => {
+    if (picked) return;
+    setPicked(id);
+    onResult({ ok: id === q.bucket, firstTry: true, hints: 0, ms: Date.now() - t0.current });
+  };
+  const ok = picked === q.bucket;
+  const view = picked && atEnd ? q.end : { fen: puzzle.fen, last: null };
+  const promo = q.ledger.promoted.reduce((a, x) => a + (POINTS[x] ?? 0) - 1, 0);
+  return (
+    <div className="trainer" data-testid="evaluate-item" data-answer={q.bucket}>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(puzzle.fen)} lastMove={view.last} ariaLabel="Calculation board" allowDraw={!!picked} /></div></div>
+      <div className="trainer-side">
+        <div className="card">
+          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Count the end of the line</span><span className="chip">{q.sans.length} moves deep</span></div>
+          <p className="small muted" style={{ margin: '0 0 6px' }}>Do not move the pieces. Play this line in your head:</p>
+          <div className="prompt" style={{ fontFamily: 'var(--font-sans)' }}>{formatLine(puzzle.fen, q.sans)}</div>
+          <div className="prompt">When the line stops, what has {who} won? Count what each side has taken.</div>
+          <div className="stack" style={{ gap: 6 }}>
+            {GAIN_BUCKETS.map((b) => (
+              <button key={b.id} className="btn" style={{ justifyContent: 'flex-start', textAlign: 'left' }} disabled={!!picked} onClick={() => choose(b.id)} data-testid={`evaluate-opt-${b.id}`}>
+                {b.label}{picked && b.id === q.bucket && <span className="chip good">right answer</span>}{picked === b.id && b.id !== q.bucket && <span className="chip danger">your answer</span>}
+              </button>
+            ))}
+          </div>
+          {picked && (
+            <div className="stack fade-in" style={{ marginTop: 10 }} data-testid="evaluate-feedback">
+              <div className={`feedback ${ok ? 'ok' : 'no'}`}>
+                <b className="tag">{ok ? 'Counted correctly' : q.gain === 'mate' ? 'The line ends in checkmate' : `${who} wins ${q.gain} point${q.gain === 1 ? '' : 's'}`}</b>
+                {q.gain === 'mate'
+                  ? <>The last move is checkmate, so the material no longer matters. On the way {who} took {listPieces(q.ledger.took)} and gave up {listPieces(q.ledger.gave)}.</>
+                  : <>{who} took {listPieces(q.ledger.took)}; {other} took {listPieces(q.ledger.gave)}.{promo > 0 ? ` A pawn was promoted, which is worth ${promo} more.` : ''} That leaves {who} {q.gain} point{q.gain === 1 ? '' : 's'} better off than before the line. {other} has nothing to capture in the final position, so the count cannot change on the next move.</>}
+                {' '}{ok ? 'A line is only worth playing when you know what it leaves you with.' : 'Go through the line again and keep two lists as you go: what you take, and what you give.'}
+              </div>
+              <div className="row">
+                <button className="btn sm" onClick={() => setAtEnd(!atEnd)}>{atEnd ? 'Show the starting position' : 'Show the final position'}</button>
+                <NextBtn onNext={onNext} />
+              </div>
+            </div>
+          )}
+        </div>
+        <p className="tiny faint" style={{ margin: 0 }}>{puzzle.source === 'composed' ? 'A constructed training position.' : puzzle.source === 'lichess' ? 'Position from a real game, imported from the Lichess puzzle database.' : 'Position from a game simulated by the engine.'} The line is the engine-verified solution of the position; the count is read off the moves. Not hand-reviewed.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Is this capture safe? Half of the captures are sound; the other half lose to a reply that the capture allows. */
+export function CaptureItem({ puzzle, safe, onResult, onNext }: Common & { puzzle: Puzzle; safe: boolean }) {
+  const fen = safe ? puzzle.fen : puzzle.pre!.fen;
+  const move = safe ? puzzle.solution[0] : puzzle.pre!.blunder;
+  const [picked, setPicked] = useState<null | boolean>(null);
+  const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen, last: null });
+  const t0 = useRef(Date.now());
+  const who = side(fen), other = who === 'White' ? 'Black' : 'White';
+  const san = useMemo(() => uciLineToSan(fen, [move])[0], [fen, move]);
+  const after = useMemo(() => fenAfterUci(fen, [move]), [fen, move]);
+  // sound: the solution, which starts with the capture. unsound: the solution of the position the capture leads to, which is the other side's.
+  const line = useMemo(() => uciLineToSan(puzzle.fen, puzzle.solution), [puzzle]);
+  const better = useMemo(() => (safe ? null : uciLineToSan(puzzle.pre!.fen, [puzzle.pre!.safe])[0]), [puzzle, safe]);
+  const mates = useMemo(() => { const c = new Chess(puzzle.fen); for (const u of puzzle.solution) if (!tryMove(c, u)) break; return c.isCheckmate(); }, [puzzle]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const choose = (saysSafe: boolean) => {
+    if (picked !== null) return;
+    setPicked(saysSafe);
+    onResult({ ok: saysSafe === safe, firstTry: true, hints: 0, ms: Date.now() - t0.current });
+    setView(after);
+    if (!safe) timer.current = setTimeout(() => setView(fenAfterUci(puzzle.fen, [puzzle.solution[0]])), 1100);
+  };
+  const ok = picked === safe;
+  return (
+    <div className="trainer" data-testid="capture-item" data-safe={safe ? 'yes' : 'no'}>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(fen)} lastMove={view.last} ann={picked === null ? [`B:${move.slice(0, 2)}>${move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-side">
+        <div className="card">
+          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Is this capture safe?</span></div>
+          <div className="prompt">{who} is thinking about the capture <span className="san">{san}</span>. Look at every reply to it, and then one move further. Does the capture hold up?</div>
+          <div className="row">
+            <button className="btn" disabled={picked !== null} onClick={() => choose(true)} data-testid="capture-opt-safe">Yes, it is sound{picked !== null && safe && <span className="chip good">right answer</span>}</button>
+            <button className="btn" disabled={picked !== null} onClick={() => choose(false)} data-testid="capture-opt-bad">No, it loses{picked !== null && !safe && <span className="chip good">right answer</span>}</button>
+          </div>
+          {picked !== null && (
+            <div className="stack fade-in" style={{ marginTop: 10 }} data-testid="capture-feedback">
+              <div className={`feedback ${ok ? 'ok' : 'no'}`}>
+                <b className="tag">{safe ? (ok ? 'Right: it is sound' : 'It was sound') : ok ? 'Right: it loses' : 'It loses'}</b>
+                {safe
+                  ? <>The capture is the engine’s best move here{line.length > 1 ? <>, and the line runs {formatLine(puzzle.fen, line)}</> : null}. {mates ? `It ends in checkmate.` : `${who} comes out ahead.`} Turning down a sound capture because it looks risky costs as much as making an unsound one, and only calculation tells the two apart.</>
+                  : <>After <span className="san">{san}</span> {other} answers {formatLine(puzzle.fen, line)} and {mates ? 'it is checkmate' : 'wins material'}. The engine preferred <span className="san">{better}</span>, which it rates at least two pawns higher. The first recapture is rarely the whole story: ask what the capture stops defending and which checks it allows.</>}
+              </div>
+              <NextBtn onNext={onNext} />
+            </div>
+          )}
+        </div>
+        <p className="tiny faint" style={{ margin: 0 }}>{puzzle.source === 'composed' ? 'A constructed training position.' : puzzle.source === 'lichess' ? 'Position from a real game, imported from the Lichess puzzle database.' : 'Position from a game simulated by the engine.'} The capture and the line after it were classified by Stockfish search. Not hand-reviewed.</p>
       </div>
     </div>
   );

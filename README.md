@@ -1,6 +1,6 @@
 # Chess Mastery — The Intuitive Chess Academy
 
-An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, is written to the same depth: 40 lessons in five modules (ten on tactical development, eight on positional foundations, six on planning, nine on the ideas behind the main openings and seven on endgames), with a stage check at the end. The architecture for the remaining stages (up to 2400+) is in place, with their module outlines shown in the app as planned content.
+An interactive chess course that teaches a player how to think, not only what to play. The first stage, 1000 to 1200, is built out in depth: 28 lessons, each played on a live board with synchronized annotations, exercises that accept every sound move, four-level hints, and feedback that explains why a move works or fails. The second stage, 1200 to 1400, is written to the same depth: 40 lessons in five modules (ten on tactical development, eight on positional foundations, six on planning, nine on the ideas behind the main openings and seven on endgames), with a stage check at the end. The third stage, 1400 to 1600, has its first module: nine lessons on calculation, each with a practice drill of its own. The rest of that stage and the stages above it (up to 2400+) are outlines, shown in the app as planned content.
 
 Rating ranges are teaching milestones, not promises. Nothing in the app claims a rating gain.
 
@@ -43,9 +43,9 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 248 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, coach guard rails
+npm test                  # 276 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 9 minutes)
-npm run build && npm run test:e2e   # 44 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run build && npm run test:e2e   # 50 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 21 second-stage endgame positions in the app, engine as the learner (a few minutes)
 npm run typecheck
 ```
@@ -59,7 +59,7 @@ src/
   chess/        rules wrapper (chess.js), variation tree, position facts, motif detection, positional facts, pawn-move and exchange facts
   board/        the board, and the annotation language (arrows, squares, computed overlays)
   engine/       Stockfish (WASM) in a Web Worker for the browser and in Node for scripts and the server
-  content/      the curriculum: schema, bands and modules, 68 lessons, openings, endgame exercises, model games, practice bank
+  content/      the curriculum: schema, bands and modules, 77 lessons, openings, endgame exercises, model games, practice bank
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio
@@ -72,7 +72,7 @@ docs/           status, architecture, content guide, AI coach, licences
 ## Extend it
 
 - **Write a lesson:** [docs/CONTENT-GUIDE.md](docs/CONTENT-GUIDE.md). A lesson is one TypeScript file. The validator tells you if any move is illegal, any "best move" is not, or any "mistake" is actually fine.
-- **Add a rating band:** the outlines for bands 2 to 7 are in `src/content/bands.ts`. A chapter becomes playable when a lesson file with its id exists. Nothing else needs to change.
+- **Add a rating band:** the outlines for bands 3 to 7 are in `src/content/bands.ts`. A chapter becomes playable when a lesson file with its id exists. Nothing else needs to change.
 - **Add real-game puzzles:** `npm run import:lichess -- path/to/lichess_db_puzzle.csv` imports from the free Lichess puzzle database. See the header of `scripts/import-lichess-puzzles.ts`. For the 1200–1400 tactical ideas: `npm run import:lichess -- lichess_db_puzzle.csv --min 1100 --max 1900 --count 1400 --themes decoy,interference,clearance,zwischenzug,smothered-mate,greek-gift,exchange-sacrifice`. This reads the whole file and can take a while; it has been tested on sample rows only.
 - **How the parts fit:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

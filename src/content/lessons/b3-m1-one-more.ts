@@ -1,0 +1,188 @@
+import { b, defineLesson } from './_dsl';
+
+export default defineLesson({
+  id: 'b3-m1-one-more', band: 3, module: 'b3-m1', order: 5,
+  title: 'One move further: where a line really ends',
+  summary: 'The commonest calculation error at this level is stopping one move too soon. A line is finished only when the position is quiet for both sides. Learn the two places where the missing move hides: in the middle, where you assumed a recapture, and at the end, after your own last move.',
+  objectives: [
+    'Test the end of every line: does either side still have a check or a capture that changes the count?',
+    'Question every reply you assumed, above all every recapture',
+    'Look for the forcing move that comes after your own last move',
+    'Use the same habit for yourself: an even trade may be one move short of a win',
+  ],
+  concepts: ['calc.one-more', 'tactics.zwischenzug'],
+  prerequisites: ['b3-m1-evaluate'],
+  minutes: 30, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'The line in your head',
+      fen: 'r1bqk2r/p2n1ppp/1p2pn2/3p4/1bPP4/1PN5/P2BBPPP/R2QK1NR w KQkq - 0 9',
+      beats: [
+        b('This position is from a practice game, with White to move. The pawn on d5 is attacked twice, by the pawn on c4 and the knight on c3, and it is defended twice, by the pawn on e6 and the knight on f6.', 'R:c4>d5', 'R:c3>d5', 'G:e6>d5', 'G:f6>d5'),
+        b('White sees more. His bishop on d2 attacks the bishop on b4, and the only thing in between is his own knight. If the knight takes on d5 and the e-pawn takes back, the bishop on b4 falls.', 'R:d2>b4'),
+        b('And if the black knight takes back on d5, the pawn takes the knight, the bishops come off with check, and the last capture on d5 leaves everything level. So the line reads: either I win a piece or nothing happens. It looks safe to try.'),
+        b('Every move in that calculation is correct. The mistake is in a move that is not in it.'),
+      ],
+    },
+    {
+      kind: 'candidates', title: 'The move that was not in the line',
+      prompt: 'You are White. Compare the capture on d5 with two developing moves. For the capture, look at every forcing reply Black has, and not only the two recaptures.',
+      moves: [
+        { san: 'Nxd5', verdict: 'mistake', text: 'Black does not recapture. He first takes the bishop on d2 with check. White has to take back, and only then does the e-pawn take the knight. Black has won a knight for a pawn. The check came before the recapture, and it changed which pieces were left to be taken.', line: 'Nxd5 Bxd2+ Qxd2 exd5', ann: ['R:b4>d2', 'R:e6>d5'] },
+        { san: 'Nf3', verdict: 'best', text: 'A developing move. The tension on d5 stays, nothing is hanging, and White is ready to castle.', ann: ['G:g1>f3'] },
+        { san: 'Rc1', verdict: 'good', text: 'Also sound. The rook supports the knight on c3 and the c-file.', ann: ['G:a1>c1'] },
+      ],
+    },
+    {
+      kind: 'explain', title: 'Two places to look',
+      beats: [
+        b('A line is finished when the position is **quiet for both sides**: no check, and no capture that would change the count. Until then you are in the middle of it, whatever the material says.'),
+        b('The move you missed is nearly always in one of two places. **In the middle**: you wrote down a reply for your opponent, usually a recapture, and he has a better forcing move instead. A recapture can almost always wait one move.'),
+        b('**At the end**: your last move wins something, and you stop. But it is now his turn, and the piece you moved has left a square, opened a line, or stepped onto a square where it can be hit.'),
+        b('So add one habit to every line. When you reach the end, ask: **what are his checks and captures here?** And at every recapture you gave him along the way, ask: **what else could he take, and is any of it check?**'),
+      ],
+    },
+    {
+      kind: 'calc', title: 'Instead of taking back',
+      fen: 'rn2k2r/pp1bppbp/3p1np1/8/2PBP3/2N4P/PP3PP1/R3KBNR b KQkq - 0 9',
+      prompt: 'From a practice game. Black thinks he can win a pawn. His knight takes on e4, and when the white knight takes back, his bishop on g7 takes the bishop on d4, which nothing protects. Picture the first move only: the knight takes on e4.',
+      line: 'Nxe4',
+      question: { type: 'move', prompt: 'You are White now. Black expects you to take the knight. His knight has just uncovered an attack on your bishop on d4. What do you play instead?', accept: ['Bxg7'], why: 'The bishop takes the bishop first. It is no longer hanging on d4, it attacks the rook on h8, and the black knight on e4 is still attacked by your knight.' },
+      reveal: [
+        b('The attacked bishop takes the piece that attacks it. Black’s line assumed that White had to recapture on e4. White had a capture of his own, and it came with a threat to the rook.', 'R:d4>g7', 'R:g7>h8', 'R:c3>e4'),
+        b('Now Black has two pieces attacked, the knight on e4 and the rook on h8. He can save only one.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Finish the count',
+      fen: 'rn2k2r/pp1bppBp/3p2p1/8/2P5/2n4P/PP3PP1/R3KBNR w KQkq - 0 11',
+      prompt: 'Black has answered in kind: his attacked knight has taken your knight on c3. Both sides have a piece hanging. It is your move. End the line a piece ahead.',
+      accept: [
+        { san: 'Bxc3', text: 'The bishop comes back along the long diagonal and takes the knight, and it still looks at the rook on h8. Count the columns: White gave a pawn and a knight and took a bishop and a knight. A piece for a pawn.', grade: 'best' },
+        { san: 'Bxh8', text: 'This takes the rook and leaves the black knight alive on c3. It wins material too, though the bishop in the corner will need time to come out. Taking the knight was simpler.', grade: 'good' },
+      ],
+      wrong: [
+        { san: 'bxc3', text: 'This also wins a piece, at the price of doubled pawns, and the rook on h8 gets away with an attack on your bishop. Taking with the bishop keeps your pawns whole and the bishop active.', tag: 'calculation', soft: true },
+      ],
+      otherwise: 'Your bishop on g7 can take one of two pieces. Either wins.',
+      hints: ['The bishop on g7 attacks the rook on h8.', 'It also attacks the knight on c3, along the long diagonal.', 'Bxc3 takes the knight and keeps the bishop active.'],
+      check: 'top',
+    },
+    {
+      kind: 'explain', title: 'After your last move',
+      fen: '1rb1r1k1/p2p1ppp/1p2pn2/q1b1Q3/2P4P/P1N3P1/1P1BPPB1/R3K1NR b KQ - 0 14', orient: 'b',
+      beats: [
+        b('The second hiding place. In this practice game White’s queen was attacked on d4 by the bishop on c5. White found a move that seemed to solve everything: the queen took a knight on e5.', 'G:d4>e5'),
+        b('His line was one move long: I take a knight, and no black piece can take my queen on e5. He stopped there, with a knight in hand.'),
+        b('You are Black. Apply the test to the end of his line. Is this position quiet? List your checks.', 'Y:e5,a5'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Is it quiet?',
+      prompt: 'Black to play. Your queen on a5 and the white queen on e5 are on the same rank, and only your own bishop stands between them.',
+      accept: [{ san: 'Bxf2+', text: 'The bishop leaves the fifth rank with check, and behind it your queen attacks the white queen. White must deal with the check, and the queen is lost.', grade: 'best' }],
+      wrong: [
+        { san: 'Bxa3', text: 'The bishop uncovers the attack on the queen, but without check. White simply takes your queen first.', tag: 'calculation', line: 'Bxa3 Qxa5' },
+        { san: 'Qxc3', text: 'This gives the queen for a knight. The pawn takes back.', tag: 'hanging-piece', line: 'Qxc3 bxc3' },
+        { san: 'd6', text: 'This attacks the queen with a pawn, and she steps away with an extra knight. You had a move that wins her outright.', tag: 'candidate-generation', line: 'd6 Qf4' },
+      ],
+      otherwise: 'Your bishop on c5 is the only piece between the two queens. Move it away with check.',
+      hints: ['If the bishop on c5 were not there, your queen would attack the white queen.', 'The bishop must leave with check, so that White has no time to move his queen or take yours.', 'Bxf2+.'],
+      check: 'unique',
+      ex: {
+        quick: 'A discovered attack with check: the bishop checks, and the queen behind it takes the queen.',
+        purpose: 'To uncover the queen’s attack along the fifth rank with a move White must answer.',
+        opponent: 'White can take the bishop with the king or step aside. Either way the queen on e5 falls next move.',
+        pattern: 'A piece that has just captured is standing on a new square. Look at the lines that run through that square.',
+        thinking: 'White’s line ended with his own move. The position after it was not quiet: Black had a check, and the check uncovered a second attack.',
+        exceptions: 'If the queen on e5 were protected by a piece of lower value than a queen, the discovered attack would only trade queens. Here nothing protects her.',
+      },
+      reply: { move: 'Kf1', beats: [b('The king steps aside. The check is answered and the queen is still attacked.', 'R:a5>e5')] },
+    },
+    {
+      kind: 'move', title: 'Collect',
+      prompt: 'Take the queen.',
+      accept: [{ san: 'Qxe5', text: 'A queen for a knight and a bishop at most. White’s one-move line was missing exactly one move, and it was yours.', grade: 'best' }],
+      otherwise: 'The white queen on e5 is attacked by your queen.',
+      hints: ['Your queen attacks along the fifth rank.', 'Take the queen.', 'Qxe5.'],
+      check: 'top',
+    },
+    {
+      kind: 'explain', title: 'The extra move can be yours',
+      fen: 'rnb1kb1r/pp1ppppp/1nq5/1N2P3/2pP4/P4Q2/1PP2PPP/R1B1KBNR w KQkq - 0 8',
+      beats: [
+        b('The same habit wins games as well as saving them. In this practice game the queens face each other, and White can trade them.', 'R:f3>c6'),
+        b('A player who stops at the recapture sees an even trade and a quiet position, and looks for something else. Look one move further. After the trade, apply the test to the position from **your** side: what are my checks and captures?', 'Y:b5,c7'),
+      ],
+    },
+    {
+      kind: 'move', title: 'Start with the trade',
+      prompt: 'White to play. See the end of the line before you begin it.',
+      accept: [{ san: 'Qxc6', text: 'Queen takes queen. Whichever way Black takes back, the square c7 is no longer guarded by the queen.', grade: 'best' }],
+      wrong: [
+        { san: 'Nc7+', text: 'The fork is the right idea, one move too soon. The black queen still guards c7 and takes the knight.', tag: 'calculation', line: 'Nc7+ Qxc7' },
+        { san: 'Nd6+', text: 'A check that gives the knight away. The pawn takes it.', tag: 'hanging-piece', line: 'Nd6+ exd6' },
+      ],
+      otherwise: 'Your knight on b5 is one jump from a fork on c7. What guards that square now?',
+      hints: ['A knight on c7 would check the king and attack the rook on a8.', 'The black queen guards c7.', 'Qxc6 removes that guard.'],
+      check: 'unique',
+      reply: { move: 'Nxc6', beats: [b('The knight has taken back. For a player who stops here, the line is over and nothing has happened.', 'B:c7')] },
+    },
+    {
+      kind: 'move', title: 'One move further',
+      prompt: 'The trade is done. What are your checks?',
+      accept: [{ san: 'Nc7+', text: 'Check to the king and an attack on the rook in the corner. The king must move and the rook is taken.', grade: 'best' }],
+      otherwise: 'You have two knight checks. One of them also attacks a rook.',
+      hints: ['The knight on b5 can check from c7 or d6.', 'From c7 it also attacks a8.', 'Nc7+.'],
+      check: 'unique',
+      reply: { move: 'Kd8', beats: [b('The king attacks the knight, but the knight is about to move again.', 'R:c7>a8')] },
+    },
+    {
+      kind: 'move', title: 'Take the rook',
+      prompt: 'Finish the line.',
+      accept: [{ san: 'Nxa8', text: 'A rook for nothing so far. The knight will probably not get out of the corner alive, so count it honestly: a rook for a knight, and the loose pawn on c4 is next. White is winning, from a position where the trade looked like nothing.', grade: 'best' }],
+      otherwise: 'The rook on a8 is attacked by your knight.',
+      hints: ['The knight attacks the rook.', 'Take it.', 'Nxa8.'],
+      check: 'top',
+    },
+    {
+      kind: 'choice', title: 'Is the line finished?',
+      prompt: 'You have calculated a line that ends with your rook taking a pawn on the seventh rank. At that point your opponent has one check, with his queen, and no captures. What do you do?',
+      options: [
+        { text: 'Stop. I have won a pawn, and one check cannot change that.', why: 'It can. A check can be the start of a perpetual, a fork, or a mating attack on a king whose rook has just left. Until you have looked at it, you do not know what you have won.' },
+        { text: 'Calculate his check and what follows it, then give the verdict.', correct: true, why: 'Right. The position is not quiet, so the line is not finished. Follow the check until there are no more checks or captures, and judge the position you reach then.' },
+        { text: 'Give up the line. If he has a check, it is too risky.', why: 'That throws away good moves. Most checks are harmless. The point is to look, and only then to decide.' },
+        { text: 'Play it and work the check out when it comes.', why: 'By then the move is on the board. The whole purpose of calculating is to see his reply while you can still choose something else.' },
+      ],
+      hints: ['Is the final position quiet for both sides?', 'One check is enough to make it not quiet.'],
+    },
+    {
+      kind: 'review', title: 'The principle',
+      principle: 'A line ends in a position that is quiet for both sides. Before you trust a line, look one move past its last move, and question every recapture inside it.',
+      points: [
+        'At the end of the line: what are his checks and captures here?',
+        'At every recapture in the line: what else could he take, and is it check?',
+        'A piece that has just captured stands on a new square. Check the lines through it.',
+        'Use the same test for yourself after an even trade.',
+        'Only a quiet position gets a verdict.',
+      ],
+      exceptions: [
+        'You cannot follow every check to the end of the game. Follow checks and captures that change the material count or expose a king, and stop when they run out.',
+        'A capture that only repeats an even trade does not keep the line open. Count it and go on.',
+        'When you are short of time, look one move further in the line you intend to play, and let the others go.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'I calculated three moves deep, so the move is safe.', reality: 'Depth does not help if the line stopped in the middle of an exchange.' },
+    { myth: 'He has to recapture.', reality: 'A recapture can nearly always wait for one check or one bigger capture.' },
+    { myth: 'Looking further is for strong players.', reality: 'One move further is the most useful single habit below master level.' },
+  ],
+  takeaways: [
+    'Quiet for both sides, or not finished.',
+    'Recaptures can wait.',
+    'After my last move, it is his turn.',
+    'An even trade may be one move short of a win.',
+  ],
+  practice: { themes: ['poisoned-capture'], count: 8, note: 'In each position a capture is on offer. In about half of them it is safe, and in the rest it loses to a reply one or two moves further on. Decide before you look at the answer.' },
+});

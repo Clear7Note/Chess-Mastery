@@ -27,10 +27,13 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
 }) {
   const engineOn = useLearner((s) => s.settings.engineInLessons);
   const addNote = useLearner((s) => s.addNote);
-  const [fen, setFen] = useState(puzzle.pre ? puzzle.pre.fen : puzzle.fen);
+  // the move that led to the position, when it is known: the blunder before a tactic, or the threat before a defence
+  const lead = useMemo(() => (puzzle.pre ? { fen: puzzle.pre.fen, move: puzzle.pre.blunder } : puzzle.last ?? null), [puzzle]);
+  const leadSan = useMemo(() => (lead ? uciLineToSan(lead.fen, [lead.move])[0] : undefined), [lead]);
+  const [fen, setFen] = useState(lead ? lead.fen : puzzle.fen);
   const [last, setLast] = useState<{ from: Square; to: Square } | null>(null);
   const [idx, setIdx] = useState(0);
-  const [status, setStatus] = useState<'intro' | 'solving' | 'solved' | 'shown'>(puzzle.pre ? 'intro' : 'solving');
+  const [status, setStatus] = useState<'intro' | 'solving' | 'solved' | 'shown'>(lead ? 'intro' : 'solving');
   const [attempts, setAttempts] = useState(0);
   const [hints, setHints] = useState(0);
   const [fb, setFb] = useState<{ type: 'ok' | 'no' | 'alt' | 'info'; title: string; text: string; line?: string[]; lineFen?: string } | null>(null);
@@ -48,14 +51,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
 
   // show the opponent's last move first: "what changed?" is the first question of every position
   useEffect(() => {
-    if (!puzzle.pre) return;
+    if (!lead) return;
     const t = setTimeout(() => {
       setFen(puzzle.fen);
-      setLast({ from: puzzle.pre!.blunder.slice(0, 2) as Square, to: puzzle.pre!.blunder.slice(2, 4) as Square });
+      setLast({ from: lead.move.slice(0, 2) as Square, to: lead.move.slice(2, 4) as Square });
       setStatus('solving'); t0.current = Date.now();
     }, 900);
     return () => clearTimeout(t);
-  }, [puzzle]);
+  }, [puzzle, lead]);
 
   const report = (ok: boolean) => {
     if (reported.current) return;
@@ -120,7 +123,17 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
 
   const fromSq = firstMove.slice(0, 2);
   const positional = puzzle.kind === 'positional';
-  const hintTexts = [
+  const defence = puzzle.kind === 'defence';
+  const HOW: Record<NonNullable<Puzzle['how']>, string> = {
+    check: 'The saving move is a **check**: a threat of your own that has to be answered first.', capture: 'The saving move is a **capture**: remove the piece that does the damage.',
+    king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
+    quiet: 'The saving move is **quiet**: neither a check nor a capture. It defends, blocks or moves the piece in danger.',
+  };
+  const hintTexts = defence ? [
+    `Start with the threat. If it were ${solver === 'w' ? 'Black' : 'White'} to move, what would happen? Then list every way to meet it: capture the attacker, block the line, move the target, defend it, or make a bigger threat of your own.`,
+    HOW[puzzle.how ?? 'quiet'],
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : [
     positional
       ? 'No forcing move wins here, so ask the positional questions. Which file has no pawns on it? Which enemy pawn has no pawn to defend it? Which square can no enemy pawn attack? Which of your pieces is doing the least?'
       : `Look at forcing moves first: every check, every capture, every direct threat. Which of ${solver === 'w' ? "Black's" : "White's"} pieces are undefended, or lined up with the king?`,
@@ -130,6 +143,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const ann = status === 'solving' && hints >= 3 && idx === 0 ? [`Y@${fromSq}`] : undefined;
   const facts = useMemo(() => { if (status === 'solving' || status === 'intro') return []; const r = whatChanged(puzzle.fen, solutionSan[0]); return r ? describeChange(r) : []; }, [status, puzzle, solutionSan]);
   const done = status === 'solved' || status === 'shown';
+  const altLine = useMemo(() => (defence && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
 
@@ -155,7 +169,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               </span>
             </div>
             <div className="prompt" data-testid="prompt">
-              {status === 'intro' ? 'Watch the last move…' : prompt ?? (puzzle.pre ? `Your opponent just played ${uciLineToSan(puzzle.pre.fen, [puzzle.pre.blunder])[0] ?? 'a move'}. What changed, and how do you take advantage?` : puzzle.kind === 'positional' ? `Find the best move for ${sideName(puzzle.fen)}. It is a quiet move, not a capture and not a check: look for the move that improves your position most.` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
+              {status === 'intro' ? 'Watch the last move…' : prompt ? `${leadSan ? `Your opponent just played ${leadSan}. ` : ''}${prompt}` : (puzzle.pre ? `Your opponent just played ${leadSan ?? 'a move'}. What changed, and how do you take advantage?` : defence ? `Find the one move that holds for ${sideName(puzzle.fen)}.` : puzzle.kind === 'positional' ? `Find the best move for ${sideName(puzzle.fen)}. It is a quiet move, not a capture and not a check: look for the move that improves your position most.` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
             </div>
             {fb && (
               <div className={`feedback ${fb.type} fade-in`} role="status" data-testid="feedback">
@@ -167,6 +181,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             {done && (
               <div className="stack fade-in" style={{ marginTop: 10 }}>
                 <p className="small" style={{ margin: 0 }}><b>Line:</b> {formatLine(puzzle.fen, solutionSan)}</p>
+                {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
                 {why.length > 0 && <div data-testid="positional-why"><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What this move does (read off the board)</div><ul className="bullets small">{why.map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 {facts.length > 0 && <div><div className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>What the first move did (computed from the board)</div><ul className="bullets small">{facts.slice(0, 5).map((f, i) => <li key={i}>{f}</li>)}</ul></div>}
                 <div className="row">
@@ -183,6 +198,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : defence
+              ? 'Position from a game simulated by the engine. Stockfish search at depth 16 finds one move that holds the balance and rates every other move at least two pawns worse. Not hand-reviewed.'
               : `${puzzle.source === 'composed' ? 'Composed training position built around one pattern.' : 'Position from a game simulated by the engine.'} Solution verified by Stockfish search; not hand-reviewed. Estimated difficulty ${puzzle.rating}.`}
         </p>
       </div>

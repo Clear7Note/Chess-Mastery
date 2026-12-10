@@ -152,6 +152,7 @@ describe('endgame lessons of stage 2 are followed by playing their positions out
   it('the stage a learner is working in follows the next lesson', () => {
     expect(currentStageId(base({}))).toBe(1);
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band === 1).map((l) => l.id)) }))).toBe(2);
-    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(2);
+    expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 2).map((l) => l.id)) }))).toBe(3);
+    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(3);
   });
 });

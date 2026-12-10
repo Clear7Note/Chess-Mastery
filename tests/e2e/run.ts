@@ -461,6 +461,106 @@ async function run() {
     assert(/Tactic or no tactic/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the detection drill should open');
   });
 
+  await test('calculation: the stage is on the learning path, and its first lesson opens', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
+    const text = (await page.locator('.page').textContent()) ?? '';
+    for (const title of ['Candidate moves: make the list first', 'Calculation trees: one branch at a time', 'Eliminating candidates: the last move standing']) assert(text.includes(title), `the lessons page should list "${title}"`);
+    await page.goto(`${BASE}/#/lesson/b3-m1-candidates`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/Candidate moves/.test((await page.locator('body').textContent()) ?? ''), 'the first calculation lesson should open');
+    await page.screenshot({ path: join(SHOTS, 'lesson-calculation-desktop.png') });
+  });
+
+  await test('calculation practice: eight drills are offered, and candidate moves hides the theme', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=calc-themes]');
+    for (const t of ['candidates', 'calc-deep', 'forcing-line', 'evaluate', 'poisoned-capture', 'visualise', 'defence', 'blunder-deep']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    await page.locator('[data-testid=calc-themes]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'practice-calculation-tiles-desktop.png') });
+    await page.locator('[data-testid=theme-candidates]').click();
+    await page.waitForSelector('[data-testid=puzzle]');
+    await page.waitForFunction(() => /List your candidate moves/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Theme hidden/.test(text), 'the candidates drill should hide the theme');
+    assert(/half of these positions the strongest move is quiet/.test(text), 'the session note should say that half of the answers are quiet moves');
+  });
+
+  await test('calculation practice: count the end of the line, with the count explained', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=evaluate&concept=calc.evaluate&n=4`, { waitUntil: 'networkidle' });
+    for (let i = 0; i < 4; i++) {
+      await page.waitForSelector('[data-testid=evaluate-opt-mate]:not([disabled])');
+      const answer = (await page.locator('[data-testid=evaluate-item]').getAttribute('data-answer'))!;
+      // the first question is answered wrongly on purpose
+      const pick = i === 0 ? (answer === 'mate' ? 'piece' : 'mate') : answer;
+      await page.locator(`[data-testid=evaluate-opt-${pick}]`).click();
+      await page.waitForSelector('[data-testid=evaluate-feedback]');
+      const text = (await page.locator('[data-testid=evaluate-feedback]').textContent()) ?? '';
+      if (i === 0) assert(/ends in checkmate|wins \d+ points?/.test(text), `a wrong count should be corrected; got: ${text.slice(0, 120)}`);
+      else assert(/Counted correctly/.test(text), `the stored answer should be accepted; got: ${text.slice(0, 120)}`);
+      assert(/took/.test(text), 'the answer should list what each side took');
+      if (i === 1) await page.screenshot({ path: join(SHOTS, 'practice-evaluate-desktop.png') });
+      await page.locator('[data-testid=next-item]').click();
+    }
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/3\/4/.test(summary), `three of four should be counted as solved; summary: ${summary.slice(0, 160)}`);
+    assert(/Judging the end of a line/.test(summary), 'the session should be credited to judging the end of a line');
+  });
+
+  await test('calculation practice: is this capture safe? half are sound and half lose', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=poisoned-capture&concept=calc.one-more&n=6`, { waitUntil: 'networkidle' });
+    let sound = 0, losing = 0;
+    for (let i = 0; i < 6; i++) {
+      await page.waitForSelector('[data-testid=capture-opt-safe]:not([disabled])');
+      const safe = (await page.locator('[data-testid=capture-item]').getAttribute('data-safe')) === 'yes';
+      await page.locator(`[data-testid=capture-opt-${safe ? 'safe' : 'bad'}]`).click();
+      await page.waitForSelector('[data-testid=capture-feedback]');
+      const text = (await page.locator('[data-testid=capture-feedback]').textContent()) ?? '';
+      if (safe) { sound++; assert(/Right: it is sound/.test(text) && /best move/.test(text), 'a sound capture should be confirmed'); }
+      else {
+        assert(/Right: it loses/.test(text) && /The engine preferred/.test(text), 'a losing capture should show the reply and the better move');
+        if (!losing) { await page.waitForTimeout(1300); await page.screenshot({ path: join(SHOTS, 'practice-capture-desktop.png') }); }
+        losing++;
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(sound === 3 && losing === 3, `a set of six should hold three sound captures and three losing ones, not ${sound} and ${losing}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    assert(/One move further/.test((await page.locator('[data-testid=drill-summary]').textContent()) ?? ''), 'the session should be credited to looking one move further');
+  });
+
+  await test('calculation practice: find the only move, then see why the second-best move fails', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=defence&concept=calc.defence&n=2`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    // the opponent's last move is shown first, where it is known
+    await page.waitForFunction(() => /Nothing is to be won here/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''), undefined, { timeout: 5000 });
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const bank = JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { defence: { id: string; solution: string[] }[] };
+    const answer = bank.defence.find((p) => p.id === id)?.solution[0];
+    assert(answer, `position ${id} is not in the defence set`);
+    await move(page, answer.slice(0, 2), answer.slice(2, 4));
+    await page.waitForSelector('[data-testid=defence-why]');
+    assert(/second choice/.test((await page.locator('[data-testid=defence-why]').textContent()) ?? ''), 'the answer should show what the second-best move leads to');
+    await page.screenshot({ path: join(SHOTS, 'practice-defence-desktop.png') });
+  });
+
+  await test('calculation practice: forcing lines, longer lines, deep visualisation and the deeper safety check open', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=forcing-line&concept=calc.forcing&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => /is a check or a capture/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    await page.goto(`${BASE}/#/practice/drill?themes=calc-deep&concept=calc.tree&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => /at least three of your own moves long/.test(document.querySelector('[data-testid=prompt]')?.textContent ?? ''));
+    await page.goto(`${BASE}/#/practice/drill?themes=visualise&concept=calc.deep-visualise&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    assert(/5 moves deep/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the visualisation drill of this stage should be five moves deep');
+    await page.goto(`${BASE}/#/practice/drill?themes=blunder-deep&concept=calc.elimination&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=blunder-opt-safe]');
+    assert(/at least two moves to see/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the deeper safety check should say that the punishment is longer');
+    await page.locator('[data-testid=blunder-opt-safe]').click();
+    await page.waitForSelector('[data-testid=next-item]');
+    await page.goto(`${BASE}/#/practice/drill?themes=tactic-or-not&concept=calc.intuition&n=2`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=detect-yes]');
+  });
+
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/analysis`, { waitUntil: 'networkidle' });
     await page.fill('[data-testid=pgn-input]', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 1-0');
