@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { stepStart } from '../../scripts/lesson-source-positions';
 import { Chess } from '../../src/chess/core';
 import { FORMATIONS, FORMATION_NAME, PLANS as PLAN_TEXT, centreType, formationBreaks, formationLead, formationOf, formationsOf, planOfMover } from '../../src/chess/formations';
 import { material } from '../../src/chess/insight';
@@ -233,7 +234,7 @@ describe('the advanced pawn structures module', () => {
     for (const l of lessons) {
       let c: Chess | null = null;
       for (const s of l.steps as { kind: string; fen?: string; moves?: { san: string }[]; accept?: { san: string }[]; reply?: { move: string } }[]) {
-        if (s.fen) c = new Chess(s.fen);
+        if (s.fen) c = stepStart(s.fen);
         if (!c) continue;
         taught.add(key(c.fen()));
         if (s.kind === 'sequence') for (const m of s.moves ?? []) { c.move(m.san); taught.add(key(c.fen())); }

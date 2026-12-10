@@ -1,0 +1,74 @@
+{
+ "italian": {
+  "plies": 14,
+  "lastKnown": 14,
+  "eco": "C54",
+  "name": "Italian Game: Classical Variation, Giuoco Pianissimo"
+ },
+ "qgd": {
+  "plies": 12,
+  "lastKnown": 12,
+  "eco": "D60",
+  "name": "Queen's Gambit Declined: Orthodox Defense"
+ },
+ "london": {
+  "plies": 15,
+  "lastKnown": 11,
+  "eco": "D02",
+  "name": "Queen's Pawn Game: London System"
+ },
+ "ruy-lopez": {
+  "plies": 17,
+  "lastKnown": 17,
+  "eco": "C92",
+  "name": "Ruy Lopez: Closed"
+ },
+ "scotch": {
+  "plies": 20,
+  "lastKnown": 15,
+  "eco": "C45",
+  "name": "Scotch Game: Schmidt Variation"
+ },
+ "caro-kann": {
+  "plies": 20,
+  "lastKnown": 20,
+  "eco": "B19",
+  "name": "Caro-Kann Defense: Classical Variation, Spassky Variation"
+ },
+ "french": {
+  "plies": 17,
+  "lastKnown": 12,
+  "eco": "C02",
+  "name": "French Defense: Advance Variation, Lputian Variation"
+ },
+ "sicilian": {
+  "plies": 17,
+  "lastKnown": 17,
+  "eco": "B74",
+  "name": "Sicilian Defense: Dragon Variation, Classical Variation, Normal Line"
+ },
+ "kings-indian": {
+  "plies": 16,
+  "lastKnown": 16,
+  "eco": "E97",
+  "name": "King's Indian Defense: Orthodox Variation, Aronin-Taimanov Defense"
+ },
+ "scholars-mate": {
+  "plies": 8,
+  "lastKnown": 5,
+  "eco": "C23",
+  "name": "Bishop's Opening"
+ },
+ "legal": {
+  "plies": 13,
+  "lastKnown": 5,
+  "eco": "C41",
+  "name": "Philidor Defense"
+ },
+ "fried-liver": {
+  "plies": 10,
+  "lastKnown": 10,
+  "eco": "C58",
+  "name": "Italian Game: Two Knights Defense, Polerio Defense"
+ }
+}

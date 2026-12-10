@@ -39,6 +39,7 @@ import { material } from '../src/chess/insight';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor } from '../src/engine/uci';
 import { STARTS } from './sharp-starts';
+import { moveOrderPositions } from './lesson-source-positions';
 
 export interface CompOut { id: string; fen: string; behind: 'w' | 'b'; /** points of material the side is behind */ deficit: number; /** centipawns for the side that is behind, at depth 18 */ score: number; verdict: 'enough' | 'short'; line: string[]; rating: number; source: 'generated' }
 export interface MomentumOut { id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number; source: 'generated'; kind: 'momentum'; /** centipawns for the side to move after the best move, and how far the second-best falls short */ score: number; gap: number; alt: string; altLine: string[]; /** the engine's line from the position */ line: string[]; /** points of material the side to move is behind (keep-initiative only) */ deficit?: number }
@@ -54,6 +55,7 @@ function lessonPositions(): Set<string> {
   const dir = new URL('../src/content/lessons/', import.meta.url);
   const out = new Set<string>();
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/[1-8pnbrqkPNBRQK/]{15,} [wb] [KQkq-]+ [a-h1-8-]+/g)) out.add(m[0]);
+  for (const k of moveOrderPositions(dir)) out.add(k);
   return out;
 }
 

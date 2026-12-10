@@ -169,7 +169,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'Into a double check',
-      fen: 'rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9',
+      fen: '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4',
       beats: [
         b('The most famous decoy of all was played in Vienna in 1910, in a casual game between Richard Réti and Savielly Tartakower. This is the position, with White to move.'),
         b('White is a knight down. But the black king is still on e8, and White’s rook and queen stand on the open d-file with a bishop between them.', 'file:d', 'Y:d2'),
@@ -218,7 +218,7 @@ export default defineLesson({
     },
     {
       kind: 'calc', title: 'The other branch',
-      fen: 'rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9',
+      fen: '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4',
       prompt: 'A forced line is only forced if every branch works. Picture the same start without moving the pieces: queen to d8 check, king takes, bishop to g5 double check. This time the king goes back to e8.',
       line: 'Qd8+ Kxd8 Bg5+ Ke8',
       question: { type: 'move', prompt: 'The king is back on e8, your bishop is on g5 and your rook is on d1. What is the mate?', accept: ['Rd8#'], why: 'The rook goes to d8, protected by the bishop on g5. The king cannot take it, and its other squares are covered or blocked by its own pieces.' },

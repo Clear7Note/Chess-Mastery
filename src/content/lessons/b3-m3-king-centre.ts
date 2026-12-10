@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Why the middle is the worst place',
-      fen: 'r1bqk2r/pppp1ppp/2n5/8/2BP4/2b2N2/P4PPP/R1BQ1RK1 w kq - 0 10',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3',
       beats: [
         b('This position comes from one of the oldest lines of the Italian Game, analysed four hundred years ago and still being argued over. White has given up two pawns, and the black bishop on c3 is attacking a rook as well.', 'R:c3>a1'),
         b('Now look at the black king. It is on e8, where it started. And look at the e-file in front of it: there is no pawn on it at all, black or white.', 'Y:e8', 'file:e'),

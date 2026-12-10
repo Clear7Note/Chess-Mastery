@@ -31,6 +31,7 @@ import { material } from '../src/chess/insight';
 import { structuresOf, type StructureFact, type StructureId } from '../src/chess/structures';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor } from '../src/engine/uci';
+import { moveOrderPositions } from './lesson-source-positions';
 
 interface JudgeOut { id: string; fen: string; score: number; verdict: 'white' | 'level' | 'black'; line: string[]; diff: number; source: 'generated'; st?: StructureId[] }
 export interface BreakOut { id: string; fen: string; /** the pawn advance in question */ move: string; now: boolean; /** centipawns worse than the best move */ loss: number; best: string; /** the engine's line after the advance, and after its own best move */ line: string[]; bestLine: string[]; st: StructureId; rating: number; source: 'generated' }
@@ -85,6 +86,7 @@ function lessonPositions(): Set<string> {
   const dir = new URL('../src/content/lessons/', import.meta.url);
   const out = new Set<string>();
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/[1-8pnbrqkPNBRQK/]{15,} [wb] [KQkq-]+ [a-h1-8-]+/g)) out.add(m[0]);
+  for (const k of moveOrderPositions(dir)) out.add(k);
   return out;
 }
 function rng(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

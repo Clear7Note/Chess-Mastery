@@ -116,7 +116,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Name the centre',
-      fen: 'r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7',
       prompt: 'The Maróczy Bind from earlier in this module. What kind of centre is it, and what follows?',
       options: [
         { text: 'Closed. Both sides should attack on the wings with pawns.', why: 'No centre pawns are locked here: the pawn on e4 has nothing in front of it, and Black’s pawn on d6 can still advance.' },
@@ -149,7 +149,7 @@ export default defineLesson({
       ],
       exceptions: [
         'Many positions fall between these three: a centre with the pawns still facing each other and able to capture, or with one pawn each. The practice set uses only positions that fit one of the three clearly.',
-        'The positions are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
+        'The positions are from games the engine played against itself, apart from the Maróczy Bind position, which is the book position from earlier in this module. The lesson has not been reviewed by a titled player.',
       ],
     },
   ],

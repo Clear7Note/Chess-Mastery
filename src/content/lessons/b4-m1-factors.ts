@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'A list is not a verdict',
-      fen: 'rn1q1rk1/1p2bppp/p2pbn2/4p3/4P3/1NN1B3/PPP1BPPP/R2Q1RK1 w - - 6 10',
+      fen: '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6',
       beats: [
         b('In the last stage you learned to list the differences between the two sides under seven headings. This stage begins with the next step, which is deciding what the list is worth. Here is a position that has been reached in thousands of games, from the Najdorf Sicilian, after nine moves.'),
         b('Make the list for White. Black’s d-pawn is backward: no black pawn can ever protect it, and it stands on a file that White’s queen and rooks can use. The square in front of it, d5, can never be attacked by a black pawn again. A weak pawn and a hole, both of them permanent.', 'R:d6', 'Y:d5'),
@@ -44,7 +44,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Six points for six',
-      fen: 'r1bq1rk1/pppp1ppp/2n2n2/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQ1RK1 w - - 8 6',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.Ng5 O-O',
       prompt: 'An Italian Game that every club player has seen from one side or the other. White can play Nxf7. The rook takes the knight, the bishop takes the rook with check, and the king takes the bishop. White has given a bishop and a knight, six points, for a rook and a pawn, also six. What is the verdict on the position afterwards?',
       options: [
         { text: 'Level. Six for six, and Black can no longer castle.', why: 'That is the count, and it is the reason this trade is played so often. The engine puts Black more than three pawns ahead. The points are right and the verdict is wrong, so something other than points decides.' },
@@ -95,7 +95,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Structure against activity',
-      fen: 'r1bqkb1r/5p1p/p1np4/1p1Npp2/4P3/N7/PPP2PPP/R2QKB1R w KQkq - 0 11',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e5 6.Ndb5 d6 7.Bg5 a6 8.Na3 b5 9.Bxf6 gxf6 10.Nd5 f5',
       prompt: 'A main line of the Sveshnikov Sicilian. Black’s pawns are a wreck: doubled f-pawns, an isolated h-pawn, a backward d-pawn. A white knight stands on d5 where no pawn can ever touch it. Material is level, and the engine calls the position level too. Which item on Black’s side of the list does the most to balance all that?',
       options: [
         { text: 'He is a pawn ahead.', why: 'Count again: seven pawns each. Material is not the difference.' },
@@ -107,7 +107,7 @@ export default defineLesson({
     },
     {
       kind: 'squares', title: 'A piece that takes no part',
-      fen: 'r4rk1/ppp5/3b1p1p/2p1p1p1/4P3/3P1PBP/PPP2P2/R4RK1 w - - 0 16',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bb5 Bb4 5.O-O O-O 6.Bxc6 dxc6 7.d3 Bd6 8.Bg5 h6 9.Bh4 c5 10.Nd5 g5 11.Nxf6+ Qxf6 12.Bg3 Bg4 13.h3 Bxf3 14.Qxf3 Qxf3 15.gxf3 f6',
       prompt: 'Winter against Capablanca, Hastings 1919, after fifteen moves. Material is level: two rooks, a bishop and eight pawns each, and both sides have doubled pawns. Tap the one piece on the board that has no useful move, now or for a long time to come.',
       what: 'pieces', answer: ['g3'],
       right: 'The bishop on g3. Black’s pawns on e5, f6 and g5 are a wall of dark squares, and the bishop is behind it. Black’s own bishop is no beauty, but it can walk out by e7 or c7 to the queenside whenever it likes. So wherever play begins, except on the kingside, Black has one more piece there than White.',
@@ -121,7 +121,7 @@ export default defineLesson({
         b('What does the engine say? At this moment, only that Black is a little better. It defends without getting tired, and nothing can be taken yet.', 'R:g3'),
         b('Six moves later, after natural moves from both sides, its figure is close to a pawn for Black. In the game White was lost by move 29. Nothing dramatic happened in between. Capablanca put his king in the centre, moved his rooks to the queenside, and opened a file there, on the side of the board where he had a piece more.'),
         b('This is why activity is weighed so high in the list. A piece that is out of play for good is a lasting item, like a weak pawn, and lasting items are worth more the longer the game goes on. You will play this position from Black’s side in the last lesson of this module.'),
-        b('A note on sources: the scores of the classical games in this module were entered from memory. Every move was checked for legality and with the engine, but the scores were not compared with a database.'),
+        b('A note on sources: the scores of the classical games in this module were compared, move for move, with published scores, and the opening positions with a published openings list. Every move was also checked for legality and with the engine.'),
       ],
     },
     {

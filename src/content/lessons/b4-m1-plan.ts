@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Four questions',
-      fen: 'r4rk1/ppp5/3b1p1p/2p1p1p1/4P3/3P1PBP/PPP2PK1/R4R2 b - - 1 16',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bb5 Bb4 5.O-O O-O 6.Bxc6 dxc6 7.d3 Bd6 8.Bg5 h6 9.Bh4 c5 10.Nd5 g5 11.Nxf6+ Qxf6 12.Bg3 Bg4 13.h3 Bxf3 14.Qxf3 Qxf3 15.gxf3 f6 16.Kg2',
       orient: 'b',
       beats: [
         b('You have seen this position before: Winter against Capablanca, with the white bishop shut in on g3. In the first lesson of this module you gave the verdict. Black is better, because on every part of the board except the kingside he has one more piece in play.', 'R:g3', 'Y:e5', 'Y:f6', 'Y:g5'),
@@ -113,7 +113,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The pawns point the way',
-      fen: 'r1bq1rk1/pppnnpbp/3p2p1/3Pp3/2P1P3/2N5/PP2BPPP/R1BQNRK1 w - - 3 10',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7',
       beats: [
         b('In Capablanca’s game the first question, where, was answered by a buried piece. More often it is answered by the pawns. This is a main line of the King’s Indian Defence, with the centre locked.'),
         b('White’s centre pawns stand on e4 and d5. They lean towards the queenside, and that is where White has more room. His break is the pawn move that attacks the base of Black’s chain.', 'G:e4', 'G:d5', 'B:c4>c5', 'R:d6'),

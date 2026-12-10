@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'A pair with no neighbours',
-      fen: '2rq1rk1/pb2bppp/1pn1pn2/8/2PP4/3B1N2/PB1NQPPP/3R1RK1 b - - 0 13',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.e3 Bb7 5.Bd3 d5 6.O-O Be7 7.b3 O-O 8.Bb2 c5 9.Nbd2 Nc6 10.Qe2 Rc8 11.Rad1 cxd4 12.exd4 dxc4 13.bxc4',
       beats: [
         b('In the last lesson you were warned not to exchange on c3 so that a pawn could recapture next to the isolated pawn. This is what that pawn structure looks like one step later. White has pawns on c4 and d4, and no pawn on the b-file or the e-file.', 'Y:c4', 'Y:d4'),
         b('They are called **hanging pawns**. Like the isolated pawn, they cannot be defended by another pawn: there is no neighbour to do it. Unlike the isolated pawn, each of them covers the square in front of the other, so there is no blockade square. Not yet.', 'R:c4', 'R:d4'),
@@ -111,7 +111,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'Three ways to play against them',
-      fen: '2r3k1/r2nqpp1/p3b2p/2pp4/8/Q3PN2/PP2BPPP/2R2RK1 w - - 4 18',
+      fen: '1.c4 e6 2.Nf3 d5 3.d4 Nf6 4.Nc3 Be7 5.Bg5 O-O 6.e3 h6 7.Bh4 b6 8.cxd5 Nxd5 9.Bxe7 Qxe7 10.Nxd5 exd5 11.Rc1 Be6 12.Qa4 c5 13.Qa3 Rc8 14.Bb5 a6 15.dxc5 bxc5 16.O-O Ra7 17.Be2 Nd7',
       beats: [
         b('Now the other side of the board, in a position from a famous game: the sixth of the 1972 world championship match between Fischer and Spassky. It is Black who has the hanging pawns here, on c5 and d5.', 'Y:c5', 'Y:d5'),
         b('**Pressure.** Put rooks and a queen on the files in front of the pawns, and pieces that attack them from the side. Every black piece that has to defend a pawn is a piece that cannot attack. White’s queen on a3 and rook on c1 are both aimed at c5.', 'G:a3>c5', 'G:c1>c5'),

@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Two pawns, two advances',
-      fen: 'r2q1rk1/pb2bppp/1pn1pn2/8/2PP4/3B1N2/PB1NQPPP/R4RK1 b - - 0 12',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.e3 Bb7 5.Bd3 d5 6.O-O Be7 7.b3 O-O 8.Bb2 c5 9.Nbd2 Nc6 10.Qe2 cxd4 11.exd4 dxc4 12.bxc4',
       beats: [
         b('White has hanging pawns on c4 and d4. Side by side they guard b5, c5, d5 and e5, and Black’s pieces can find no square in front of them. Sooner or later one of the two will move, and the two advances are not alike.', 'G:c4', 'G:d4', 'Y:b5', 'Y:c5', 'Y:d5', 'Y:e5'),
         b('**The d-pawn.** When it advances, the diagonal of the bishop on b2 opens and so does the e-file. If Black exchanges on d5, the c-pawn recaptures and White has a passed pawn. This is the attacking advance. It gives up the squares c5 and e5.', 'B:d4>d5', 'G:b2>g7'),
@@ -152,7 +152,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r2q1rk1/pb2bppp/1pn1pn2/8/2PP4/3B1N2/PB1NQPPP/R4RK1 b - - 0 12',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.e3 Bb7 5.Bd3 d5 6.O-O Be7 7.b3 O-O 8.Bb2 c5 9.Nbd2 Nc6 10.Qe2 cxd4 11.exd4 dxc4 12.bxc4',
       orient: 'b',
       prompt: 'Back to the first position, from Black’s side. In two or three sentences, say how you will play against the pair: what you attack, what you exchange, and which pawn move of yours you will be looking for.',
       ideas: [
@@ -175,7 +175,7 @@ export default defineLesson({
         'After a forced advance, put a piece on the square left behind.',
       ],
       exceptions: [
-        'The first position is a book position entered from memory and not compared with a database. Every position after it is from a game the engine played against itself, and the move asked for was its clear first choice there. The lesson has not been reviewed by a titled player. The lever b5 worked because the c-pawn was pinned; without the pin it would have been an ordinary pawn exchange.',
+        'The first position is a book position from the Queen’s Indian Defence. Its moves were compared with the Lichess openings list, which follows them for the first five moves of twelve (Spassky System, code E14); the moves after that, which produce the hanging pawns, are not in that list. Every position after it is from a game the engine played against itself, and the move asked for was its clear first choice there. The lesson has not been reviewed by a titled player. The lever b5 worked because the c-pawn was pinned; without the pin it would have been an ordinary pawn exchange.',
         'Hanging pawns on the fifth rank, or with few pieces left, follow different rules: the further advanced and the fewer the pieces, the more a passed pawn counts.',
       ],
     },

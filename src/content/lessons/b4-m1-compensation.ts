@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Three questions',
-      fen: 'r1b2rk1/5ppp/p1pb4/1p1n4/3P4/1BP3Pq/PP3P1P/RNBQR1K1 w - - 1 15',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3',
       beats: [
         b('This is the Marshall Attack, one of the most heavily analysed positions in chess. Black gave up his e-pawn a few moves ago and has not won it back. White has seven pawns and Black has six. The engine rates the position within half a pawn of level.'),
         b('When the count and the verdict disagree like this, something is making up the difference. That something is called **compensation**, and you judge it with three questions.'),
@@ -59,7 +59,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The second pawn',
-      fen: 'r3kbnr/pp1b1ppp/4p3/3pP3/3q4/2NB4/PP3PPP/R1BQ1RK1 b kq - 1 10',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3',
       orient: 'b',
       beats: [
         b('Now sit in the other chair. This is the Milner-Barry Gambit against the French Defence. You are Black and you have won a pawn. White has two pieces out and has castled, and his rooks and other bishop have open lines waiting for them. You have a queen and one bishop out, and your king is in the middle.'),
@@ -78,7 +78,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'Enough, if you find it',
-      fen: 'r3kbnr/pp1b1ppp/4p3/3pq3/8/2NB4/PP3PPP/R1BQ1RK1 w kq - 0 11',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3 Qxe5',
       prompt: 'Black took the second pawn. You are White, two pawns down. The engine says you have exactly enough for them, and only one move keeps it that way. Find it.',
       accept: [{ san: 'Re1', text: 'The rook takes the open file with an attack on the queen, so Black gets no free move. When the queen retreats, the pawn on e6 is pinned against the king, and the knight can take on d5 without being captured. The engine rates the position as level, two pawns down.', grade: 'best' }],
       wrong: [
@@ -110,7 +110,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'In the other chair again',
-      fen: 'r1bqk2r/p4pp1/2pb1n1p/n3N3/4p3/8/PPPPBPPP/RNBQK2R w KQkq - 2 11',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3 e4 10.Ne5 Bd6',
       prompt: 'The Two Knights Defence, a main line. You are White and a pawn ahead. Black has more space, more pieces out, and your knight on e5 is attacked. Ask what his compensation is made of, and find the move that answers it.',
       accept: [{ san: 'd4', text: 'His compensation is your development: the bishop on c1 and the knight on b1 cannot get out. So the d-pawn moves. If Black takes it in passing, the knight recaptures on d3 and comes home from its exposed square, and White castles next. The engine rates the position as level, which is the best White can do here.', grade: 'best' }],
       wrong: [
@@ -131,7 +131,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The kind that lasts',
-      fen: 'rnb2rk1/pp2ppbp/6p1/8/3PP3/5N2/q2BBPPP/1R1Q1RK1 b - - 1 12',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7 7.Nf3 c5 8.Rb1 O-O 9.Be2 cxd4 10.cxd4 Qa5+ 11.Bd2 Qxa2 12.O-O',
       beats: [
         b('One more kind. This is a line of the Grünfeld Defence in which Black’s queen has taken the a-pawn. Black is a pawn ahead, and it is a good pawn: his a- and b-pawns are passed.', 'Y:a7', 'Y:b7'),
         b('White has pawns side by side on d4 and e4, and Black has no pawn on the c- or d-file to exchange them with. White also has a rook pressing on b7 down the half-open file, and every piece developed. Black’s queen is a long way from home and his queenside pieces have not moved.', 'G:d4', 'G:e4', 'G:b1>b7', 'R:a2'),

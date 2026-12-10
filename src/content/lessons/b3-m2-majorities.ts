@@ -87,7 +87,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'A majority in the centre',
-      fen: '2rq1rk1/pb3ppp/1pn1p3/8/2BPP3/5N2/P2Q1PPP/3RR1K1 w - - 4 15',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 c5 5.cxd5 Nxd5 6.e4 Nxc3 7.bxc3 cxd4 8.cxd4 Bb4+ 9.Bd2 Bxd2+ 10.Qxd2 O-O 11.Bc4 Nc6 12.O-O b6 13.Rad1 Bb7 14.Rfe1 Rc8',
       beats: [
         b('Majorities matter long before the endgame. This position comes from the Queen’s Gambit, with all the heavy pieces still on. Six pawns each. Count by wings.'),
         b('On the queenside Black has two pawns against one. In the centre White has two pawns, on d4 and e4, against one on e6. The kingside is three against three.', 'B:a7', 'B:b6', 'G:d4', 'G:e4', 'Y:e6'),
@@ -107,7 +107,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The plan that looks backwards',
-      fen: 'r1bqrnk1/pp2bppp/2p2n2/3p2B1/3P4/2NBPN2/PPQ2PPP/R4RK1 w - - 8 11',
+      fen: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.cxd5 exd5 5.Bg5 Be7 6.e3 c6 7.Bd3 O-O 8.Qc2 Nbd7 9.Nf3 Re8 10.O-O Nf8',
       beats: [
         b('One of the most common pawn structures in chess comes from the Exchange variation of the Queen’s Gambit. It is called the **Carlsbad** structure, after a tournament where it kept appearing.'),
         b('Count by wings. On the queenside White has two pawns, on a2 and b2, against three: a7, b7 and c6. In the centre and on the kingside White has five against four. So Black has the queenside majority.', 'B:a7', 'B:b7', 'B:c6', 'G:a2', 'G:b2'),

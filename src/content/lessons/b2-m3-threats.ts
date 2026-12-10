@@ -89,7 +89,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'A bigger threat',
-      fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1P3/2Bp4/2P2N2/PP3PPP/RNBQK2R b KQkq - 0 6', orient: 'b',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.e5', orient: 'b',
       prompt: 'You are Black, in a main line of the Italian Game. White has just pushed the pawn to e5, attacking your knight. Before you move the knight, ask question two.',
       accept: [{ san: 'd5', text: 'The pawn attacks the bishop on c4. Now White has a piece attacked as well, and it is his move. If he takes your knight, you take his bishop. If he moves the bishop, your knight goes to e4, a fine central square it could not safely have reached a move ago. You have answered a threat with a threat and gained a centre pawn’s worth of space in the process.', grade: 'best' }],
       wrong: [

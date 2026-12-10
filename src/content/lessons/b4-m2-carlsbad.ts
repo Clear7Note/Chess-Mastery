@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'One structure, several plans',
-      fen: 'r1bqrnk1/pp2bppp/2p2n2/3p2B1/3P4/2NBPN2/PPQ2PPP/R4RK1 w - - 8 11',
+      fen: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.cxd5 exd5 5.Bg5 Be7 6.e3 c6 7.Bd3 O-O 8.Qc2 Nbd7 9.Nf3 Re8 10.O-O Nf8',
       beats: [
         b('The Queen’s Gambit Exchange Variation, and the pawn structure named after the Carlsbad tournaments where it was played again and again. White has the half-open c-file; Black has the half-open e-file. The pawns on d4 and d5 block each other.', 'Y:d4', 'Y:d5', 'G:c2>c6', 'B:e8>e3'),
         b('You know the **minority attack**: the b-pawn goes to b5 and exchanges itself, and Black is left with a weak pawn on c6 or on d5.', 'G:b2>b5'),
@@ -147,7 +147,7 @@ export default defineLesson({
     },
     {
       kind: 'squares', title: 'Black’s problem piece',
-      fen: 'r1bqrnk1/pp2bppp/2p2n2/3p2B1/3P4/2NBPN2/PPQ2PPP/R4RK1 w - - 8 11',
+      fen: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.cxd5 exd5 5.Bg5 Be7 6.e3 c6 7.Bd3 O-O 8.Qc2 Nbd7 9.Nf3 Re8 10.O-O Nf8',
       prompt: 'Back to the starting position. Tap the black piece that has no move to a useful square.',
       what: 'pieces', answer: ['c8'],
       right: 'The bishop on c8. Its own pawns on c6 and d5 stand on light squares, and the diagonal towards the kingside leads only to squares that White’s bishop on d3 controls.',
@@ -197,7 +197,7 @@ export default defineLesson({
         'The gain from a successful minority attack is usually small and lasting.',
       ],
       exceptions: [
-        'The first position is a book position entered from memory and not compared with a database. The positions after it are from games the engine played against itself, and the moves asked for were its first choice there. The first move, b5, was rated level with two quieter moves. The lesson has not been reviewed by a titled player.',
+        'The first position is a book position, the Exchange Variation of the Queen’s Gambit Declined. Its moves were compared with the Lichess openings list, which follows them to White’s ninth move of ten (code D36); the last three moves are not in that list. The positions after it are from games the engine played against itself, and the moves asked for were its first choice there. The first move, b5, was rated level with two quieter moves. The lesson has not been reviewed by a titled player.',
         'With the kings castled on opposite sides, as happens when White castles long, none of this applies: the game becomes a race of pawn storms.',
       ],
     },

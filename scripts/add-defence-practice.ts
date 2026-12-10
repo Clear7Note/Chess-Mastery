@@ -22,6 +22,7 @@ import { dirname } from 'node:path';
 import { Chess } from '../src/chess/core';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor } from '../src/engine/uci';
+import { moveOrderPositions } from './lesson-source-positions';
 
 export interface DefenceOut { id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number; source: 'generated'; kind: 'defence'; /** how the best move defends */ how: 'check' | 'capture' | 'king' | 'block' | 'quiet'; /** centipawns between the best and the second-best move */ gap: number; /** the second-best move and the engine's line against it */ alt: string; altLine: string[]; /** the position before and the move that led here, when the position was reached by one move from a bank position */ last?: { fen: string; move: string } }
 
@@ -39,6 +40,7 @@ function lessonPositions(): Set<string> {
   const dir = new URL('../src/content/lessons/', import.meta.url);
   const out = new Set<string>();
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/[1-8pnbrqkPNBRQK/]{15,} [wb] [KQkq-]+ [a-h1-8-]+/g)) out.add(m[0]);
+  for (const k of moveOrderPositions(dir)) out.add(k);
   return out;
 }
 function candidates(): Candidate[] {

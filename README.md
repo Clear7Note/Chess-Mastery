@@ -43,9 +43,10 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 398 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, coach guard rails
+npm test                  # 463 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (about 9 minutes)
-npm run build && npm run test:e2e   # 72 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run check:openings    # compares every opening line and book position with the Lichess openings list (a few seconds; part of npm test as well)
+npm run build && npm run test:e2e   # 77 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 54 second- and third-stage endgame positions in the app, engine as the learner (about ten minutes; ENDGAME_BAND=3 for one stage)
 npm run typecheck
 ```

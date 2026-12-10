@@ -50,7 +50,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'The same trap for Black', transfer: true, orient: 'b', bare: true,
-      fen: 'r1b1k2r/ppppqppp/2n5/4n3/1PP2B2/5N2/1P1NPPPP/R2QKB1R b KQkq - 0 8',
+      fen: '1.d4 Nf6 2.c4 e5 3.dxe5 Ng4 4.Bf4 Nc6 5.Nf3 Bb4+ 6.Nbd2 Qe7 7.a3 Ngxe5 8.axb4',
       prompt: 'A well-known trap from the Budapest Gambit. White has just taken a bishop on b4 with the a-pawn. You are Black. Mate in one.',
       accept: [{ san: 'Nd3#', text: 'Checkmate. Your queen on e7 pins the pawn on e2, so nothing can take the knight, and the white king is boxed in by its own queen, bishop, knight and pawns.', grade: 'best' }],
       otherwise: 'It is the mirror image of the last position. Where is your queen, and which white pawn is on her file?',
@@ -194,7 +194,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'A famous trap', transfer: true, orient: 'b', bare: true,
-      fen: 'r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7 Qxg2 6.Rf1 Qxe4+ 7.Be2',
       prompt: 'This position comes from an old opening trap. White has grabbed material and has just blocked a check with the bishop. You are Black. Mate in one.',
       accept: [{ san: 'Nf3#', text: 'Checkmate. The bishop on e2 is pinned by your queen, so it cannot take the knight. The white king is surrounded by its own queen, rook, bishop and pawns.', grade: 'best' }],
       otherwise: 'The white king has no free square. Which knight check can no white piece capture?',

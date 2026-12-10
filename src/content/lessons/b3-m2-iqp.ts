@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'One pawn, two opinions', orient: 'b',
-      fen: 'r1bq1rk1/pp2bppp/2n1p3/3n4/3P4/2NB1N2/PP3PPP/R1BQR1K1 b - - 5 10',
+      fen: '1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nf6 5.Nc3 e6 6.Nf3 Be7 7.cxd5 Nxd5 8.Bd3 Nc6 9.O-O O-O 10.Re1',
       beats: [
         b('This position can come from half a dozen openings. Look at the white pawn on d4. There is no white pawn on the c-file and none on the e-file. It is an **isolated queen’s pawn**.', 'Y:d4'),
         b('Start with what is wrong with it. No pawn can ever defend it, so pieces have to. And the square in front of it, d5, can never be attacked by a white pawn: a black piece can sit there for the rest of the game.', 'R:d4', 'G:d5'),
@@ -46,7 +46,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'What the owner is planning',
-      fen: 'r1bq1rk1/pp2bppp/2n1p3/3n4/3P4/2NB1N2/PP3PPP/R1BQR1K1 b - - 5 10',
+      fen: '1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nf6 5.Nc3 e6 6.Nf3 Be7 7.cxd5 Nxd5 8.Bd3 Nc6 9.O-O O-O 10.Re1',
       beats: [
         b('To play against this pawn you have to know what its owner is trying to do. There are two ideas, and they work together.'),
         b('**The battery.** White puts his bishop on c2 and his queen in front of it on d3. Together they aim at h7, and the knight on f6 is all that stands in the way.', 'P:d3>c2', 'P:d1>d3', 'R:d3>h7'),
@@ -146,7 +146,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'Three rules for the other side', orient: 'b',
-      fen: 'r1bq1rk1/1p2bppp/p1n1pn2/8/P1BP4/2N2N2/1P2QPPP/R1BR2K1 b - - 2 11',
+      fen: '1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5 6.O-O a6 7.a4 Nc6 8.Qe2 cxd4 9.Rd1 Be7 10.exd4 O-O 11.Nc3',
       beats: [
         b('Back to Black’s chair, in a new position with the same pawn. You have seen what happens when the pawn is allowed to move. Here is how it is stopped, and then beaten.'),
         b('**One: hold d5.** Keep a piece on the square in front of the pawn, or at least keep it so well guarded that the pawn cannot advance. A knight is the ideal blockader.', 'G:d5'),

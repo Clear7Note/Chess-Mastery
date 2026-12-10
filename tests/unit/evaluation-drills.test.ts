@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { stepStart } from '../../scripts/lesson-source-positions';
 import { Chess } from '../../src/chess/core';
 import { material } from '../../src/chess/insight';
 import { deficitText, extras, unlikePieces, unlikeText } from '../../src/chess/materialText';
@@ -188,7 +189,7 @@ describe('the strategic evaluation module', () => {
   });
   it('no practice position repeats a position that one of its lessons explains', () => {
     const taught = new Set<string>();
-    for (const l of LESSONS.filter((x) => x.module === 'b4-m1')) for (const s of l.steps) if (s.fen && s.fen.includes('/')) taught.add(key(s.fen));
+    for (const l of LESSONS.filter((x) => x.module === 'b4-m1')) for (const s of l.steps) { const c = s.fen ? stepStart(s.fen) : null; if (c) taught.add(key(c.fen())); }
     expect(taught.size).toBeGreaterThan(8);
     expect([...COMPS, ...MOMENTUM].filter((p) => taught.has(key(p.fen)))).toEqual([]);
   });

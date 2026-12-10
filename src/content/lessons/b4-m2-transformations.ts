@@ -83,7 +83,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'Three recaptures, three structures',
-      fen: 'r1r3k1/1p2ppbp/1q1p2p1/p1nb4/2P1P3/1P2BP2/P2QB1PP/1RR3K1 w - - 0 18',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7 10.Qd2 Nxd4 11.Bxd4 Bc6 12.f3 a5 13.b3 Nd7 14.Be3 Nc5 15.Rab1 Qb6 16.Rfc1 Rfc8 17.Nd5 Bxd5',
       prompt: 'The Maróczy Bind position from earlier in the module. White’s knight went to d5 and Black has just taken it with his bishop. You are White, and three pieces can recapture. Each leaves a different structure.',
       accept: [
         { san: 'cxd5', text: 'The engine’s choice. The c-file opens for the rook on c1, and the pawn on d5 keeps Black’s e-pawn at home. White gives up the bind and gets an open file and the bishop pair.', grade: 'best' },
@@ -128,7 +128,7 @@ export default defineLesson({
         '“Not yet” is not “no”. One preparing move often turns a losing break into a winning one.',
       ],
       exceptions: [
-        'The positions are from games the engine played against itself. In the first, c5 was one of several moves the engine rated equal. The lesson has not been reviewed by a titled player.',
+        'The positions are from games the engine played against itself, apart from the Maróczy Bind position, which comes at the end of the line shown in that lesson; that line is deeper than the openings list the course was checked against and is given as the AI author recalls it. In the first, c5 was one of several moves the engine rated equal. The lesson has not been reviewed by a titled player.',
         'The practice set mixes breaks that are ready with breaks that fail. In each, the engine’s judgement is the answer, and it is shown with the line.',
       ],
     },

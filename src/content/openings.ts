@@ -1,7 +1,9 @@
 /**
  * Opening Academy content: openings taught through the purpose of each move, not as lines to memorise.
  * Every move list is checked for legality, and every "this loses" claim is checked against Stockfish,
- * by scripts/validate-content.ts. Written by AI; not yet reviewed by a human coach.
+ * by scripts/validate-content.ts. The moves of every line are compared with the Lichess openings list by
+ * scripts/check-openings.ts and tests/unit/openings-reference.test.ts (see openingSources.ts for what was found).
+ * Written by AI; not yet reviewed by a human coach.
  */
 export interface OpeningMove { san: string; why: string; ann?: string[] }
 export interface OpeningStudy {

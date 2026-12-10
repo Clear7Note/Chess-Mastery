@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Two chains',
-      fen: 'r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 3 6',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6',
       beats: [
         b('The Advance Variation of the French Defence after five moves. White’s pawns on d4 and e5 form a chain, and Black’s on e6 and d5 form another. Neither centre pawn can move.', 'Y:d4', 'Y:e5', 'Y:e6', 'Y:d5'),
         b('White’s chain points at the kingside. The pawn on e5 takes f6 away from the black knight, which is the best defender a castled king has, and gives White’s pieces room on that wing.', 'G:f6', 'G:d3>h7'),
@@ -46,7 +46,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'The head of the chain', orient: 'b',
-      fen: 'r1bqkb1r/pp1n1ppp/2n1p3/3pP3/3P4/3B4/PP1NNPPP/R1BQK2R b KQkq - 0 8',
+      fen: '1.e4 e6 2.d4 d5 3.Nd2 Nf6 4.e5 Nfd7 5.Bd3 c5 6.c3 Nc6 7.Ne2 cxd4 8.cxd4',
       prompt: 'A main line of the Tarrasch Variation. The c-pawns have been exchanged on d4, so the base is fixed and well defended. You are Black, and your pieces have no room. There is a second way to attack a chain.',
       accept: [
         { san: 'f6', text: 'The pawn attacks the head. White cannot keep a pawn on e5: if he takes on f6 your knight recaptures and has its best square back, the bishop comes to d6, and the f-file is open for your rook. The engine rates this the best move by a clear margin.', grade: 'best' },
@@ -191,7 +191,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 3 6',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6',
       prompt: 'You are Black in the first position. In two or three sentences, say what you attack, what you do if that is not enough, and which piece of yours is the problem.',
       ideas: [
         { label: 'Pressure on d4, the base', keywords: ['d4', 'base', 'c5', 'pressure'] },
@@ -212,7 +212,7 @@ export default defineLesson({
         'If Black closes the centre with c4, the game becomes a race of pawn advances on opposite wings.',
       ],
       exceptions: [
-        'The exercises from the Advance and Tarrasch variations start from book positions, entered from memory and not compared with a database; the other positions are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
+        'The exercises from the Advance and Tarrasch variations start from book positions, and every move that leads to them matches the Lichess openings list (codes C02 and C06); the other positions are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
         'In several modern lines White gives up the chain himself with dxc5 and plays with pieces on d4 and e5 instead of pawns. That is a different structure, with different plans.',
       ],
     },

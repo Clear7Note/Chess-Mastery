@@ -193,7 +193,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Name that idea',
-      fen: 'rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9',
+      fen: '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4',
       prompt: 'This is the position from the last lesson in which Réti played his queen to d8 with check. Was that a decoy or a deflection?',
       options: [
         { text: 'A decoy: the king was dragged *to* d8, where the double check hit it.', correct: true, why: 'Yes. The king was not guarding anything that mattered. The point was the square it was pulled onto.' },

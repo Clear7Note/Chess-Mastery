@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'The wall',
-      fen: 'rnbqk2r/pp4pp/2pbpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w kq - 0 7',
+      fen: '1.d4 f5 2.c4 Nf6 3.g3 e6 4.Bg2 d5 5.Nf3 Bd6 6.O-O c6',
       beats: [
         b('The Stonewall Dutch. Black has put four pawns on light squares in a block: c6, d5, e6, f5.', 'Y:c6', 'Y:d5', 'Y:e6', 'Y:f5'),
         b('What he gets is the square e4. Two pawns guard it, no white pawn can easily challenge it, and a knight that lands there looks at the white king. Black’s queen often follows by way of e8 to h5.', 'B:e4', 'B:d5>e4', 'B:f5>e4', 'B:f6>e4'),
@@ -154,7 +154,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'rnbqk2r/pp4pp/2pbpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w kq - 0 7',
+      fen: '1.d4 f5 2.c4 Nf6 3.g3 e6 4.Bg2 d5 5.Nf3 Bd6 6.O-O c6',
       prompt: 'You are White in the first position. In two or three sentences, say which piece you want to exchange, where your knights belong, and where you will open the game.',
       ideas: [
         { label: 'Exchange the dark-squared bishops', keywords: ['dark', 'ba3', 'b3', 'bishop', 'd6', 'exchange'] },
@@ -176,7 +176,7 @@ export default defineLesson({
         'The pawn on c4 keeps the e-pawn at home. After c5, look for e5.',
       ],
       exceptions: [
-        'The first position is a book position entered from memory. The exercises are from games the engine played against itself, one of them with the colours reversed. The lesson has not been reviewed by a titled player.',
+        'The first position is a book position, the Modern Variation of the Stonewall Dutch, and all six moves that lead to it match the Lichess openings list (code A90). The exercises are from games the engine played against itself, one of them with the colours reversed. The lesson has not been reviewed by a titled player.',
         'The engine does not condemn the Stonewall: it rates the first position only slightly in White’s favour. The structure is hard to play well for both sides, and that is its appeal.',
       ],
     },

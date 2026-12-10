@@ -125,7 +125,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Weak, or only ugly?',
-      fen: 'r1bqkbnr/1pp2ppp/p1p5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6',
       prompt: 'A well-known opening position: White has exchanged a bishop for a knight on c6 and Black recaptured with the d-pawn. Black’s c-pawns are doubled. How weak are they?',
       options: [
         { text: 'Hardly at all, for now. No white piece can attack them, the pawn on b7 protects c6, and in return Black has two bishops and an open d-file.', correct: true, why: 'Right. A pawn is weak only if it can be attacked and is hard to defend. These pawns stand on a closed file, protected by a neighbour. What Black has really lost is flexibility: in a pawn ending, the four pawns on the queenside would find it hard to produce a passed pawn. That is a long way off.' },

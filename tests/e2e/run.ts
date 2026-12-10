@@ -1323,6 +1323,8 @@ async function run() {
     await page.goto(`${BASE}/#/openings/french`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=opening-study]');
     assert(/b2-m4-french/.test((await page.locator('[data-testid=study-lesson-link]').first().getAttribute('href')) ?? ''), 'the French study should link to its lesson');
+    const source = await page.locator('[data-testid=opening-source]').innerText();
+    assert(/Lichess openings list/.test(source) && /French Defense: Advance Variation/.test(source) && /Black’s move 6/.test(source), `the French study should say how far the openings list follows its line: ${source}`);
     await page.screenshot({ path: join(SHOTS, 'opening-french-desktop.png') });
   });
 

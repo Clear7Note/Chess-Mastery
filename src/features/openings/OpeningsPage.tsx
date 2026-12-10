@@ -5,6 +5,7 @@ import type { BoardMove } from '../../board/Board';
 import { Chess, START_FEN, formatLine, normSan, playLine, sanTokens, tryMove, uciOf, type Square } from '../../chess/core';
 import { LESSONS, conceptName } from '../../content/index';
 import { OPENINGS, type OpeningStudy } from '../../content/openings';
+import { openingSourceNote } from '../../content/openingSources';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
 import { conceptCategory } from '../../learning/selectors';
@@ -214,6 +215,7 @@ function Study({ study }: { study: OpeningStudy }) {
           </div>
           <CoachDock fen={fen} lessonTitle={study.name} lessonContext={`Opening study: ${study.name}. ${study.summary}`} history={ex.active || mk ? undefined : study.moves.slice(0, ply).map((m) => m.san)} />
           <p className="tiny faint" style={{ margin: 0 }}>Concepts: {study.concepts.map(conceptName).join(', ')}. Written by AI and checked for legality and with Stockfish; not yet reviewed by a human coach.</p>
+          <p className="tiny faint" style={{ margin: 0 }} data-testid="opening-source">{openingSourceNote(study.id)}</p>
         </div>
       </div>
     </div>

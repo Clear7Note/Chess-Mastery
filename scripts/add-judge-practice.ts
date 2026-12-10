@@ -22,6 +22,7 @@ import { Chess, playLine } from '../src/chess/core';
 import { material } from '../src/chess/insight';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor } from '../src/engine/uci';
+import { moveOrderPositions } from './lesson-source-positions';
 
 export interface JudgeOut { id: string; fen: string; /** centipawns from White's side at depth 16 */ score: number; verdict: 'white' | 'level' | 'black'; /** the engine's line from the position */ line: string[]; /** material balance in points, from White's side */ diff: number; source: 'generated' }
 
@@ -36,6 +37,7 @@ function lessonPositions(): Set<string> {
   const dir = new URL('../src/content/lessons/', import.meta.url);
   const out = new Set<string>();
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/[1-8pnbrqkPNBRQK/]{15,} [wb] [KQkq-]+ [a-h1-8-]+/g)) out.add(m[0]);
+  for (const k of moveOrderPositions(dir)) out.add(k);
   return out;
 }
 

@@ -75,7 +75,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The centre comes first',
-      fen: 'r1bq1rk1/1p2bppp/p1nppn2/8/3NPP2/2N1B3/PPP1B1PP/R2Q1RK1 w - - 0 10',
+      fen: '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e6 6.Be2 Be7 7.O-O O-O 8.f4 Nc6 9.Be3 a6',
       beats: [
         b('This is a well-known position from the Sicilian Defence. Both sides have castled on the kingside. White has more space, and his f-pawn has already advanced. Many players here want to throw the g-pawn forward as well and drive the knight from f6.', 'G:g2>g4', 'Y:f6'),
         b('Look at the centre first. Black has two pawns side by side on d6 and e6, and neither is fixed. Either of them can advance and strike at White’s centre in one move.', 'B:d6', 'B:e6'),

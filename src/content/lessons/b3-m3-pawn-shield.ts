@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Three pawns, three jobs',
-      fen: 'r4rk1/1b2bppp/ppq1p3/2ppB2n/5P2/1P1BP3/P1PPQ1PP/R4RK1 w - - 0 15',
+      fen: '1.f4 d5 2.e3 Nf6 3.b3 e6 4.Bb2 Be7 5.Bd3 b6 6.Nc3 Bb7 7.Nf3 Nbd7 8.O-O O-O 9.Ne2 c5 10.Ng3 Qc7 11.Ne5 Nxe5 12.Bxe5 Qc6 13.Qe2 a6 14.Nh5 Nxh5',
       beats: [
         b('This is a real game: Emanuel Lasker, five years before he became world champion, against Johann Bauer in Amsterdam in 1889. Black has just taken a knight on h5, and it is White’s move.', 'R:h5'),
         b('Look at the three pawns in front of the black king. Each has a job. The pawn on h7 stops a queen or bishop from landing on h7 with check. The pawn on g7 covers the king itself and guards f6 and h6. The pawn on f7 guards e6 and g6, and keeps the seventh rank closed.', 'Y:f7', 'Y:g7', 'Y:h7'),

@@ -32,6 +32,7 @@ import { createNodeEngine } from '../src/engine/node';
 import { scoreFor } from '../src/engine/uci';
 import { STARTS as OLD } from './add-structure-practice';
 import { LESSONS } from '../src/content/index';
+import { moveOrderPositions, stepStart } from './lesson-source-positions';
 
 export interface PlanOut {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number; source: 'generated'; kind: 'plan';
@@ -102,11 +103,12 @@ function lessonPositions(): Set<string> {
   const dir = new URL('../src/content/lessons/', import.meta.url);
   const out = new Set<string>();
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/[1-8pnbrqkPNBRQK/]{15,} [wb] [KQkq-]+ [a-h1-8-]+/g)) out.add(m[0]);
+  for (const k of moveOrderPositions(dir)) out.add(k);
   // and the positions a lesson reaches by its own moves: after each move of a sequence, and after the answer to an exercise and the reply to it
   for (const l of LESSONS) {
     let c: Chess | null = null;
     for (const s of l.steps as { kind: string; fen?: string; moves?: { san: string }[]; accept?: { san: string }[]; reply?: { move: string } }[]) {
-      if (s.fen) { try { c = new Chess(s.fen); } catch { c = null; } }
+      if (s.fen) c = stepStart(s.fen);
       if (!c) continue;
       out.add(key(c.fen()));
       try {

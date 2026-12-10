@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'The small centre',
-      fen: 'r1bq1rk1/1p2bppp/p1nppn2/8/3NPP2/2N1B3/PPP1B1PP/R2Q1RK1 w - - 0 10',
+      fen: '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e6 6.Be2 Be7 7.O-O O-O 8.f4 Nc6 9.Be3 a6',
       beats: [
         b('A Scheveningen Sicilian. On the third move Black exchanged his c-pawn for White’s d-pawn, and everything follows from that exchange.', 'Y:d6', 'Y:e6', 'Y:e4'),
         b('Black has two centre pawns against one. They stand modestly on d6 and e6, the small centre, and guard every square on his fifth rank from c5 to f5. No white piece can settle in front of them.', 'B:c5', 'B:d5', 'B:e5', 'B:f5'),
@@ -46,7 +46,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The pawn on e5',
-      fen: 'r2q1rk1/pp2bppp/2npbn2/4p3/4P3/PNN1B3/1PP1BPPP/R2Q1RK1 b - - 0 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.a3',
       beats: [
         b('The other Sicilian centre. Black has played his e-pawn two squares, to e5, and driven the knight from d4. Before the 1940s this was thought a positional mistake. Boleslavsky and then Najdorf showed that it is not.', 'Y:e5', 'Y:d6'),
         b('What it concedes is plain. No black pawn can ever guard d5 again, and the pawn on d6 is backward on a half-open file.', 'R:d5', 'R:d6'),
@@ -66,7 +66,7 @@ export default defineLesson({
     },
     {
       kind: 'candidates', title: 'One move changes the count',
-      fen: 'r2q1rk1/pp2bppp/2npbn2/4p3/4P3/1NN1BB2/PPP2PPP/R2Q1RK1 b - - 7 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.Bf3',
       prompt: 'The same position with one difference: White’s bishop stands on f3, and his a-pawn is still at home. Black to move. Look at d5 again.',
       moves: [
         { san: 'd5', verdict: 'mistake', text: 'The bishop on f3 stands behind the e-pawn, and the moment that pawn captures, the bishop attacks d5 as well. Four against three: if Black stops recapturing he has lost a pawn, and if he recaptures to the end he has lost a piece. The engine’s score is three pawns worse than after the quiet moves. Pieces behind pawns count.', line: 'd5 exd5 Nxd5 Nxd5 Bxd5 Bxd5', ann: ['R:f3>d5', 'R:d5'] },
@@ -139,7 +139,7 @@ export default defineLesson({
     },
     {
       kind: 'sequence', title: 'When the knight is exchanged',
-      fen: 'r2q1rk1/pp2bppp/2npbn2/4p3/4P3/1NN1BB2/PPP2PPP/R2Q1RK1 b - - 7 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.Bf3',
       beats: [b('Back to the position with the bishop on f3. Black cannot play d5, so White gets his knight there. Watch what Black does about it.')],
       moves: [
         { san: 'a5', text: 'The engine’s first choice from the candidates.' },
@@ -165,7 +165,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r2q1rk1/pp2bppp/2npbn2/4p3/4P3/PNN1B3/1PP1BPPP/R2Q1RK1 b - - 0 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.a3',
       prompt: 'You are Black in the e5 structure. In two or three sentences, say what your weakness is, what would cure it, and what you check before playing the cure.',
       ideas: [
         { label: 'The hole on d5 and the backward pawn on d6', keywords: ['d5', 'd6', 'hole', 'backward'] },
@@ -187,7 +187,7 @@ export default defineLesson({
         'A knight on d5 that is exchanged and replaced by a pawn changes the game into one of majorities.',
       ],
       exceptions: [
-        'The first two positions are book positions entered from memory and not compared with a database. The exercises are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
+        'The first two positions are book positions. Their moves were compared with the Lichess openings list: it follows the Scheveningen (code B83) up to Black’s last move, and the Boleslavsky Variation (code B59) to White’s seventh move. The later moves are not in that list, and White’s tenth move differs between the second position and the one after it (a3, then Bf3) to show when Black’s break works. The exercises are from games the engine played against itself. The lesson has not been reviewed by a titled player.',
         'Sharp Sicilians with castling on opposite sides are decided by attacks on the kings, and the structure matters less than the speed. This lesson is about the quieter lines, where it matters most.',
       ],
     },

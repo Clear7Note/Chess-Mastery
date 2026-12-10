@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Pawns that point',
-      fen: 'r1bq1rk1/ppp1n1bp/3p1np1/3Pp3/2P1Pp2/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 13',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4',
       beats: [
         b('The classical King’s Indian after twelve moves. You met this opening in the lesson on plans, three moves earlier. Since then Black has played f5 and f4, and White has supported his e-pawn with f3.', 'Y:d5', 'Y:e4', 'Y:f3', 'Y:d6', 'Y:e5', 'Y:f4'),
         b('White’s chain runs f3, e4, d5. It points at the queenside, and that is where White has more room. His pawn break there is **c5**, which attacks the pawn on d6, the pawn that holds Black’s chain together.', 'G:c4>c5', 'R:d6'),
@@ -92,8 +92,8 @@ export default defineLesson({
     },
     {
       kind: 'sequence', title: 'The main line of the race',
-      fen: 'r1bq1rk1/ppp1n1bp/3p1np1/3Pp3/2P1Pp2/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 13',
-      beats: [b('Back to the first position, and the line that players chose for decades from here. The moves are the book line as recalled from memory and have not been compared with a database. Watch what each move is for.')],
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4',
+      beats: [b('Back to the first position, and the line that players chose for decades from here. The opening moves that lead to this position match a published openings list as far as move nine. The line from here on is deeper than that list goes: it is the main line as the AI author recalls it, and it has not been compared with a database of games. Watch what each move is for.')],
       moves: [
         { san: 'c5', text: 'The break. The knight on d3 supports it.', ann: ['G:c4>c5'] },
         { san: 'g5', text: 'Black does not defend. He starts his own advance.', ann: ['B:g6>g5'] },
@@ -113,7 +113,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'The queenside arrives',
-      fen: 'r1bqnbk1/pp3r2/3p2n1/1N1Pp1pp/P3Pp2/5P2/1PQBBNPP/2R2RK1 w - - 2 20',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4 13.c5 g5 14.Rc1 Ng6 15.cxd6 cxd6 16.Nb5 Rf7 17.Qc2 Ne8 18.a4 h5 19.Nf2 Bf8',
       prompt: 'You are White. Black is one move from g4. Your queen and rook are on the c-file, and the bishop on c8 is defended only by the queen and the rook on a8. There is a way to use that now.',
       accept: [{ san: 'Nxa7', text: 'The pawn looks defended. But if the rook takes the knight, the queen takes the bishop on c8, and White comes out a pawn ahead with the attacking bishop gone: the engine calls that winning. Black’s best is Rc7, and then Ba5 forces a mass exchange. Either way the bishop on c8 disappears.', grade: 'best' }],
       wrong: [
@@ -211,7 +211,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r1bq1rk1/ppp1n1bp/3p1np1/3Pp3/2P1Pp2/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 13',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4',
       prompt: 'You are White in the first position. In two or three sentences, say what you are playing for, what Black is playing for, and what you must keep an eye on.',
       ideas: [
         { label: 'The break c5 and the c-file', keywords: ['c5', 'c-file', 'break', 'queenside'] },
@@ -233,7 +233,7 @@ export default defineLesson({
         'White’s dark-squared bishop and Black’s light-squared bishop are the pieces the attacks depend on.',
       ],
       exceptions: [
-        'The main line shown from the first position is the book line as recalled from memory, not checked against a database, and the engine prefers other moves for Black at more than one point. It is shown because the plans are so clear in it. The single-move exercises are from games the engine played against itself, and each move asked for was its first choice. The lesson has not been reviewed by a titled player.',
+        'The first position is the Classical King’s Indian. Its moves were compared with the Lichess openings list, which follows them to move nine of twelve (code E98). The main line shown from that position is deeper than the list goes: it is the book line as the AI author recalls it, not checked against a database of games, and the engine prefers other moves for Black at more than one point. It is shown because the plans are so clear in it. The single-move exercises are from games the engine played against itself, and each move asked for was its first choice. The lesson has not been reviewed by a titled player.',
         'If Black exchanges on d5 with his c-pawn early, the c-file opens for both sides and the game is slower and less one-directional.',
       ],
     },

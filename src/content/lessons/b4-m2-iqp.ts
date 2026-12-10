@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'The other chair',
-      fen: 'r1bq1rk1/pp2bppp/2n1pn2/8/2BP4/2N2N2/PP3PPP/R1BQR1K1 w - - 5 10',
+      fen: '1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5 6.O-O cxd4 7.exd4 Nc6 8.Nc3 Be7 9.Re1 O-O',
       beats: [
         b('A Queen’s Gambit Accepted after nine moves. White has an isolated pawn on d4. You know what Black wants: a piece on d5, exchanges, and an endgame in which the pawn is only a weakness.', 'Y:d4', 'R:d5'),
         b('Now look at what White has in return. The pawn guards **c5** and **e5**, and a knight on either square is hard to remove. Both bishops have open diagonals. The e-file is half open for a rook, and the c-file is open for the other.', 'G:c5', 'G:e5', 'G:c4>f7', 'G:c1>g5', 'G:e1>e6'),
@@ -200,7 +200,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r1bq1rk1/pp2bppp/2n1pn2/8/2BP4/2N2N2/PP3PPP/R1BQR1K1 w - - 5 10',
+      fen: '1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5 6.O-O cxd4 7.exd4 Nc6 8.Nc3 Be7 9.Re1 O-O',
       prompt: 'Back to the first position. You are White. In two or three sentences, say how you intend to use the isolated pawn before it becomes a weakness: where your pieces go, and what would make you play d5.',
       ideas: [
         { label: 'A knight goes to e5', keywords: ['e5', 'knight', 'outpost'] },
@@ -222,7 +222,7 @@ export default defineLesson({
         'An exchange of queens is the opponent’s wish, not yours.',
       ],
       exceptions: [
-        'The first position, to which the lesson returns at the end, is a book position entered from memory and not compared with a database. Every other position comes from a game the engine played against itself, and each move was the engine’s clear first choice there. The lesson has not been reviewed by a titled player. In your own games the same idea can fail for a concrete reason, as Ne5 did in the last exercise.',
+        'The first position, to which the lesson returns at the end, is a book position from the Queen’s Gambit Accepted. Its moves were compared with the Lichess openings list, which follows them for the first six moves of nine (Classical Defence, code D26); the last moves are not in that list. Every other position comes from a game the engine played against itself, and each move was the engine’s clear first choice there. The lesson has not been reviewed by a titled player. In your own games the same idea can fail for a concrete reason, as Ne5 did in the last exercise.',
         'Some endings with an isolated pawn are comfortable for its owner, for instance when he also has the more active rook. That is the exception, and it is not a reason to head for an ending.',
       ],
     },

@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'The bind',
-      fen: 'r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7',
       beats: [
         b('A Sicilian in which White was allowed to play c4 before developing his queen’s knight. Black’s c-pawn has been exchanged for White’s d-pawn, and White’s pawns on c4 and e4 stand side by side on the fourth rank.', 'Y:c4', 'Y:e4'),
         b('Between them the two pawns guard b5, d5 and f5. Black’s usual freeing moves in the Sicilian are the advances of his b-pawn and his d-pawn, and both now run into a pawn.', 'R:b5', 'R:d5', 'R:f5'),
@@ -79,7 +79,7 @@ export default defineLesson({
     },
     {
       kind: 'sequence', title: 'Black’s dark-square plan',
-      fen: 'r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7',
       beats: [b('Back to the first position, with White allowing the exchange and recapturing the right way. Watch where Black puts his pieces.')],
       moves: [
         { san: 'Qd2', text: '' },
@@ -207,7 +207,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Your plan in words',
-      fen: 'r2q1rk1/pp1bppbp/2np1np1/8/2PNP3/2N1B3/PP2BPPP/R2Q1RK1 w - - 2 10',
+      fen: '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7',
       prompt: 'You are White in the first position. In two or three sentences, say what you want to keep, what you want to avoid, and how you mean to make progress.',
       ideas: [
         { label: 'Keep the pawns on c4 and e4 defended', keywords: ['c4', 'e4', 'bind', 'defend', 'b3', 'f3'] },
@@ -230,7 +230,7 @@ export default defineLesson({
         'Black’s b5 works when the pawn on c4 cannot capture.',
       ],
       exceptions: [
-        'The positions are from games the engine played against itself, apart from the first, which is a book position entered from memory. The lesson has not been reviewed by a titled player.',
+        'The positions are from games the engine played against itself, apart from the first, which is a book position: the Maróczy Bind against the Accelerated Dragon. Its moves were compared with the Lichess openings list, which follows them to White’s seventh move of nine (code B38); the moves after that, and the line shown from the position, are not in that list. The lesson has not been reviewed by a titled player.',
         'The bind is strong, and it is not a win. With accurate defence Black’s position holds, and several world champions have chosen to defend it.',
       ],
     },

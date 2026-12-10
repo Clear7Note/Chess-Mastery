@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Two kinds of advantage',
-      fen: 'r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQ1RK1 b kq - 1 7',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O',
       beats: [
         b('This is an old opening, the Evans Gambit, after seven moves. White gave up his b-pawn on move four to gain time, and a second pawn has gone on d4. Count the pawns: Black has eight and White has six.', 'R:d4', 'R:a5'),
         b('Now count something else. White has castled, his bishop and knight are out, and the diagonal from a3 to f8 is open for his other bishop. Black has two pieces out, his king is in the middle, and his bishop has already moved three times.', 'G:c4', 'G:f3', 'G:g1', 'Y:e8'),
@@ -39,7 +39,7 @@ export default defineLesson({
     },
     {
       kind: 'candidates', title: 'The third pawn', orient: 'b',
-      fen: 'r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQ1RK1 b kq - 1 7',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O',
       prompt: 'You are Black, two pawns ahead and behind in development. Compare three moves.',
       moves: [
         { san: 'Nge7', verdict: 'best', text: 'A piece comes out and the king can castle next move. The knight also supports a later d5, which would block the dangerous bishop on c4. Black uses his move to shrink White’s lead, which is exactly what the side with the static advantage should do.', ann: ['G:g8>e7', 'B:d7>d5'] },
@@ -49,7 +49,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'No free moves',
-      fen: 'r1bqk1nr/pppp1ppp/2n5/b7/2B1P3/2p2N2/P4PPP/RNBQ1RK1 w kq - 0 8',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3',
       prompt: 'Black took the third pawn. You are White, three pawns down, and your whole advantage is time. Find the move that does not give Black a free move.',
       accept: [{ san: 'Qb3', text: 'The queen joins the bishop against f7, which only the king defends. Black cannot develop, cannot castle, cannot save his c-pawn: he has to answer the threat. That is how a dynamic advantage is kept alive, with one threat after another.', grade: 'best' }],
       wrong: [
@@ -82,7 +82,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'Why the pawn could not be taken',
-      fen: 'r1b1k1nr/pppp1ppp/5q2/b3n3/2B5/1Qp2N2/P4PPP/RNB2RK1 w kq - 0 10',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3 8.Qb3 Qf6 9.e5 Nxe5',
       prompt: 'Go back one move. Suppose Black had taken the pawn on e5 with his knight instead of moving the queen. He is four pawns ahead. His king is on an open file. Punish it.',
       accept: [{ san: 'Re1', text: 'The knight is pinned against the king and attacked twice. Black can defend it with the d-pawn, but then a queen check on the diagonal to e8 picks up the loose bishop on a5. Four pawns were not worth one open file.', grade: 'best' }],
       wrong: [
@@ -102,7 +102,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'Give something back', orient: 'b',
-      fen: 'r1b1k2r/ppppnppp/2n3q1/b3P3/2B5/1Q3N2/P3NPPP/R1B2RK1 b kq - 2 11',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3 8.Qb3 Qf6 9.e5 Qg6 10.Nxc3 Nge7 11.Ne2',
       prompt: 'Back to the game. You are Black, two pawns ahead. The knight is coming to f4, your queen’s bishop and rook are shut in, and castling walks into that knight. You have a static advantage to spare. Spend some of it.',
       accept: [{ san: 'b5', text: 'A pawn is given back, and it buys two things. If the bishop takes it, the rook comes to b8 with an attack on the queen, and the bishop on c8 has b7. If the bishop retreats, it has left the diagonal to f7. Black is still a pawn ahead, and his pieces are coming out.', grade: 'best' }],
       wrong: [
@@ -123,7 +123,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'What a dynamic advantage is for',
-      fen: 'r1bqkb1r/pp2pppp/2np1n2/8/2B1P3/2N2N2/PP3PPP/R1BQK2R w KQkq - 2 7',
+      fen: '1.e4 c5 2.d4 cxd4 3.c3 dxc3 4.Nxc3 Nc6 5.Nf3 d6 6.Bc4 Nf6',
       beats: [
         b('A dynamic advantage cannot be kept. It can only be **exchanged**: for material, for a damaged pawn structure, for an attack that wins. If none of those happens, it fades and the static factors decide.'),
         b('Here is another gambit, from the Sicilian. White has given a pawn. In return his knights and bishop are out and two files stand open for his queen and rooks. Black has just developed his knight to f6, a natural move.', 'G:c4', 'G:c3', 'G:f3', 'file:c'),
@@ -199,7 +199,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'Say which is which',
-      fen: 'r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQ1RK1 b kq - 1 7',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O',
       prompt: 'The first position of the lesson again. Say what each side’s advantage is, which kind it is, and what each side should therefore be trying to do.',
       ideas: [
         { label: 'Black: two extra pawns, a static advantage', keywords: ['two pawns', 'extra pawn', 'pawns up', 'pawns ahead', 'material', 'static'] },

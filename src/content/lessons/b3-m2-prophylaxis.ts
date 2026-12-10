@@ -44,7 +44,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'Stopping a pawn break',
-      fen: 'rnbq1rk1/1p3pbp/p2p1np1/2pP4/4P3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 10',
+      fen: '1.d4 Nf6 2.c4 c5 3.d5 e6 4.Nc3 exd5 5.cxd5 d6 6.e4 g6 7.Nf3 Bg7 8.Be2 O-O 9.O-O a6',
       beats: [
         b('Prophylaxis is not only about sacrifices. More often what the opponent wants is a pawn break, and you learned in this module how much a break can change.'),
         b('This is a Modern Benoni. White has more space in the centre and a pawn on d5 that cramps Black. Black has a majority on the queenside: three pawns against two.', 'G:d5', 'B:a6', 'B:b7', 'B:c5'),

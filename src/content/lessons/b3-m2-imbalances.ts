@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Level is not the same as equal',
-      fen: 'r1b1kbnr/1pp2ppp/p1p5/8/3NP3/8/PPP2PPP/RNB1K2R b KQkq - 0 7',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.d4 exd4 6.Qxd4 Qxd4 7.Nxd4',
       beats: [
         b('This position comes from the Exchange variation of the Ruy Lopez, after seven moves. The queens have been exchanged. Each side has seven pawns, two rooks and three minor pieces, and the engine calls it level.'),
         b('Level, but not the same. An **imbalance** is any difference between the two sides, and a plan is nothing more than a way of making your differences matter more than your opponent’s. So the first job in any quiet position is to find them. Go through seven headings, always in the same order.'),
@@ -57,7 +57,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'A bishop given up on purpose',
-      fen: 'r1bqk2r/pp3ppp/2nppn2/2p5/2PP4/2PBPN2/P4PPP/R1BQK2R w KQkq - 0 8',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6',
       beats: [
         b('Here is a different opening, from the Nimzo-Indian, and this time Black gave up a bishop deliberately. He took a knight on c3, and the recapture left White with doubled pawns on the c-file.', 'R:c3', 'R:c4'),
         b('Make the list. **Material:** level. **Minor pieces:** White has two bishops and a knight, Black a bishop and two knights. **Pawn structure:** White’s c-pawns are doubled and his a-pawn stands alone.', 'G:c1', 'G:d3', 'Y:a2'),
@@ -83,7 +83,7 @@ export default defineLesson({
     },
     {
       kind: 'move', title: 'He let you choose',
-      fen: 'r1bq1rk1/pp3ppp/2nppn2/2p5/2PPP3/2PB1N2/P4PPP/R1BQK2R w KQ - 1 9',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 8.e4 O-O',
       prompt: 'Suppose Black did castle. You are White, with the two bishops, and nothing has been decided in the centre. Decide it.',
       accept: [{ san: 'e5', text: 'The centre opens. The knight on f6 has to leave, the d-pawns come off, and both of your bishops are looking down open diagonals at the side of the board where Black’s king lives.', grade: 'best' }],
       wrong: [
@@ -112,7 +112,7 @@ export default defineLesson({
     },
     {
       kind: 'squares', title: 'The same bishop, shut in',
-      fen: 'r1bqk2r/pp2nppp/3p1n2/2pPp3/2P1P3/2PB1N2/P4PPP/R1BQK2R w KQkq - 1 10',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 8.e4 e5 9.d5 Ne7',
       prompt: 'This is what happens when Black plays e5 in time and White pushes past. The bishop on d3 moves on light squares. Tap the three white pawns in the centre that stand on light squares and are fixed there.',
       what: 'squares', answer: ['c4', 'd5', 'e4'],
       right: 'All three. They cannot move, they stand on the bishop’s colour, and the bishop looks straight into the back of two of them. White still has two bishops on his list, but one of them is doing a pawn’s work. Black’s knights, meanwhile, will go to g6 and then f4.',
@@ -122,7 +122,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'What each imbalance wants',
-      fen: 'r1bqk2r/pp2nppp/3p1n2/2pPp3/2P1P3/2PB1N2/P4PPP/R1BQK2R w KQkq - 1 10',
+      fen: '1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 8.e4 e5 9.d5 Ne7',
       beats: [
         b('You have now seen the same imbalance, bishops against knights, in three different kinds of position. The pieces did not change. The position around them did. Every imbalance has a kind of position it wants, and that is how the list turns into a plan.'),
         b('**Two bishops** want open diagonals and pawns exchanged. **Knights** want a closed centre and a square no pawn can attack.'),
@@ -134,7 +134,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Which side of the board?',
-      fen: 'r1bq1rk1/ppp1n1bp/3p1np1/3Pp3/2P1Pp2/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 13',
+      fen: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4',
       prompt: 'A King’s Indian with a locked centre. White’s pawns on d5 and e4 point towards the queenside, where he has more room. Black’s pawns on d6, e5 and f4 point towards the kingside, where he has more room. You are White. Where do you play?',
       options: [
         { text: 'On the kingside, with g3, to break up the pawns that are coming towards my king.', why: 'That opens lines on the side where Black has more space and more pieces. A pawn move in front of your own king, on the wing where the opponent is stronger, usually gives him something to attack.' },

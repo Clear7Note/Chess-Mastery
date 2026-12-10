@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'One colour for life', orient: 'b',
-      fen: 'rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3',
       beats: [
         b('A bishop never changes the colour of its squares. So what stands on those squares matters to it more than to any other piece, and nothing stands there more permanently than its own blocked pawns.'),
         b('You saw this at the end of the last lesson. Black’s centre pawns on e6 and d5 are fixed on light squares. The bishop on c8 is a light-squared bishop, shut in behind them. It is called a **bad bishop**.', 'R:c8', 'Y:e6,d5'),
@@ -57,7 +57,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'Before the door closes',
-      fen: 'rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3',
+      fen: '1.d4 d5 2.Nf3 Nf6',
       prompt: 'An opening after two moves each. You are White and you would like to support the pawn on d4 by playing the e-pawn to e3. Think about your bishop on c1 first. Which order of moves looks after it?',
       options: [
         { text: 'Bishop out first, to f4 or g5, and then e3.', correct: true, why: 'Yes. After e3 your pawns on d4 and e3 are both on dark squares, which makes the dark-squared bishop the bad one. If it is already on f4 it is a bad bishop standing outside its pawns, and that is a perfectly good piece. Several popular openings are built on exactly this order of moves.' },

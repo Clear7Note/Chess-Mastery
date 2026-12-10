@@ -16,7 +16,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'A diagonal of pawns', orient: 'b',
-      fen: 'rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3',
+      fen: '1.e4 e6 2.d4 d5 3.e5',
       beats: [
         b('This position arises after three moves of a very common opening. The centre pawns have run into each other and can no longer move. When that happens, the pawns form **chains**: pawns on a diagonal, each protecting the one in front of it.'),
         b('White’s chain is d4 and e5. The pawn on d4 protects the pawn on e5. The front pawn is the **head** of the chain. The rear pawn is the **base**.', 'G:d4>e5', 'Y:d4'),
@@ -35,7 +35,7 @@ export default defineLesson({
     },
     {
       kind: 'candidates', title: 'White’s answer',
-      fen: 'rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5',
       prompt: 'Black has attacked your base with the c-pawn. How do you keep the chain together?',
       moves: [
         { san: 'c3', verdict: 'best', text: 'A pawn protects the base. If Black exchanges on d4, your c-pawn recaptures and a pawn still stands on d4 to hold up e5. The chain is now one link longer, and its base has moved back to b2, where it is much harder to reach.', ann: ['G:c2>c3', 'G:c3>d4'] },
@@ -45,7 +45,7 @@ export default defineLesson({
     },
     {
       kind: 'squares', title: 'Where is the base now?', what: 'pieces',
-      fen: 'r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 0 6',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6',
       prompt: 'A few moves later. White’s chain has grown. Tap the pawn that is now its base.',
       answer: ['b2'],
       right: 'The chain is b2, c3, d4, e5, and b2 is the only one with no pawn behind it. Look at Black’s queen: from b6 she attacks the base on b2 directly, and once the c-pawns are exchanged she will attack d4 as well. Black’s pieces have been placed with the chain in mind.',
@@ -104,7 +104,7 @@ export default defineLesson({
     },
     {
       kind: 'choice', title: 'The chain points the way',
-      fen: 'r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 0 6',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6',
       prompt: 'A chain also tells each side where to play. White’s chain runs from b2 up to e5: it leans towards the kingside. On which side of the board does White have more room?',
       options: [
         { text: 'The kingside. The pawn on e5 has crossed into Black’s half there, takes f6 away from Black’s knight, and leaves White’s pieces three ranks to work in.', correct: true, why: 'Yes. A chain gives you space on the side it leans towards. White’s pieces will look at the kingside: remember the bishop sacrifice on h7 from the first module, which needed exactly this pawn on e5. Black’s chain leans the other way, towards the queenside, and that is where Black is playing already with the c-pawn and the queen.' },
@@ -125,7 +125,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'Chains and bishops', orient: 'b',
-      fen: 'rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4',
+      fen: '1.e4 e6 2.d4 d5 3.e5 c5 4.c3',
       beats: [
         b('One more consequence, which leads into the next lesson. Pawns in a chain all stand on squares of the same colour. Black’s chain here, f7, e6 and d5, is on light squares.'),
         b('Now look at Black’s bishop on c8. It moves on light squares too, and its own pawns on e6 and d5 stand right in its way.', 'R:c8', 'Y:e6,d5'),
@@ -135,7 +135,7 @@ export default defineLesson({
     },
     {
       kind: 'reason', title: 'In your own words', orient: 'b',
-      fen: 'rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3',
+      fen: '1.e4 e6 2.d4 d5 3.e5',
       prompt: 'You are Black, back at the start of the lesson. Explain why you play the c-pawn to c5 here, and why not the knight to c6 first.',
       ideas: [
         { label: 'The base of White’s chain is d4', keywords: ['base', 'd4'] },

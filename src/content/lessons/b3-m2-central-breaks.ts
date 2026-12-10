@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'Locked pawns and the key', orient: 'b',
-      fen: 'rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3',
+      fen: '1.e4 e6 2.d4 d5 3.e5',
       beats: [
         b('The Advance variation of the French Defence, after three moves. In the centre, a white pawn on e5 faces a black pawn on e6, and a white pawn on d4 stands beside a black one on d5. None of the four can move forward. This is a **locked centre**.', 'R:e5', 'R:e6', 'Y:d4', 'Y:d5'),
         b('White’s pawns reach further up the board, so White has more space, and Black’s pieces are short of room: look at the bishop on c8 behind its own pawn.', 'R:c8'),
@@ -71,7 +71,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'The freeing break', orient: 'b',
-      fen: 'r1b2rk1/pp1nqppp/2p1p3/8/2BP4/2R1PN2/PP3PPP/3Q1RK1 b - - 0 12',
+      fen: '1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7 7.Rc1 c6 8.Bd3 dxc4 9.Bxc4 Nd5 10.Bxe7 Qxe7 11.O-O Nxc3 12.Rxc3',
       beats: [
         b('A different opening, the Queen’s Gambit Declined, after a series of exchanges. Material is level. Black’s position is solid, and it has one problem.'),
         b('The bishop on c8 has no move that does anything. Its own pawns on e6 and c6 shut it in, and the knight on d7 stands in its way.', 'R:c8', 'Y:e6', 'Y:c6', 'Y:d7'),
@@ -133,7 +133,7 @@ export default defineLesson({
     },
     {
       kind: 'candidates', title: 'An attack on the wing', orient: 'b',
-      fen: 'r1bq1rk1/pppp1ppp/2n2n2/2b1p1N1/2B1PP2/3P4/PPP3PP/RNBQK2R b KQ - 0 6',
+      fen: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6 5.Ng5 O-O 6.f4',
       prompt: 'An Italian Game. White has attacked early: a knight on g5, a bishop aimed at f7, and now the f-pawn. But his king is still in the middle and his queenside is at home. You are Black. Compare three moves.',
       moves: [
         { san: 'd5', verdict: 'best', text: 'The classical answer to a wing attack is a break in the centre. The pawn hits the bishop and opens the diagonal for Black’s own bishop. White’s attacking pieces are suddenly a long way from their king, which is the one standing on an open board.', line: 'd5 exd5 Bg4 Nf3 Bxf3 gxf3 Nxd5', ann: ['G:d7>d5', 'R:d5>c4', 'G:c8>g4'] },

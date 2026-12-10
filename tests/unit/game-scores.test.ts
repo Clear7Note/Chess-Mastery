@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { sanList } from '../../scripts/openings-reference';
+import { Chess } from '../../src/chess/core';
+import { compileLesson } from '../../src/content/compile';
+import { ENDGAME_EXERCISES } from '../../src/content/endgames';
+import { LESSONS } from '../../src/content/index';
+import { MODEL_GAMES } from '../../src/content/modelGames';
+
+/**
+ * The classical games in the course against their published scores (tests/fixtures/games/published.json, each
+ * with its source). A lesson that says "this is what was played" has to show positions that occur in the game.
+ */
+interface Published { id: string; white: string; black: string; event: string; source: string; moves: string }
+const GAMES = JSON.parse(readFileSync(new URL('../fixtures/games/published.json', import.meta.url), 'utf8')) as Published[];
+const key = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
+const positions = new Map<string, Set<string>>();
+for (const g of GAMES) { const c = new Chess(); const s = new Set([key(c.fen())]); for (const m of sanList(g.moves)) { c.move(m); s.add(key(c.fen())); } positions.set(g.id, s); }
+
+/** lesson, game, and the steps (counted from 1) that follow the game move for move */
+const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
+  ['b2-m1-decoy', 'reti-tartakower', 12, 16],
+  ['b2-m1-deflection', 'reti-tartakower', 14, 14],
+  ['b3-m2-hanging-pawns', 'fischer-spassky-6', 9, 13],
+  ['b3-m3-pawn-shield', 'lasker-bauer', 1, 10],
+  ['b3-m5-rook-activity', 'rubinstein-lasker', 1, 6],
+  ['b3-m5-rook-activity', 'capablanca-tartakower', 7, 15],
+  ['b4-m1-factors', 'winter-capablanca', 9, 12],
+  ['b4-m1-plan', 'winter-capablanca', 1, 6],
+  ['b4-m1-lasting', 'opera', 1, 4],
+  ['b4-m1-lasting', 'fischer-petrosian-7', 5, 13],
+];
+
+describe('published game scores', () => {
+  it('are legal from the first move to the last, and each names its source', () => {
+    expect(GAMES).toHaveLength(9);
+    for (const g of GAMES) {
+      const c = new Chess(); for (const m of sanList(g.moves)) c.move(m); // an illegal move throws
+      expect(g.source, g.id).toMatch(/^https:\/\//);
+    }
+    for (const id of ['opera', 'reti-tartakower', 'greco']) { const c = new Chess(); for (const m of sanList(GAMES.find((g) => g.id === id)!.moves)) c.move(m); expect(c.isCheckmate(), id).toBe(true); }
+  });
+  it('the model games are the published scores, move for move', () => {
+    for (const mg of MODEL_GAMES) {
+      const g = GAMES.find((x) => x.id === mg.id);
+      expect(g, `${mg.id}: no published score to compare with; add one to tests/fixtures/games/published.json`).toBeDefined();
+      expect(sanList(mg.moves), mg.id).toEqual(sanList(g!.moves));
+    }
+  });
+  for (const [lid, gid, from, to] of FOLLOWS) it(`${lid}, steps ${from} to ${to}: every position occurs in ${gid}`, () => {
+    const game = positions.get(gid)!; const steps = compileLesson(LESSONS.find((l) => l.id === lid)!).steps;
+    expect(steps.length).toBeGreaterThanOrEqual(to);
+    for (let i = from - 1; i < to; i++) {
+      const cs = steps[i];
+      for (const f of [cs.fen, cs.fenAfterMain, cs.fenEnd, ...(cs.seq ?? []).map((x) => x.fen)]) if (f) expect(game.has(key(f)), `${lid} step ${i + 1} (${cs.step.kind}) shows a position that is not in the published game: ${f}`).toBe(true);
+    }
+  });
+  it('the two rook endings in endgame practice start from positions of the games they name', () => {
+    const ex = ENDGAME_EXERCISES.find((e) => e.id === 'rook-initiative') as unknown as { starts: { fen: string; note?: string }[] };
+    const named = ex.starts.filter((s) => /Capablanca–Tartakower|Rubinstein–Lasker/.test(s.note ?? ''));
+    expect(named).toHaveLength(2);
+    for (const s of named) expect(positions.get(/Capablanca/.test(s.note!) ? 'capablanca-tartakower' : 'rubinstein-lasker')!.has(key(s.fen)), s.note).toBe(true);
+  });
+});

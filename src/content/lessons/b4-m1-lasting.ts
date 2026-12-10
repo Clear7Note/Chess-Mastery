@@ -17,7 +17,7 @@ export default defineLesson({
   steps: [
     {
       kind: 'explain', title: 'A date on every advantage',
-      fen: 'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10',
+      fen: '1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5',
       beats: [
         b('In the last stage you sorted advantages into two kinds, the ones that stay and the ones that fade. Now put a rough date on each. **A few moves**: a lead in development, the initiative, a king that has not castled yet. **Until something is exchanged or a pawn breaks**: the two bishops, an outpost, extra space. **The whole game**: an extra pawn, a pawn that no other pawn can defend, a piece shut in for good.'),
         b('The date tells you what the advantage must become. An advantage of the first kind has to be turned into one of the third kind before it expires, and the usual price is material. That is the position on the board, from Morphy’s game at the Paris opera in 1858, which is among the model games in this app.'),
@@ -174,7 +174,7 @@ export default defineLesson({
       ],
       otherwise: 'Check what protects the rook on f7 from the king, and where on the seventh rank the other rook can stand without being exchanged.',
       hints: ['The rook on c7 has to move, and it has to keep guarding the rook on f7.', 'On a7 the rook can be taken by the rook on a8. Which square on the rank is safe?', 'Rb7.'],
-      reply: { move: 'Nxb4', beats: [b('Black takes a pawn. It is the last thing he does in the game.')] },
+      reply: { move: 'Nxf4', beats: [b('Black takes a pawn. It is the last thing he does in the game.')] },
       check: 'unique',
       ex: {
         quick: 'Rb7 keeps both rooks on the seventh rank, protects the rook on f7 and avoids an exchange.',
@@ -189,7 +189,7 @@ export default defineLesson({
       kind: 'sequence', title: 'The end',
       beats: [b('One more move.')],
       moves: [
-        { san: 'Bc4', text: 'The bishop that attacked a6 for twenty moves joins the rooks. Black resigned here. The engine counts White more than seven pawns ahead: the king cannot leave the back rank, and the rooks and bishop will take what they like.', ann: ['G:c4', 'R:b7', 'R:f7'] },
+        { san: 'Bc4', text: 'The bishop that attacked a6 for twenty moves joins the rooks. Black resigned here. The engine counts White about seven pawns ahead: the king cannot leave the back rank, and the rooks and bishop will take what they like.', ann: ['G:c4', 'R:b7', 'R:f7'] },
       ],
     },
     {

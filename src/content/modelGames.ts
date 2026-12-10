@@ -96,7 +96,7 @@ export const MODEL_GAMES: ModelGame[] = [
     ],
   },
   {
-    id: 'greco', title: 'The price of an early f-pawn move', white: 'Gioachino Greco', black: 'Unknown opponent', where: 'Rome, about 1620', result: '1-0',
+    id: 'greco', title: 'The price of an early f-pawn move', white: 'Gioachino Greco', black: 'Unknown opponent', where: 'Published by Greco in 1625', result: '1-0',
     theme: 'The exposed king', concepts: ['opening.danger', 'opening.king-safety', 'tactics.discovered', 'awareness.forcing-moves'],
     intro: 'Four centuries old and still the clearest warning there is. Black moves the f-pawn to win a pawn on the other side of the board, and is mated in eight moves by a bishop and a pawn.',
     moves: '1.e4 b6 2.d4 Bb7 3.Bd3 f5 4.exf5 Bxg2 5.Qh5+ g6 6.fxg6 Nf6 7.gxh7+ Nxh5 8.Bg6#',

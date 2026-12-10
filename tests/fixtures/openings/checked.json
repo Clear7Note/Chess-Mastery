@@ -1,0 +1,1720 @@
+{
+ "academy": {
+  "italian": {
+   "firstMoves": {
+    "plies": 5,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C50",
+    "name": "Italian Game",
+    "namedAt": 5
+   },
+   "line": {
+    "plies": 14,
+    "followed": 14,
+    "lastKnown": 14,
+    "eco": "C54",
+    "name": "Italian Game: Classical Variation, Giuoco Pianissimo",
+    "namedAt": 12
+   },
+   "mistakes": {
+    "Attacking before developing": {
+     "plies": 8,
+     "followed": 6,
+     "lastKnown": 6,
+     "eco": "C50",
+     "name": "Italian Game: Giuoco Piano",
+     "namedAt": 6
+    }
+   }
+  },
+  "qgd": {
+   "firstMoves": {
+    "plies": 4,
+    "followed": 4,
+    "lastKnown": 4,
+    "eco": "D30",
+    "name": "Queen's Gambit Declined",
+    "namedAt": 4
+   },
+   "line": {
+    "plies": 12,
+    "followed": 12,
+    "lastKnown": 12,
+    "eco": "D60",
+    "name": "Queen's Gambit Declined: Orthodox Defense",
+    "namedAt": 12
+   },
+   "mistakes": {
+    "The Elephant Trap: a pin is not always real": {
+     "plies": 18,
+     "followed": 8,
+     "lastKnown": 8,
+     "eco": "D51",
+     "name": "Queen's Gambit Declined: Modern Variation, Knight Defense",
+     "namedAt": 8
+    }
+   }
+  },
+  "london": {
+   "firstMoves": {
+    "plies": 3,
+    "followed": 3,
+    "lastKnown": 3,
+    "eco": "D00",
+    "name": "Queen's Pawn Game: Accelerated London System",
+    "namedAt": 3
+   },
+   "line": {
+    "plies": 15,
+    "followed": 3,
+    "lastKnown": 11,
+    "eco": "D02",
+    "name": "Queen's Pawn Game: London System",
+    "namedAt": 11
+   },
+   "mistakes": {
+    "The poisoned b-pawn": {
+     "plies": 9,
+     "followed": 4,
+     "lastKnown": 4,
+     "eco": "D00",
+     "name": "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit",
+     "namedAt": 4
+    }
+   }
+  },
+  "ruy-lopez": {
+   "firstMoves": {
+    "plies": 5,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C60",
+    "name": "Ruy Lopez",
+    "namedAt": 5
+   },
+   "line": {
+    "plies": 17,
+    "followed": 17,
+    "lastKnown": 17,
+    "eco": "C92",
+    "name": "Ruy Lopez: Closed",
+    "namedAt": 17
+   },
+   "mistakes": {
+    "Noah’s Ark: the bishop is shut in by pawns": {
+     "plies": 22,
+     "followed": 8,
+     "lastKnown": 16,
+     "eco": "C71",
+     "name": "Ruy Lopez: Noah's Ark Trap",
+     "namedAt": 16
+    }
+   }
+  },
+  "scotch": {
+   "firstMoves": {
+    "plies": 5,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C44",
+    "name": "Scotch Game",
+    "namedAt": 5
+   },
+   "line": {
+    "plies": 20,
+    "followed": 15,
+    "lastKnown": 15,
+    "eco": "C45",
+    "name": "Scotch Game: Schmidt Variation",
+    "namedAt": 8
+   },
+   "mistakes": {
+    "Exchanging knights brings the queen to the centre": {
+     "plies": 9,
+     "followed": 9,
+     "lastKnown": 9,
+     "eco": "C44",
+     "name": "Scotch Game: Lolli Variation",
+     "namedAt": 9
+    }
+   }
+  },
+  "caro-kann": {
+   "firstMoves": {
+    "plies": 4,
+    "followed": 4,
+    "lastKnown": 4,
+    "eco": "B12",
+    "name": "Caro-Kann Defense",
+    "namedAt": 4
+   },
+   "line": {
+    "plies": 20,
+    "followed": 20,
+    "lastKnown": 20,
+    "eco": "B19",
+    "name": "Caro-Kann Defense: Classical Variation, Spassky Variation",
+    "namedAt": 15
+   },
+   "mistakes": {
+    "A smothered mate on move six": {
+     "plies": 11,
+     "followed": 8,
+     "lastKnown": 8,
+     "eco": "B17",
+     "name": "Caro-Kann Defense: Karpov Variation",
+     "namedAt": 8
+    },
+    "Without …h6 the bishop has no retreat": {
+     "plies": 19,
+     "followed": 11,
+     "lastKnown": 11,
+     "eco": "B18",
+     "name": "Caro-Kann Defense: Classical Variation, Main Line",
+     "namedAt": 11
+    }
+   }
+  },
+  "french": {
+   "firstMoves": {
+    "plies": 4,
+    "followed": 4,
+    "lastKnown": 4,
+    "eco": "C00",
+    "name": "French Defense",
+    "namedAt": 4
+   },
+   "line": {
+    "plies": 17,
+    "followed": 12,
+    "lastKnown": 12,
+    "eco": "C02",
+    "name": "French Defense: Advance Variation, Lputian Variation",
+    "namedAt": 12
+   },
+   "mistakes": {
+    "The d-pawn that cannot be taken": {
+     "plies": 17,
+     "followed": 13,
+     "lastKnown": 13,
+     "eco": "C02",
+     "name": "French Defense: Advance Variation, Milner-Barry Gambit",
+     "namedAt": 11
+    }
+   }
+  },
+  "sicilian": {
+   "firstMoves": {
+    "plies": 2,
+    "followed": 2,
+    "lastKnown": 2,
+    "eco": "B20",
+    "name": "Sicilian Defense",
+    "namedAt": 2
+   },
+   "line": {
+    "plies": 17,
+    "followed": 17,
+    "lastKnown": 17,
+    "eco": "B74",
+    "name": "Sicilian Defense: Dragon Variation, Classical Variation, Normal Line",
+    "namedAt": 17
+   },
+   "mistakes": {
+    "The knight sortie that loses a piece": {
+     "plies": 15,
+     "followed": 11,
+     "lastKnown": 11,
+     "eco": "B72",
+     "name": "Sicilian Defense: Dragon Variation",
+     "namedAt": 11
+    }
+   }
+  },
+  "kings-indian": {
+   "firstMoves": {
+    "plies": 4,
+    "followed": 4,
+    "lastKnown": 4,
+    "eco": "E60",
+    "name": "Indian Defense: West Indian Defense",
+    "namedAt": 4
+   },
+   "line": {
+    "plies": 16,
+    "followed": 16,
+    "lastKnown": 16,
+    "eco": "E97",
+    "name": "King's Indian Defense: Orthodox Variation, Aronin-Taimanov Defense",
+    "namedAt": 14
+   },
+   "mistakes": {
+    "Taking a second pawn costs a piece": {
+     "plies": 22,
+     "followed": 13,
+     "lastKnown": 13,
+     "eco": "E92",
+     "name": "King's Indian Defense: Exchange Variation",
+     "namedAt": 13
+    }
+   }
+  },
+  "scholars-mate": {
+   "firstMoves": {
+    "plies": 5,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C23",
+    "name": "Bishop's Opening",
+    "namedAt": 3
+   },
+   "line": {
+    "plies": 8,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C23",
+    "name": "Bishop's Opening",
+    "namedAt": 3
+   },
+   "mistakes": {
+    "Developing without looking": {
+     "plies": 7,
+     "followed": 5,
+     "lastKnown": 5,
+     "eco": "C23",
+     "name": "Bishop's Opening",
+     "namedAt": 3
+    }
+   }
+  },
+  "legal": {
+   "firstMoves": {
+    "plies": 6,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C41",
+    "name": "Philidor Defense",
+    "namedAt": 5
+   },
+   "line": {
+    "plies": 13,
+    "followed": 5,
+    "lastKnown": 5,
+    "eco": "C41",
+    "name": "Philidor Defense",
+    "namedAt": 5
+   },
+   "mistakes": {}
+  },
+  "fried-liver": {
+   "firstMoves": {
+    "plies": 7,
+    "followed": 7,
+    "lastKnown": 7,
+    "eco": "C57",
+    "name": "Italian Game: Two Knights Defense, Knight Attack",
+    "namedAt": 7
+   },
+   "line": {
+    "plies": 10,
+    "followed": 10,
+    "lastKnown": 10,
+    "eco": "C58",
+    "name": "Italian Game: Two Knights Defense, Polerio Defense",
+    "namedAt": 10
+   },
+   "mistakes": {
+    "The natural recapture": {
+     "plies": 15,
+     "followed": 15,
+     "lastKnown": 15,
+     "eco": "C57",
+     "name": "Italian Game: Two Knights Defense, Fried Liver Attack",
+     "namedAt": 11
+    }
+   }
+  }
+ },
+ "lessonLines": {
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.Ng5 O-O": {
+   "plies": 10,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "C50",
+   "name": "Italian Game: Giuoco Piano",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m1-values",
+    "b4-m1-factors"
+   ]
+  },
+  "1.e4 e5": {
+   "plies": 2,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "C20",
+   "name": "King's Pawn Game",
+   "namedAt": 2,
+   "lessons": [
+    "b1-m1-minor",
+    "b1-m4-development"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m1-minor",
+    "b2-m2-chains",
+    "b3-m2-central-breaks"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.e5": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "B12",
+   "name": "Caro-Kann Defense: Advance Variation",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m1-minor",
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6": {
+   "plies": 6,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C23",
+   "name": "Bishop's Opening",
+   "namedAt": 3,
+   "lessons": [
+    "b1-m1-coordination"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6 8.Bb3 Ba7": {
+   "plies": 16,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Giuoco Pianissimo",
+   "namedAt": 12,
+   "lessons": [
+    "b1-m1-worst-piece"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C57",
+   "name": "Italian Game: Two Knights Defense, Knight Attack",
+   "namedAt": 7,
+   "lessons": [
+    "b1-m2-what-changed"
+   ]
+  },
+  "1.e4 e5 2.Qh5 Nc6 3.Bc4": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C20",
+   "name": "King's Pawn Game: Wayward Queen Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b1-m2-what-changed"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C55",
+   "name": "Italian Game: Two Knights Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m2-forcing"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "E20",
+   "name": "Nimzo-Indian Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m3-pins"
+   ]
+  },
+  "1.e4 e5 2.Nf3 d6 3.Bc4 Bg4": {
+   "plies": 6,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C41",
+   "name": "Philidor Defense",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m3-pins"
+   ]
+  },
+  "1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6": {
+   "plies": 8,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C41",
+   "name": "Philidor Defense",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m3-pins"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Nxd4 8.Nxd4 Qxd4": {
+   "plies": 16,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Milner-Barry Gambit",
+   "namedAt": 11,
+   "lessons": [
+    "b1-m3-discovered"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Nxd4 8.Nxd4": {
+   "plies": 15,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Milner-Barry Gambit",
+   "namedAt": 11,
+   "lessons": [
+    "b1-m3-discovered"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4 8.Qxd4": {
+   "plies": 15,
+   "followed": 8,
+   "lastKnown": 15,
+   "eco": "C71",
+   "name": "Ruy Lopez: Morphy Defense, Modern Steinitz Defense",
+   "namedAt": 8,
+   "lessons": [
+    "b1-m3-trapped"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 h6 4.O-O": {
+   "plies": 7,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C50",
+   "name": "Italian Game: Anti-Fried Liver Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-development"
+   ]
+  },
+  "1.e4 d5 2.exd5 Qxd5": {
+   "plies": 4,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "B01",
+   "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+   "namedAt": 4,
+   "lessons": [
+    "b1-m4-development"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "D31",
+   "name": "Queen's Gambit Declined: Queen's Knight Variation",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m4-development"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nxe4 4.Qe2": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C42",
+   "name": "Petrov's Defense: Damiano Variation",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-king-safety"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nxe4 4.Qe2 Nf6": {
+   "plies": 8,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C42",
+   "name": "Petrov's Defense: Damiano Variation",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-king-safety"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Giuoco Pianissimo",
+   "namedAt": 10,
+   "lessons": [
+    "b1-m4-king-safety"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Nbd2 a6 8.Bb3 Ba7 9.Re1 Be6 10.Nf1 Qd7": {
+   "plies": 20,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Giuoco Pianissimo",
+   "namedAt": 13,
+   "lessons": [
+    "b1-m4-king-safety"
+   ]
+  },
+  "1.e4 e5 2.Qh5": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "C20",
+   "name": "King's Pawn Game: Wayward Queen Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.e4 e5 2.Qh5 Nc6": {
+   "plies": 4,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "C20",
+   "name": "King's Pawn Game: Wayward Queen Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Qb3": {
+   "plies": 9,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C20",
+   "name": "King's Pawn Game: Wayward Queen Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.e4 e5 2.d4 exd4 3.Qxd4": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C21",
+   "name": "Center Game",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.d4 d5 2.Bf4 c5 3.e3 Qb6 4.Nc3": {
+   "plies": 7,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "D00",
+   "name": "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit",
+   "namedAt": 4,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.d4 d5 2.Bf4 c5 3.e3 Qb6 4.Nc3 Qxb2": {
+   "plies": 8,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "D00",
+   "name": "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit",
+   "namedAt": 4,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 h6 4.O-O a6": {
+   "plies": 8,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C50",
+   "name": "Italian Game: Anti-Fried Liver Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-tempo"
+   ]
+  },
+  "1.e4 e5 2.Nf3 f6": {
+   "plies": 4,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "C40",
+   "name": "King's Pawn Game: Damiano Defense",
+   "namedAt": 4,
+   "lessons": [
+    "b1-m4-exceptions"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Nc3 Bc5": {
+   "plies": 6,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C46",
+   "name": "Three Knights Opening",
+   "namedAt": 5,
+   "lessons": [
+    "b1-m4-exceptions"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C50",
+   "name": "Italian Game: Blackburne-Kostić Gambit",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-exceptions",
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.d3 O-O": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C50",
+   "name": "Italian Game: Giuoco Piano",
+   "namedAt": 6,
+   "lessons": [
+    "b1-m4-transition"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Qd3 e5 6.dxe5 Qa5+ 7.Bd2 Qxe5 8.O-O-O Nxe4": {
+   "plies": 16,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "B15",
+   "name": "Caro-Kann Defense: Main Line",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m1-decoy",
+    "b2-m1-deflection"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e5 3.dxe5 Ng4 4.Bf4 Nc6 5.Nf3 Bb4+ 6.Nbd2 Qe7 7.a3 Ngxe5 8.axb4": {
+   "plies": 15,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "A52",
+   "name": "Indian Defense: Budapest Gambit Accepted, Main Line, Rubinstein Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m1-smothered"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7 Qxg2 6.Rf1 Qxe4+ 7.Be2": {
+   "plies": 13,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C50",
+   "name": "Italian Game: Blackburne-Kostić Gambit",
+   "namedAt": 6,
+   "lessons": [
+    "b2-m1-smothered"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6": {
+   "plies": 8,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "C68",
+   "name": "Ruy Lopez: Exchange Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m2-weak-pawns"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation",
+   "namedAt": 6,
+   "lessons": [
+    "b2-m2-chains"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Paulsen Attack",
+   "namedAt": 9,
+   "lessons": [
+    "b2-m2-chains",
+    "b2-m4-french",
+    "b4-m2-french"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m2-chains",
+    "b2-m2-bishops"
+   ]
+  },
+  "1.d4 d5 2.Nf3 Nf6": {
+   "plies": 4,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "D02",
+   "name": "Queen's Pawn Game: Symmetrical Variation",
+   "namedAt": 4,
+   "lessons": [
+    "b2-m2-bishops"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.e5": {
+   "plies": 11,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Greco Gambit, Modern Line",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m3-threats",
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C50",
+   "name": "Italian Game",
+   "namedAt": 5,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C50",
+   "name": "Italian Game: Giuoco Piano",
+   "namedAt": 6,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Bd2 Bxd2+ 8.Nbxd2": {
+   "plies": 15,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Greco Gambit, Traditional Line",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4": {
+   "plies": 9,
+   "followed": 9,
+   "lastKnown": 9,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Center Attack",
+   "namedAt": 9,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6": {
+   "plies": 14,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Giuoco Pianissimo",
+   "namedAt": 12,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4": {
+   "plies": 11,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Greco Gambit, Traditional Line",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-italian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C60",
+   "name": "Ruy Lopez",
+   "namedAt": 5,
+   "lessons": [
+    "b2-m4-ruy-lopez"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "C70",
+   "name": "Ruy Lopez: Morphy Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b2-m4-ruy-lopez"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 O-O": {
+   "plies": 12,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C84",
+   "name": "Ruy Lopez: Closed",
+   "namedAt": 10,
+   "lessons": [
+    "b2-m4-ruy-lopez"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1": {
+   "plies": 11,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C84",
+   "name": "Ruy Lopez: Closed",
+   "namedAt": 10,
+   "lessons": [
+    "b2-m4-ruy-lopez"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4": {
+   "plies": 14,
+   "followed": 8,
+   "lastKnown": 14,
+   "eco": "C71",
+   "name": "Ruy Lopez: Morphy Defense, Modern Steinitz Defense",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-ruy-lopez"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.d4": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "C44",
+   "name": "Scotch Game",
+   "namedAt": 5,
+   "lessons": [
+    "b2-m4-scotch"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Be3 Qf6": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C45",
+   "name": "Scotch Game: Classical Variation",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-scotch"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C45",
+   "name": "Scotch Game",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m4-scotch"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Qh4 5.Nc3 Bb4 6.Be2 Qxe4": {
+   "plies": 12,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C45",
+   "name": "Scotch Game: Modern Defense",
+   "namedAt": 10,
+   "lessons": [
+    "b2-m4-scotch"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Nc3 Bb4": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "C45",
+   "name": "Scotch Game: Schmidt Variation",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-scotch"
+   ]
+  },
+  "1.d4 d5 2.c4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "D06",
+   "name": "Queen's Gambit",
+   "namedAt": 3,
+   "lessons": [
+    "b2-m4-queens-gambit"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7": {
+   "plies": 12,
+   "followed": 12,
+   "lastKnown": 12,
+   "eco": "D60",
+   "name": "Queen's Gambit Declined: Orthodox Defense",
+   "namedAt": 12,
+   "lessons": [
+    "b2-m4-queens-gambit"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7 7.Rc1": {
+   "plies": 13,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "D63",
+   "name": "Queen's Gambit Declined: Orthodox Defense, Main Line",
+   "namedAt": 13,
+   "lessons": [
+    "b2-m4-queens-gambit"
+   ]
+  },
+  "1.e4 c6": {
+   "plies": 2,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "B10",
+   "name": "Caro-Kann Defense",
+   "namedAt": 2,
+   "lessons": [
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3": {
+   "plies": 9,
+   "followed": 9,
+   "lastKnown": 9,
+   "eco": "B18",
+   "name": "Caro-Kann Defense: Classical Variation",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ngf6": {
+   "plies": 10,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "B17",
+   "name": "Caro-Kann Defense: Karpov Variation",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2": {
+   "plies": 9,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "B17",
+   "name": "Caro-Kann Defense: Karpov Variation",
+   "namedAt": 8,
+   "lessons": [
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4": {
+   "plies": 11,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "B18",
+   "name": "Caro-Kann Defense: Classical Variation, Main Line",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-caro-kann"
+   ]
+  },
+  "1.e4 e6 2.d4 d5": {
+   "plies": 4,
+   "followed": 4,
+   "lastKnown": 4,
+   "eco": "C00",
+   "name": "French Defense",
+   "namedAt": 4,
+   "lessons": [
+    "b2-m4-french"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4": {
+   "plies": 13,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Milner-Barry Gambit",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-french"
+   ]
+  },
+  "1.e4 c5": {
+   "plies": 2,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "B20",
+   "name": "Sicilian Defense",
+   "namedAt": 2,
+   "lessons": [
+    "b2-m4-sicilian"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "B50",
+   "name": "Sicilian Defense",
+   "namedAt": 6,
+   "lessons": [
+    "b2-m4-sicilian"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6 6.Be3 Ng4": {
+   "plies": 12,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "B72",
+   "name": "Sicilian Defense: Dragon Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-sicilian"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 g6": {
+   "plies": 10,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "B70",
+   "name": "Sicilian Defense: Dragon Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b2-m4-sicilian"
+   ]
+  },
+  "1.e4 c5 2.Bc4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "B20",
+   "name": "Sicilian Defense: Bowdler Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b2-m4-sicilian"
+   ]
+  },
+  "1.d4 d5 2.Bf4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "D00",
+   "name": "Queen's Pawn Game: Accelerated London System",
+   "namedAt": 3,
+   "lessons": [
+    "b2-m4-london"
+   ]
+  },
+  "1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 c5 5.c3 Nc6 6.Nbd2 Bd6": {
+   "plies": 12,
+   "followed": 3,
+   "lastKnown": 11,
+   "eco": "D02",
+   "name": "Queen's Pawn Game: London System",
+   "namedAt": 11,
+   "lessons": [
+    "b2-m4-london"
+   ]
+  },
+  "1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.c3 Nc6 5.Nd2 Qb6": {
+   "plies": 10,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "D00",
+   "name": "Queen's Pawn Game: Accelerated London System",
+   "namedAt": 3,
+   "lessons": [
+    "b2-m4-london"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "E70",
+   "name": "King's Indian Defense: Normal Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b2-m4-kings-indian"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5": {
+   "plies": 12,
+   "followed": 12,
+   "lastKnown": 12,
+   "eco": "E92",
+   "name": "King's Indian Defense: Orthodox Variation",
+   "namedAt": 12,
+   "lessons": [
+    "b2-m4-kings-indian"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7": {
+   "plies": 16,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "E97",
+   "name": "King's Indian Defense: Orthodox Variation, Aronin-Taimanov Defense",
+   "namedAt": 14,
+   "lessons": [
+    "b2-m4-kings-indian"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O": {
+   "plies": 13,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C52",
+   "name": "Italian Game: Evans Gambit, Pierce Defense",
+   "namedAt": 12,
+   "lessons": [
+    "b3-m2-static-dynamic"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3": {
+   "plies": 14,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "C52",
+   "name": "Italian Game: Evans Gambit, Compromised Defense",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-static-dynamic"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3 8.Qb3 Qf6 9.e5 Nxe5": {
+   "plies": 18,
+   "followed": 17,
+   "lastKnown": 17,
+   "eco": "C52",
+   "name": "Italian Game: Evans Gambit, Compromised Defense",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-static-dynamic"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O dxc3 8.Qb3 Qf6 9.e5 Qg6 10.Nxc3 Nge7 11.Ne2": {
+   "plies": 21,
+   "followed": 20,
+   "lastKnown": 20,
+   "eco": "C52",
+   "name": "Italian Game: Evans Gambit, Compromised Defense",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-static-dynamic"
+   ]
+  },
+  "1.e4 c5 2.d4 cxd4 3.c3 dxc3 4.Nxc3 Nc6 5.Nf3 d6 6.Bc4 Nf6": {
+   "plies": 12,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "B21",
+   "name": "Sicilian Defense: Smith-Morra Gambit Accepted",
+   "namedAt": 6,
+   "lessons": [
+    "b3-m2-static-dynamic"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.d4 exd4 6.Qxd4 Qxd4 7.Nxd4": {
+   "plies": 13,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "C68",
+   "name": "Ruy Lopez: Exchange Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b3-m2-imbalances"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6": {
+   "plies": 14,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-imbalances"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 8.e4 O-O": {
+   "plies": 16,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-imbalances"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 c5 5.Bd3 Nc6 6.Nf3 Bxc3+ 7.bxc3 d6 8.e4 e5 9.d5 Ne7": {
+   "plies": 18,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 14,
+   "lessons": [
+    "b3-m2-imbalances"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4": {
+   "plies": 24,
+   "followed": 18,
+   "lastKnown": 18,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System",
+   "namedAt": 17,
+   "lessons": [
+    "b3-m2-imbalances",
+    "b4-m2-kid"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 c5 5.cxd5 Nxd5 6.e4 Nxc3 7.bxc3 cxd4 8.cxd4 Bb4+ 9.Bd2 Bxd2+ 10.Qxd2 O-O 11.Bc4 Nc6 12.O-O b6 13.Rad1 Bb7 14.Rfe1 Rc8": {
+   "plies": 28,
+   "followed": 20,
+   "lastKnown": 20,
+   "eco": "D41",
+   "name": "Queen's Gambit Declined: Semi-Tarrasch Defense, Exchange Variation",
+   "namedAt": 13,
+   "lessons": [
+    "b3-m2-majorities"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.cxd5 exd5 5.Bg5 Be7 6.e3 c6 7.Bd3 O-O 8.Qc2 Nbd7 9.Nf3 Re8 10.O-O Nf8": {
+   "plies": 20,
+   "followed": 13,
+   "lastKnown": 17,
+   "eco": "D36",
+   "name": "Queen's Gambit Declined: Exchange Variation, Reshevsky Variation",
+   "namedAt": 17,
+   "lessons": [
+    "b3-m2-majorities",
+    "b4-m2-carlsbad"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7 7.Rc1 c6 8.Bd3 dxc4 9.Bxc4 Nd5 10.Bxe7 Qxe7 11.O-O Nxc3 12.Rxc3": {
+   "plies": 23,
+   "followed": 23,
+   "lastKnown": 23,
+   "eco": "D67",
+   "name": "Queen's Gambit Declined: Orthodox Defense, Main Line",
+   "namedAt": 21,
+   "lessons": [
+    "b3-m2-central-breaks"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6 5.Ng5 O-O 6.f4": {
+   "plies": 11,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "C50",
+   "name": "Italian Game: Giuoco Pianissimo, Normal",
+   "namedAt": 8,
+   "lessons": [
+    "b3-m2-central-breaks"
+   ]
+  },
+  "1.e4 c6 2.d4 d5 3.exd5 cxd5 4.c4 Nf6 5.Nc3 e6 6.Nf3 Be7 7.cxd5 Nxd5 8.Bd3 Nc6 9.O-O O-O 10.Re1": {
+   "plies": 19,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "B14",
+   "name": "Caro-Kann Defense: Panov Attack",
+   "namedAt": 10,
+   "lessons": [
+    "b3-m2-iqp"
+   ]
+  },
+  "1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5 6.O-O a6 7.a4 Nc6 8.Qe2 cxd4 9.Rd1 Be7 10.exd4 O-O 11.Nc3": {
+   "plies": 21,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "D27",
+   "name": "Queen's Gambit Accepted: Classical Defense, Rubinstein Variation",
+   "namedAt": 13,
+   "lessons": [
+    "b3-m2-iqp"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.e3 Bb7 5.Bd3 d5 6.O-O Be7 7.b3 O-O 8.Bb2 c5 9.Nbd2 Nc6 10.Qe2 Rc8 11.Rad1 cxd4 12.exd4 dxc4 13.bxc4": {
+   "plies": 25,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "E14",
+   "name": "Queen's Indian Defense: Spassky System",
+   "namedAt": 10,
+   "lessons": [
+    "b3-m2-hanging-pawns"
+   ]
+  },
+  "1.c4 e6 2.Nf3 d5 3.d4 Nf6 4.Nc3 Be7 5.Bg5 O-O 6.e3 h6 7.Bh4 b6 8.cxd5 Nxd5 9.Bxe7 Qxe7 10.Nxd5 exd5 11.Rc1 Be6 12.Qa4 c5 13.Qa3 Rc8 14.Bb5 a6 15.dxc5 bxc5 16.O-O Ra7 17.Be2 Nd7": {
+   "plies": 34,
+   "followed": 22,
+   "lastKnown": 22,
+   "eco": "D59",
+   "name": "Queen's Gambit Declined: Tartakower Defense",
+   "namedAt": 22,
+   "lessons": [
+    "b3-m2-hanging-pawns"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be2 e5 7.Nb3 Be7 8.Bg5 Be6": {
+   "plies": 16,
+   "followed": 14,
+   "lastKnown": 14,
+   "eco": "B92",
+   "name": "Sicilian Defense: Najdorf Variation, Opocensky Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b3-m2-outposts"
+   ]
+  },
+  "1.d4 Nf6 2.c4 c5 3.d5 e6 4.Nc3 exd5 5.cxd5 d6 6.e4 g6 7.Nf3 Bg7 8.Be2 O-O 9.O-O a6": {
+   "plies": 18,
+   "followed": 18,
+   "lastKnown": 18,
+   "eco": "A73",
+   "name": "Benoni Defense: Classical Variation, Main Line",
+   "namedAt": 17,
+   "lessons": [
+    "b3-m2-prophylaxis"
+   ]
+  },
+  "1.f4 d5 2.e3 Nf6 3.b3 e6 4.Bb2 Be7 5.Bd3 b6 6.Nc3 Bb7 7.Nf3 Nbd7 8.O-O O-O 9.Ne2 c5 10.Ng3 Qc7 11.Ne5 Nxe5 12.Bxe5 Qc6 13.Qe2 a6 14.Nh5 Nxh5": {
+   "plies": 28,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "A03",
+   "name": "Bird Opening: Dutch Variation",
+   "namedAt": 2,
+   "lessons": [
+    "b3-m3-pawn-shield"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d4 exd4 6.cxd4 Bb4+ 7.Nc3 Nxe4 8.O-O Nxc3 9.bxc3 Bxc3": {
+   "plies": 18,
+   "followed": 18,
+   "lastKnown": 18,
+   "eco": "C54",
+   "name": "Italian Game: Classical Variation, Greco Gambit, Greco Variation",
+   "namedAt": 16,
+   "lessons": [
+    "b3-m3-king-centre"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e6 6.Be2 Be7 7.O-O O-O 8.f4 Nc6 9.Be3 a6": {
+   "plies": 18,
+   "followed": 17,
+   "lastKnown": 17,
+   "eco": "B83",
+   "name": "Sicilian Defense: Scheveningen Variation, Modern Variation",
+   "namedAt": 17,
+   "lessons": [
+    "b3-m3-premature",
+    "b4-m2-sicilian"
+   ]
+  },
+  "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Bc4 cxb2 5.Bxb2": {
+   "plies": 9,
+   "followed": 9,
+   "lastKnown": 9,
+   "eco": "C21",
+   "name": "Danish Gambit Accepted",
+   "namedAt": 6,
+   "lessons": [
+    "b3-m4-return"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3 e4 10.Ne5 Qd4 11.f4 Bc5": {
+   "plies": 22,
+   "followed": 19,
+   "lastKnown": 19,
+   "eco": "C59",
+   "name": "Italian Game: Two Knights Defense, Polerio Defense, Suhle Defense",
+   "namedAt": 16,
+   "lessons": [
+    "b3-m4-forced"
+   ]
+  },
+  "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6": {
+   "plies": 18,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "B92",
+   "name": "Sicilian Defense: Najdorf Variation, Opocensky Variation, Traditional Line",
+   "namedAt": 16,
+   "lessons": [
+    "b4-m1-factors"
+   ]
+  },
+  "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e5 6.Ndb5 d6 7.Bg5 a6 8.Na3 b5 9.Bxf6 gxf6 10.Nd5 f5": {
+   "plies": 20,
+   "followed": 20,
+   "lastKnown": 20,
+   "eco": "B33",
+   "name": "Sicilian Defense: Lasker-Pelikan Variation, Sveshnikov Variation",
+   "namedAt": 20,
+   "lessons": [
+    "b4-m1-factors"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bb5 Bb4 5.O-O O-O 6.Bxc6 dxc6 7.d3 Bd6 8.Bg5 h6 9.Bh4 c5 10.Nd5 g5 11.Nxf6+ Qxf6 12.Bg3 Bg4 13.h3 Bxf3 14.Qxf3 Qxf3 15.gxf3 f6": {
+   "plies": 30,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C49",
+   "name": "Four Knights Game: Spanish Variation, Nimzowitsch Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b4-m1-factors"
+   ]
+  },
+  "1.e4 e5 2.Nf3 d6 3.d4 Bg4 4.dxe5 Bxf3 5.Qxf3 dxe5 6.Bc4 Nf6 7.Qb3 Qe7 8.Nc3 c6 9.Bg5 b5": {
+   "plies": 18,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "C41",
+   "name": "Philidor Defense",
+   "namedAt": 5,
+   "lessons": [
+    "b4-m1-lasting"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3": {
+   "plies": 28,
+   "followed": 28,
+   "lastKnown": 28,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
+   "namedAt": 28,
+   "lessons": [
+    "b4-m1-compensation"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3": {
+   "plies": 19,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Milner-Barry Gambit, Main Line",
+   "namedAt": 15,
+   "lessons": [
+    "b4-m1-compensation"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3 Qxe5": {
+   "plies": 20,
+   "followed": 16,
+   "lastKnown": 16,
+   "eco": "C02",
+   "name": "French Defense: Advance Variation, Milner-Barry Gambit, Main Line",
+   "namedAt": 15,
+   "lessons": [
+    "b4-m1-compensation"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3 e4 10.Ne5 Bd6": {
+   "plies": 20,
+   "followed": 20,
+   "lastKnown": 20,
+   "eco": "C59",
+   "name": "Italian Game: Two Knights Defense, Polerio Defense, Suhle Defense",
+   "namedAt": 16,
+   "lessons": [
+    "b4-m1-compensation"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 d5 4.cxd5 Nxd5 5.e4 Nxc3 6.bxc3 Bg7 7.Nf3 c5 8.Rb1 O-O 9.Be2 cxd4 10.cxd4 Qa5+ 11.Bd2 Qxa2 12.O-O": {
+   "plies": 23,
+   "followed": 17,
+   "lastKnown": 17,
+   "eco": "D85",
+   "name": "Grünfeld Defense: Exchange Variation, Modern Exchange Variation",
+   "namedAt": 15,
+   "lessons": [
+    "b4-m1-compensation"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6 4.Bb5 Bb4 5.O-O O-O 6.Bxc6 dxc6 7.d3 Bd6 8.Bg5 h6 9.Bh4 c5 10.Nd5 g5 11.Nxf6+ Qxf6 12.Bg3 Bg4 13.h3 Bxf3 14.Qxf3 Qxf3 15.gxf3 f6 16.Kg2": {
+   "plies": 31,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C49",
+   "name": "Four Knights Game: Spanish Variation, Nimzowitsch Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b4-m1-plan"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7": {
+   "plies": 18,
+   "followed": 18,
+   "lastKnown": 18,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System",
+   "namedAt": 17,
+   "lessons": [
+    "b4-m1-plan"
+   ]
+  },
+  "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7": {
+   "plies": 18,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "B38",
+   "name": "Sicilian Defense: Accelerated Dragon, Maróczy Bind",
+   "namedAt": 11,
+   "lessons": [
+    "b4-m2-maroczy",
+    "b4-m2-centres"
+   ]
+  },
+  "1.d4 d5 2.c4 dxc4 3.Nf3 Nf6 4.e3 e6 5.Bxc4 c5 6.O-O cxd4 7.exd4 Nc6 8.Nc3 Be7 9.Re1 O-O": {
+   "plies": 18,
+   "followed": 12,
+   "lastKnown": 12,
+   "eco": "D26",
+   "name": "Queen's Gambit Accepted: Classical Defense, Steinitz Variation, Exchange Variation",
+   "namedAt": 12,
+   "lessons": [
+    "b4-m2-iqp"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.e3 Bb7 5.Bd3 d5 6.O-O Be7 7.b3 O-O 8.Bb2 c5 9.Nbd2 Nc6 10.Qe2 cxd4 11.exd4 dxc4 12.bxc4": {
+   "plies": 23,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "E14",
+   "name": "Queen's Indian Defense: Spassky System",
+   "namedAt": 10,
+   "lessons": [
+    "b4-m2-hanging"
+   ]
+  },
+  "1.e4 e6 2.d4 d5 3.Nd2 Nf6 4.e5 Nfd7 5.Bd3 c5 6.c3 Nc6 7.Ne2 cxd4 8.cxd4": {
+   "plies": 15,
+   "followed": 15,
+   "lastKnown": 15,
+   "eco": "C06",
+   "name": "French Defense: Tarrasch Variation, Closed Variation, Main Line",
+   "namedAt": 15,
+   "lessons": [
+    "b4-m2-french"
+   ]
+  },
+  "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.a3": {
+   "plies": 19,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "B59",
+   "name": "Sicilian Defense: Boleslavsky Variation",
+   "namedAt": 13,
+   "lessons": [
+    "b4-m2-sicilian"
+   ]
+  },
+  "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 d6 6.Be2 e5 7.Nb3 Be7 8.O-O O-O 9.Be3 Be6 10.Bf3": {
+   "plies": 19,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "B59",
+   "name": "Sicilian Defense: Boleslavsky Variation",
+   "namedAt": 13,
+   "lessons": [
+    "b4-m2-sicilian"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Nd3 f5 11.Bd2 Nf6 12.f3 f4 13.c5 g5 14.Rc1 Ng6 15.cxd6 cxd6 16.Nb5 Rf7 17.Qc2 Ne8 18.a4 h5 19.Nf2 Bf8": {
+   "plies": 38,
+   "followed": 18,
+   "lastKnown": 18,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System",
+   "namedAt": 17,
+   "lessons": [
+    "b4-m2-kid"
+   ]
+  },
+  "1.d4 f5 2.c4 Nf6 3.g3 e6 4.Bg2 d5 5.Nf3 Bd6 6.O-O c6": {
+   "plies": 12,
+   "followed": 9,
+   "lastKnown": 12,
+   "eco": "A90",
+   "name": "Dutch Defense: Stonewall Variation, Modern Variation",
+   "namedAt": 12,
+   "lessons": [
+    "b4-m2-stonewall"
+   ]
+  },
+  "1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 g6 5.c4 Bg7 6.Be3 Nf6 7.Nc3 O-O 8.Be2 d6 9.O-O Bd7 10.Qd2 Nxd4 11.Bxd4 Bc6 12.f3 a5 13.b3 Nd7 14.Be3 Nc5 15.Rab1 Qb6 16.Rfc1 Rfc8 17.Nd5 Bxd5": {
+   "plies": 34,
+   "followed": 13,
+   "lastKnown": 13,
+   "eco": "B38",
+   "name": "Sicilian Defense: Accelerated Dragon, Maróczy Bind",
+   "namedAt": 11,
+   "lessons": [
+    "b4-m2-transformations"
+   ]
+  }
+ }
+}

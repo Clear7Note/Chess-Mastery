@@ -102,7 +102,7 @@ export default defineLesson({
     },
     {
       kind: 'explain', title: 'When the outpost is challenged',
-      fen: 'rn1qk2r/1p2bppp/p2pbn2/4p1B1/4P3/1NN5/PPP1BPPP/R2QK2R w KQkq - 4 9',
+      fen: '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be2 e5 7.Nb3 Be7 8.Bg5 Be6',
       beats: [
         b('Now a real opening position, from the Najdorf variation of the Sicilian. The same structure: a hole on d5, a backward pawn on d6. But count the guards of d5 this time.', 'G:d5'),
         b('The knight on f6 guards it, as before. So does the bishop on e6, which is a light-squared bishop. Black has kept the right minor piece.', 'R:f6>d5', 'R:e6>d5'),

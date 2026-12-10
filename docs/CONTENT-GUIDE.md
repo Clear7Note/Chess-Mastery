@@ -76,6 +76,10 @@ export default defineLesson({
 
 Every step may set `fen`. It can be a FEN string or a move list from the starting position (`'1.e4 e5 2.Nf3 Nc6'`).
 
+**Write a book position as its moves, never as a diagram.** If a position comes from an opening, give `fen` as the move list from move one (`'1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 ...'`). The openings check then compares it with the Lichess openings list (`tests/fixtures/openings`, 3,865 named lines) and records how far the list follows it and what it calls the opening. After adding or changing such a line, run `npm run check:openings` to read the result, then `npm run check:openings -- --write` to record it; `npm test` fails until that has been done, and it also fails if a diagram turns out to be a known opening position or if a step that speaks of a book line shows a diagram. Say in the lesson note how far the list reaches, because it stops early: moves beyond it are your recollection of theory, and the note has to say so.
+
+**A position from a real game needs a published score.** Add the score and its source to `tests/fixtures/games/published.json` and the lesson steps to the table in `tests/unit/game-scores.test.ts`, which checks that every position those steps show occurs in the game.
+
 **A step without `fen` continues from where the previous step ended**, after its accepted move and any reply. This is how a multi-move exercise is written. If a step needs to go back to an earlier position (for example a calculation step about a move that was just played), give it an explicit `fen`.
 
 `orient: 'b'` shows the board from Black's side.
