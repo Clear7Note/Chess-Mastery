@@ -96,6 +96,17 @@ export const CONCEPTS: Concept[] = [
   c('endgame.rook-behind', 'Rooks behind passed pawns', 'endgames', 'Behind your own passed pawn or behind your opponent’s: the rook’s best post in either case.', 2),
   c('endgame.rook-pawn', 'Rook and pawn against rook', 'endgames', 'Where the defending king stands decides the result: in front of the pawn, or cut off from it.', 2),
   c('endgame.bishop-knight', 'Bishop against knight', 'endgames', 'Which minor piece is better depends on the pawns: open play on two wings, or fixed pawns and an outpost.', 2),
+  // Band 3, module 2 — middlegame strategy
+  c('strategy.static-dynamic', 'Static and dynamic advantages', 'evaluation', 'Material and structure last; a lead in development does not. Which kind you have decides how fast you must play.', 3),
+  c('strategy.imbalances', 'Identifying imbalances', 'evaluation', 'The differences between the two sides, taken one at a time, are where every plan comes from.', 3),
+  c('strategy.majorities', 'Pawn majorities and the minority attack', 'pawns', 'More pawns on one wing make a passed pawn; fewer pawns can still be used to wreck the other side’s structure.', 3),
+  c('strategy.central-breaks', 'Central pawn breaks', 'pawns', 'The pawn move that opens the centre: when it frees your game, and when it has to be prepared first.', 3),
+  c('strategy.iqp', 'The isolated queen’s pawn', 'pawns', 'Active pieces and the d5 break for its owner; blockade, exchanges and the endgame for the other side.', 3),
+  c('strategy.hanging-pawns', 'Hanging pawns', 'pawns', 'Two pawns abreast with no neighbours: strong while they can advance, targets once one of them has to.', 3),
+  c('strategy.outposts', 'Creating and using outposts', 'planning', 'Removing the pieces and pawns that guard a square until one of your pieces can live on it.', 3),
+  c('strategy.colour-complex', 'Weak colour complexes', 'evaluation', 'When the bishop of one colour is gone and the pawns stand on the other, a whole set of squares has no defender.', 3),
+  c('strategy.prophylaxis', 'Prophylaxis', 'planning', 'Asking what the opponent wants to do, and spending a move to stop it before improving your own position.', 3),
+  c('strategy.two-weaknesses', 'Switching the attack: the second weakness', 'planning', 'One weakness can be defended. Stretch the defence with a second one on the other side of the board.', 3),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),

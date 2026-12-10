@@ -87,6 +87,11 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 3 calculation: each idea has a drill of its own, which chooses positions by the shape of the solution (see pickCalc in content/practice.ts)
   'calc.candidates': ['candidates'], 'calc.tree': ['calc-deep'], 'calc.forcing': ['forcing-line'], 'calc.evaluate': ['evaluate'], 'calc.one-more': ['poisoned-capture'],
   'calc.deep-visualise': ['visualise'], 'calc.defence': ['defence'], 'calc.intuition': ['tactic-or-not'], 'calc.elimination': ['blunder-deep'],
+  // stage 3 middlegame strategy: judged positions and pawn-break decisions sorted by structure (see pickStrategy in content/practice.ts);
+  // the ideas without a drill of their own use the set that comes closest, and their lessons say so
+  'strategy.static-dynamic': ['trade-uneven'], 'strategy.imbalances': ['judge'], 'strategy.majorities': ['structure-majority'], 'strategy.central-breaks': ['pawn-lever'],
+  'strategy.iqp': ['structure-iqp'], 'strategy.hanging-pawns': ['structure-hanging'], 'strategy.outposts': ['outpost'], 'strategy.colour-complex': ['structure-colour'],
+  'strategy.prophylaxis': ['defence'], 'strategy.two-weaknesses': ['pawn-lever', 'weak-pawn'],
 };
 /**
  * Can a practice-bank position count as evidence for this idea?

@@ -265,7 +265,8 @@ async function run() {
     await page.waitForFunction(() => /fourth rank/i.test(document.querySelector('[data-testid=lesson]')?.textContent ?? ''), null, { timeout: 5000 });
     await page.waitForSelector('[data-testid=move-explain]');
     await page.goto(`${BASE}/#/practice/drill?themes=fork&n=3`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-testid=board]');
+    // some positions first show the opponent's last move, and the board takes no input until that is over
+    await page.waitForSelector('[data-testid=board][tabindex="0"]');
     let tabs = 0;
     for (; tabs < 30; tabs++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'board')) break; }
     assert(tabs < 12, `the board should be reachable with a few Tab presses in practice, needed ${tabs + 1}`);
@@ -559,6 +560,105 @@ async function run() {
     await page.waitForSelector('[data-testid=next-item]');
     await page.goto(`${BASE}/#/practice/drill?themes=tactic-or-not&concept=calc.intuition&n=2`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid=detect-yes]');
+  });
+
+  await test('middlegame strategy: the module is on the learning path, and its first and last lessons open', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
+    const text = (await page.locator('.page').textContent()) ?? '';
+    for (const title of ['Static and dynamic advantages', 'Identifying imbalances', 'Hanging pawns', 'Weak colour complexes', 'Switching the direction of attack']) assert(text.includes(title), `the lessons page should list "${title}"`);
+    await page.goto(`${BASE}/#/lesson/b3-m2-static-dynamic`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/Static and dynamic advantages/.test((await page.locator('body').textContent()) ?? ''), 'the first strategy lesson should open');
+    await page.goto(`${BASE}/#/lesson/b3-m2-two-weaknesses`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/the second weakness/.test((await page.locator('body').textContent()) ?? ''), 'the last strategy lesson should open');
+    await page.screenshot({ path: join(SHOTS, 'lesson-strategy-desktop.png') });
+  });
+
+  await test('strategy practice: who stands better? the answer comes with a sheet of the imbalances', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=strategy-themes]');
+    for (const t of ['judge', 'structure-iqp', 'structure-hanging', 'structure-majority', 'structure-colour']) assert(await page.locator(`[data-testid=theme-${t}]`).count(), `no practice tile for ${t}`);
+    await page.locator('[data-testid=strategy-themes]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'practice-strategy-tiles-desktop.png') });
+    await page.goto(`${BASE}/#/practice/drill?themes=judge&concept=strategy.imbalances&n=6`, { waitUntil: 'networkidle' });
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 6; i++) {
+      await page.waitForSelector('[data-testid=judge-opt-level]:not([disabled])');
+      const verdict = (await page.locator('[data-testid=judge-item]').getAttribute('data-verdict'))!;
+      seen[verdict] = (seen[verdict] ?? 0) + 1;
+      // the first question is answered wrongly on purpose
+      const pick = i === 0 ? (verdict === 'level' ? 'white' : 'level') : verdict;
+      await page.locator(`[data-testid=judge-opt-${pick}]`).click();
+      await page.waitForSelector('[data-testid=judge-feedback]');
+      const text = (await page.locator('[data-testid=judge-feedback]').textContent()) ?? '';
+      if (i === 0) assert(/The engine (prefers|calls it level)/.test(text), `a wrong verdict should be corrected; got: ${text.slice(0, 120)}`);
+      else assert(/The engine agrees/.test(text), `the stored verdict should be accepted; got: ${text.slice(0, 120)}`);
+      const sheet = (await page.locator('[data-testid=imbalance-sheet]').textContent()) ?? '';
+      for (const row of ['Material', 'Minor pieces', 'Pawn structure', 'Space', 'Piece activity', 'King safety']) assert(sheet.includes(row), `the sheet should have a row for ${row}`);
+      if (i === 1) {
+        const before = await page.locator('[data-testid=drill] [data-testid=board]').getAttribute('data-fen');
+        await page.locator('[data-testid=judge-show-line]').click();
+        await page.waitForFunction((b) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== b, before);
+        await page.locator('[data-testid=judge-show-line]').click();
+        await page.screenshot({ path: join(SHOTS, 'practice-judge-desktop.png') });
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(seen.white === 2 && seen.level === 2 && seen.black === 2, `a set of six should hold two of each verdict, not ${JSON.stringify(seen)}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    const summary = (await page.locator('[data-testid=drill-summary]').textContent()) ?? '';
+    assert(/5\/6/.test(summary), `five of six should be counted as right; summary: ${summary.slice(0, 160)}`);
+    assert(/Identifying imbalances/.test(summary), 'the session should be credited to identifying imbalances');
+  });
+
+  await test('strategy practice: a structure drill mixes judging with "break now, or prepare?"', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=structure-iqp&concept=strategy.iqp&n=8`, { waitUntil: 'networkidle' });
+    let judged = 0, now = 0, wait = 0;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=judge-item], [data-testid=break-item]');
+      if (await page.locator('[data-testid=judge-item]').count()) {
+        judged++;
+        assert(/isolated queen’s pawn \(marked\)/.test((await page.locator('[data-testid=judge-item]').textContent()) ?? ''), 'a judged position in a structure drill should name the structure');
+        const verdict = (await page.locator('[data-testid=judge-item]').getAttribute('data-verdict'))!;
+        await page.locator(`[data-testid=judge-opt-${verdict}]`).click();
+        await page.waitForSelector('[data-testid=judge-feedback]');
+      } else {
+        const isNow = (await page.locator('[data-testid=break-item]').getAttribute('data-now')) === 'yes';
+        assert(/an isolated d-pawn and can play/.test((await page.locator('[data-testid=break-item]').textContent()) ?? ''), 'a break decision should say which structure and which move');
+        await page.locator(`[data-testid=break-opt-${isNow ? 'now' : 'wait'}]`).click();
+        await page.waitForSelector('[data-testid=break-feedback]');
+        const text = (await page.locator('[data-testid=break-feedback]').textContent()) ?? '';
+        if (isNow) { now++; assert(/Right: now/.test(text) && /first choice/.test(text), `a break that is ready should be confirmed; got: ${text.slice(0, 120)}`); }
+        else {
+          assert(/Right: not yet/.test(text) && /worse than/.test(text) && /It prefers/.test(text), `a premature break should show both lines; got: ${text.slice(0, 120)}`);
+          if (!wait) {
+            const before = await page.locator('[data-testid=drill] [data-testid=board]').getAttribute('data-fen');
+            await page.locator('[data-testid=break-show-move]').click();
+            await page.waitForFunction((b) => document.querySelector('[data-testid=drill] [data-testid=board]')?.getAttribute('data-fen') !== b, before);
+            await page.screenshot({ path: join(SHOTS, 'practice-break-desktop.png') });
+          }
+          wait++;
+        }
+        assert(/The count on [a-h][1-8]/.test((await page.locator('[data-testid=break-count]').textContent()) ?? ''), 'the answer should count the square the pawn goes to');
+      }
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(judged === 4 && now === 2 && wait === 2, `a set of eight should hold four judgements, two breaks that are ready and two that are not; got ${judged}, ${now}, ${wait}`);
+    await page.waitForSelector('[data-testid=drill-summary]');
+    assert(/The isolated queen’s pawn/.test((await page.locator('[data-testid=drill-summary]').textContent()) ?? ''), 'the session should be credited to the isolated queen’s pawn');
+  });
+
+  await test('strategy practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [themes, concept, marker] of [['trade-uneven', 'strategy.static-dynamic', 'trade-item'], ['structure-majority', 'strategy.majorities', 'drill'], ['pawn-lever', 'strategy.central-breaks', 'puzzle'], ['structure-hanging', 'strategy.hanging-pawns', 'drill'],
+      ['outpost', 'strategy.outposts', 'puzzle'], ['structure-colour', 'strategy.colour-complex', 'judge-item'], ['defence', 'strategy.prophylaxis', 'puzzle'], ['pawn-lever,weak-pawn', 'strategy.two-weaknesses', 'puzzle']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(`[data-testid=${marker}]`);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      assert(!/Only \d+ verified positions/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), `${themes}: the set should be full`);
+      await noOverflow(page, `strategy drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-strategy-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T01:10:24.638Z",
+ "generatedAt": "2026-12-10T03:21:36.434Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -387,6 +387,56 @@
    "errors": 0,
    "warnings": 0,
    "checks": 27
+  },
+  "b3-m2-static-dynamic": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 20
+  },
+  "b3-m2-imbalances": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b3-m2-majorities": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b3-m2-central-breaks": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 17
+  },
+  "b3-m2-iqp": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 20
+  },
+  "b3-m2-hanging-pawns": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "b3-m2-outposts": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b3-m2-colour-complex": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b3-m2-prophylaxis": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b3-m2-two-weaknesses": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
   }
  },
  "other": {

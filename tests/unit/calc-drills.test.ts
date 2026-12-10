@@ -183,7 +183,7 @@ describe('stage 3, module 1: calculation', () => {
     const ideas = lessons.map((l) => l.concepts[0]);
     expect(new Set(ideas).size).toBe(9);
     for (const id of ideas) { expect(CONCEPT_BY_ID[id]?.band, id).toBe(3); expect(id.startsWith('calc.')).toBe(true); }
-    expect(CONCEPTS.filter((c) => c.band === 3).map((c) => c.id).sort()).toEqual([...ideas].sort());
+    expect(CONCEPTS.filter((c) => c.band === 3 && c.id.startsWith('calc.')).map((c) => c.id).sort()).toEqual([...ideas].sort());
   });
   it('each lesson is practised with the drill of its own idea, and no two lessons share a drill', () => {
     const drills = lessons.map((l) => l.practice!.themes[0]);

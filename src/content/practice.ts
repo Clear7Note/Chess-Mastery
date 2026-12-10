@@ -10,6 +10,7 @@ import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
 import { OPENINGS } from './openings';
 import { computeShape, type PuzzleShape } from './calcshape';
+import type { StructureId } from '../chess/structures';
 
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
@@ -42,7 +43,18 @@ export interface PawnMovePosition {
   cost?: 'unguarded-piece' | 'unguarded-square' | 'opened-line' | 'pawn-lost'; rating: number; source: 'generated';
 }
 
-const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[] };
+/** "who stands better?": material is level in points, and three searches of different depth agree on who is better, or that nobody is */
+export interface JudgePosition {
+  id: string; fen: string; /** centipawns from White's side at depth 16 */ score: number; verdict: 'white' | 'level' | 'black'; /** the engine's line from the position */ line: string[];
+  diff: number; source: 'generated'; /** the pawn structures of the strategy module that the position shows (see src/chess/structures.ts) */ st?: StructureId[];
+}
+/** "break now, or prepare?": the side with a pawn structure can play its thematic pawn advance, which is either the engine's choice or clearly premature */
+export interface BreakPosition {
+  id: string; fen: string; move: string; now: boolean; /** centipawns worse than the best move */ loss: number; best: string; /** the engine's line after the advance, and after its own best move */ line: string[]; bestLine: string[];
+  st: StructureId; rating: number; source: 'generated';
+}
+
+const raw = data as unknown as { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -51,6 +63,8 @@ export const POSITIONAL: Puzzle[] = raw.positional ?? [];
 export const DEFENCE: Puzzle[] = raw.defence ?? [];
 export const TRADES: TradePosition[] = raw.trades ?? [];
 export const PAWN_MOVES: PawnMovePosition[] = raw.pawnMoves ?? [];
+export const JUDGE: JudgePosition[] = raw.judge ?? [];
+export const BREAKS: BreakPosition[] = raw.breaks ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -63,6 +77,8 @@ export const PRACTICE_META = { generatedAt: raw.generatedAt, engine: raw.engine,
 const fullmove = (fen: string) => parseInt(fen.split(' ')[5] ?? '1', 10) || 1;
 /** quiet positions from the first dozen moves: used for opening-principle practice (engine-judged) */
 export const OPENING_QUIET = QUIET.filter((q) => fullmove(q.fen) <= 12);
+/** quiet positions after the opening: used for "a purpose for every move" */
+export const LATE_QUIET = QUIET.filter((q) => fullmove(q.fen) > 12);
 
 /** not a tag on positions: a drill built from the move that allowed each tactic ("is this move safe?") */
 export const BLUNDER_CHECK_THEME = 'blunder-check';
@@ -93,8 +109,30 @@ export const CALC_BLURB: Record<CalcTheme, string> = {
   defence: 'Nothing is to be won here. One move holds the position and every other move loses at least two pawns. Find it.',
   'blunder-deep': 'Two natural moves; one loses material, and the punishment takes at least two moves to see.',
 };
+/**
+ * The drills of the middlegame-strategy module of stage 3. "judge" asks who stands better; the others collect
+ * positions with one pawn structure and ask two kinds of question about it: who stands better, and whether the
+ * structure's pawn advance should be played now. See pickStrategy below.
+ */
+export const STRATEGY_THEMES = ['judge', 'structure-iqp', 'structure-hanging', 'structure-majority', 'structure-colour'] as const;
+export type StrategyTheme = (typeof STRATEGY_THEMES)[number];
+export const isStrategyTheme = (t: string): t is StrategyTheme => (STRATEGY_THEMES as readonly string[]).includes(t);
+export const STRATEGY_STRUCTURES: Record<StrategyTheme, StructureId[]> = {
+  judge: [], 'structure-iqp': ['iqp'], 'structure-hanging': ['hanging'], 'structure-majority': ['majority', 'carlsbad'], 'structure-colour': ['colour-complex'],
+};
+export const STRATEGY_LABEL: Record<StrategyTheme, string> = {
+  judge: 'Who stands better?', 'structure-iqp': 'The isolated queen’s pawn', 'structure-hanging': 'Hanging pawns', 'structure-majority': 'Majorities and the minority attack', 'structure-colour': 'Weak colour complexes',
+};
+export const STRATEGY_BLURB: Record<StrategyTheme, string> = {
+  judge: 'Material is level. Go through the differences between the two sides and decide who is better, or whether nobody is. Then compare with a sheet of the imbalances and the engine’s verdict.',
+  'structure-iqp': 'Positions with an isolated d-pawn. Judge who stands better, and decide whether the pawn should advance now or needs more support first.',
+  'structure-hanging': 'Positions with pawns abreast on the c- and d-files and no neighbours. Judge who stands better, and decide whether one of them should advance now.',
+  'structure-majority': 'Positions with an extra pawn on one wing, and Carlsbad positions with the minority attack in the air. Judge who stands better, and decide whether the pawn advance is ready.',
+  'structure-colour': 'Positions in which one king has lost the bishop that guarded the squares round it. Judge whether the weak squares matter here, or whether nothing can get to them.',
+};
+export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...CALC_LABEL,
+  ...CALC_LABEL, ...STRATEGY_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -134,8 +172,9 @@ export function pickPuzzles(o: PickOptions): Puzzle[] {
   }).sort((a, b) => a.k - b.k);
   return scored.slice(0, o.n).map((x) => x.p);
 }
-export function pickQuiet(n: number, opening = false, exclude?: Set<string>, rand: () => number = Math.random): QuietPosition[] {
-  const pool = (opening ? OPENING_QUIET : QUIET).filter((q) => !exclude?.has(q.id));
+/** opening: true for the first dozen moves only, 'late' for positions after them, false for any */
+export function pickQuiet(n: number, opening: boolean | 'late' = false, exclude?: Set<string>, rand: () => number = Math.random): QuietPosition[] {
+  const pool = (opening === 'late' ? LATE_QUIET : opening ? OPENING_QUIET : QUIET).filter((q) => !exclude?.has(q.id));
   return [...pool].map((q) => ({ q, k: rand() })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.q);
 }
 const shuffled = <T,>(xs: T[], rand: () => number) => xs.map((x) => ({ x, k: rand() })).sort((a, b) => a.k - b.k).map((x) => x.x);
@@ -226,4 +265,42 @@ export function pickCalc(theme: CalcTheme, o: PickCalcOptions): CalcPick[] {
   }
   const ask: CalcPick['ask'] = theme === 'evaluate' ? 'evaluate' : theme === 'visualise' ? 'visualise' : theme === 'blunder-deep' ? 'blunder' : 'solve';
   return pickPuzzles({ ...base, n: o.n, rating: theme === 'visualise' && o.rating ? o.rating + 150 : o.rating }).map((puzzle) => ({ puzzle, ask }));
+}
+
+// ---- strategy drills (stage 3, middlegame strategy) ----
+/** every judged position a strategy drill can draw on */
+export function judgePool(theme: StrategyTheme): JudgePosition[] {
+  const st = STRATEGY_STRUCTURES[theme];
+  return st.length ? JUDGE.filter((p) => p.st?.some((x) => st.includes(x))) : JUDGE;
+}
+export const breakPool = (theme: StrategyTheme): BreakPosition[] => BREAKS.filter((b) => STRATEGY_STRUCTURES[theme].includes(b.st));
+export const strategyPoolSize = (theme: StrategyTheme) => judgePool(theme).length + breakPool(theme).length;
+/** unseen first, in random order within each group */
+const fresh = <T extends { id: string }>(xs: T[], seen: Seen | undefined, rand: () => number): T[] => { const s = shuffled(xs, rand); return [...s.filter((x) => !seen?.[x.id]), ...s.filter((x) => seen?.[x.id])]; };
+export interface PickJudgeOptions { n: number; theme?: StrategyTheme; seen?: Seen; exclude?: Set<string>; rand?: () => number }
+/** "Who stands better?" positions with the three answers in equal numbers as far as the pool allows. */
+export function pickJudge(o: PickJudgeOptions): JudgePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = judgePool(o.theme ?? 'judge').filter((p) => !o.exclude?.has(p.id));
+  const by = (['white', 'level', 'black'] as const).map((v) => fresh(pool.filter((p) => p.verdict === v), o.seen, rand));
+  const out: JudgePosition[] = [];
+  // start with a different answer each time, so that a short set does not always lean the same way
+  const first = Math.floor(rand() * 3);
+  for (let i = 0; out.length < o.n && by.some((b) => i < b.length); i++) for (let k = 0; k < 3 && out.length < o.n; k++) { const b = by[(first + k) % 3]; if (i < b.length) out.push(b[i]); }
+  return shuffled(out, rand);
+}
+/** "Break now, or prepare?" positions, half with each answer. */
+export function pickBreaks(o: { n: number; theme: StrategyTheme; seen?: Seen; exclude?: Set<string>; rand?: () => number }): BreakPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = breakPool(o.theme).filter((b) => !o.exclude?.has(b.id));
+  return balanced(pool.filter((b) => b.now), pool.filter((b) => !b.now), o.n, o.seen, rand);
+}
+export type StrategyPick = { ask: 'judge'; judge: JudgePosition } | { ask: 'break'; brk: BreakPosition };
+/** One strategy drill: all judgements for "judge"; for a structure, half judgements and half break decisions as far as the bank allows. */
+export function pickStrategy(theme: StrategyTheme, o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): StrategyPick[] {
+  const rand = o.rand ?? Math.random;
+  const breaks = theme === 'judge' ? [] : pickBreaks({ ...o, theme, n: Math.floor(o.n / 2), rand });
+  const judged = pickJudge({ ...o, theme, n: o.n - breaks.length, rand });
+  const more = theme !== 'judge' && judged.length + breaks.length < o.n ? pickBreaks({ ...o, theme, n: o.n - judged.length - breaks.length, exclude: new Set([...(o.exclude ?? []), ...breaks.map((b) => b.id)]), rand }) : [];
+  return shuffled([...judged.map((judge): StrategyPick => ({ ask: 'judge', judge })), ...[...breaks, ...more].map((brk): StrategyPick => ({ ask: 'break', brk }))], rand);
 }
