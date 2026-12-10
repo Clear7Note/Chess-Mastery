@@ -1,5 +1,5 @@
 /**
- * Plays every second-stage endgame position in the real app, with the engine standing in for the learner.
+ * Plays every second-stage and third-stage endgame position in the real app, with the engine standing in for the learner.
  *
  * The content validator proves that each position is won (or holdable) and that the engine reaches the goal against
  * itself. This run proves the other half: that the trainer in the browser recognises the result, inside the move limit,
@@ -7,6 +7,7 @@
  *
  *   npm run build && npm run test:endgames
  *   ENDGAME_ONLY=rook-pawn npm run test:endgames     one exercise
+ *   ENDGAME_BAND=3 npm run test:endgames             one stage
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -48,8 +49,9 @@ async function squareXY(page: Page, sq: string) {
   const engine = createNodeEngine(); await engine.init();
   const browser = await chromium.launch({ executablePath: chromePath, args: ['--no-sandbox'] });
   const only = process.env.ENDGAME_ONLY;
+  const band = process.env.ENDGAME_BAND ? Number(process.env.ENDGAME_BAND) : 0;
   let failed = 0, played = 0;
-  for (const ex of ENDGAME_EXERCISES.filter((e) => e.band === 2 && (!only || e.id === only))) {
+  for (const ex of ENDGAME_EXERCISES.filter((e) => (e.band ?? 1) >= 2 && (!band || e.band === band) && (!only || e.id === only))) {
     for (const [i, st] of startsOf(ex).entries()) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await ctx.newPage();

@@ -90,6 +90,36 @@ describe('curriculum structure', () => {
     expect(endgameOfTheme('endgame-drill:no-such-exercise')).toBeUndefined();
     expect(themeLabel('endgame-drill:rook-pawn')).toContain('play it out');
   });
+  it('the third stage is fully written: five modules, forty lessons, and the endgame module has eight chapters', () => {
+    const mods = MODULES.filter((m) => m.band === 3);
+    expect(mods.map((m) => m.id)).toEqual(['b3-m1', 'b3-m2', 'b3-m3', 'b3-m4', 'b3-m5']);
+    for (const m of mods) expect(m.chapters.every((c) => !!c.lessonId), m.id).toBe(true);
+    const end = MODULES.find((m) => m.id === 'b3-m5')!;
+    expect(end.chapters).toHaveLength(8);
+    expect(LESSONS.filter((l) => l.module === 'b3-m5').map((l) => l.id)).toEqual(end.chapters.map((c) => c.lessonId));
+    expect(BANDS.find((b) => b.id === 3)!.status).toBe('available');
+    expect(BANDS.find((b) => b.id === 4)!.status).toBe('outlined');
+    expect(LESSONS.filter((l) => l.band === 3)).toHaveLength(40);
+    // each chapter of the endgame module follows the one before it, and the first follows the end of the defence module
+    const order = LESSONS.filter((l) => l.module === 'b3-m5').sort((a, b) => a.order - b.order);
+    expect(order[0].prerequisites).toEqual(['b3-m4-escape']);
+    for (let i = 1; i < order.length; i++) expect(order[i].prerequisites, order[i].id).toEqual([order[i - 1].id]);
+  });
+  it('each endgame lesson of stage 3 is practised by playing out its own exercise, and every such exercise belongs to one lesson', () => {
+    const lessons = LESSONS.filter((l) => l.module === 'b3-m5');
+    expect(lessons).toHaveLength(8);
+    const seen = new Set<string>();
+    for (const l of lessons) {
+      const ex = endgameOfTheme(l.practice!.themes[0]);
+      expect(ex, `${l.id}: ${l.practice!.themes[0]} names no endgame exercise`).toBeDefined();
+      expect(ex!.concept, l.id).toBe(l.concepts[0]);
+      expect(CONCEPT_BY_ID[ex!.concept]?.band, l.id).toBe(3);
+      expect(ex!.band).toBe(3);
+      expect(l.practice!.count, l.id).toBe(startsOf(ex!).length);
+      seen.add(ex!.id);
+    }
+    expect([...seen].sort()).toEqual(ENDGAME_EXERCISES.filter((e) => e.band === 3).map((e) => e.id).sort());
+  });
   it('each opening lesson is practised on the line of its own opening study, from the side that chooses the opening', () => {
     const lessons = LESSONS.filter((l) => l.module === 'b2-m4');
     const defences = ['caro-kann', 'french', 'sicilian', 'kings-indian'];
@@ -140,6 +170,16 @@ describe('endgame exercises', () => {
     for (const ex of b2) { expect(ex.starts, `${ex.id}: fixed starts, so that every position has to be solved`).toBeDefined(); expect(startsOf(ex).length, ex.id).toBeGreaterThanOrEqual(2); }
     expect(b2.filter((ex) => startsOf(ex).some((s) => s.goal === 'draw')).length).toBeGreaterThanOrEqual(5);
     expect(b2.reduce((n, ex) => n + startsOf(ex).length, 0)).toBe(21);
+  });
+  it('stage-3 exercises: eight of them, thirty-three positions, and the drawing methods are practised from the defender’s side', () => {
+    const b3 = ENDGAME_EXERCISES.filter((e) => e.band === 3);
+    expect(b3).toHaveLength(8);
+    for (const ex of b3) { expect(ex.starts, `${ex.id}: fixed starts, so that every position has to be solved`).toBeDefined(); expect(startsOf(ex).length, ex.id).toBeGreaterThanOrEqual(2); }
+    expect(b3.reduce((n, ex) => n + startsOf(ex).length, 0)).toBe(33);
+    for (const id of ['philidor', 'opposite-bishops', 'knight-bishop', 'pawn-races', 'triangulation', 'lucena']) expect(startsOf(b3.find((e) => e.id === id)!).some((s) => s.goal === 'draw'), id).toBe(true);
+    // no position is shared with an earlier stage
+    const earlier = new Set(ENDGAME_EXERCISES.filter((e) => e.band !== 3).flatMap((e) => startsOf(e).map((s) => s.fen)));
+    for (const ex of b3) for (const st of startsOf(ex)) expect(earlier.has(st.fen), `${ex.id}: ${st.fen}`).toBe(false);
   });
   it('finds a pawn on a rank counted from its own side', () => {
     expect(pawnOnRank('4K3/4P3/8/8/1k6/8/8/4r3 b - - 0 1', 'w', 7)).toBe(true);
@@ -222,7 +262,7 @@ describe('engine validation report', () => {
       const r = report.other[`endgame:${ex.id}`];
       expect(r, `endgame:${ex.id} is missing from validation.json: run npm run validate:content`).toBeDefined();
       expect(r.errors, `endgame:${ex.id} has validation errors`).toBe(0);
-      if (ex.band === 2) expect(r.checks, ex.id).toBe(2 * startsOf(ex).length); // the starting evaluation and the play-out of every position
+      if (ex.band === 2 || ex.band === 3) expect(r.checks, ex.id).toBe(2 * startsOf(ex).length); // the starting evaluation and the play-out of every position
     }
   });
 });

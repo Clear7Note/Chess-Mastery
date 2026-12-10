@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-10T07:36:40.989Z",
+ "generatedAt": "2026-12-10T09:27:30.639Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -502,6 +502,46 @@
    "errors": 0,
    "warnings": 0,
    "checks": 23
+  },
+  "b3-m5-lucena": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b3-m5-philidor": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 19
+  },
+  "b3-m5-rook-activity": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 23
+  },
+  "b3-m5-knight-bishop": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 7
+  },
+  "b3-m5-opposite-bishops": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b3-m5-pawn-races": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b3-m5-triangulation": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b3-m5-conversion": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
   }
  },
  "other": {
@@ -646,6 +686,46 @@
    "checks": 6
   },
   "endgame:bishop-knight": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "endgame:lucena": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "endgame:philidor": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "endgame:rook-initiative": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 4
+  },
+  "endgame:knight-bishop": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "endgame:opposite-bishops": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "endgame:pawn-races": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "endgame:triangulation": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "endgame:conversion": {
    "errors": 0,
    "warnings": 0,
    "checks": 6

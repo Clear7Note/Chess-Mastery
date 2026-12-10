@@ -123,6 +123,15 @@ export const CONCEPTS: Concept[] = [
   c('defence.accept', 'Accepting or declining a sacrifice', 'defense', 'Take the piece when you can see no forced win for the attacker; decline when the capture opens the line that mates.', 3),
   c('defence.forced', 'Forced defensive moves', 'defense', 'Recognising that only one move holds, by listing every way to meet the threat and refuting all but one.', 3),
   c('defence.escape', 'Escaping dangerous positions', 'defense', 'The king walks out of the attack by itself, or the defender forces a draw by perpetual check.', 3),
+  // Band 3, module 5 — endgames: the classical positions
+  c('endgame.lucena', 'Lucena’s position', 'endgames', 'Rook and pawn on the seventh with the defending king cut off: check the king one file further, build a bridge with the rook, and walk the king out towards the checks.', 3),
+  c('endgame.philidor', 'Philidor’s position and the second lines of defence', 'endgames', 'The third-rank defence, and what still holds when it is too late for it: the king to the short side, the rook to the long side, and the back rank against a knight’s pawn.', 3),
+  c('endgame.rook-initiative', 'Activity before material in rook endings', 'endgames', 'A rook that attacks is worth more than one that guards: answer an attack on a pawn with an attack, cut the king off, and bring the king to a rook on the seventh even at the cost of pawns.', 3),
+  c('endgame.knight-bishop', 'Knight against bishop: technique', 'endgames', 'A bad bishop holds while its king guards every way in and loses when the king gets a second job; exchanging into a won pawn ending; and the piece that gives itself up to leave a rook’s pawn with the wrong bishop.', 3),
+  c('endgame.opposite-bishops', 'Opposite-coloured bishops', 'endgames', 'One bishop cannot fight for the squares of the other: the defender blockades on his own colour and can hold a pawn or two down, unless the passed pawns are far apart.', 3),
+  c('endgame.pawn-races', 'Pawn races', 'endgames', 'Counting who queens first, queening with check, the new queen that stops the other pawn, and queen against a pawn on the seventh.', 3),
+  c('endgame.triangulation', 'Distant opposition, triangulation and zugzwang', 'endgames', 'The opposition from a distance, losing a move with the king on a triangle of squares, and positions where whoever is to move loses.', 3),
+  c('endgame.conversion', 'Converting a small material advantage', 'endgames', 'One pawn more: activate the king, exchange pieces and keep pawns, make a passed pawn, use it to create a second weakness, and do not hurry.', 3),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),

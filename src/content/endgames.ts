@@ -18,8 +18,8 @@ export interface EndgameStart { fen: string; you?: 'w' | 'b'; goal?: EndgameGoal
 export interface EndgameExercise {
   id: string; title: string; concept: string; summary: string; you: 'w' | 'b';
   goal: EndgameGoal; maxMoves: number; difficulty: number;
-  /** 1 = first stage (1000 to 1200), 2 = second stage */
-  band?: 1 | 2;
+  /** 1 = first stage (1000 to 1200), 2 = second stage, 3 = third stage (1400 to 1600) */
+  band?: 1 | 2 | 3;
   fens?: string[]; random?: 'kqk' | 'krk';
   /** starting positions with their own side or goal (used when one idea has both a winning and a drawing side) */
   starts?: EndgameStart[];
@@ -158,4 +158,87 @@ export const ENDGAME_EXERCISES: EndgameExercise[] = [
     ],
     tips: ['A knight on the edge can be shut in by a bishop three squares away on the same rank or file.', 'With pawns on both sides of the board the bishop is the better piece: push the pawn that is far from the knight.', 'Pawns fixed on the colour of a bishop are targets for a knight. Bring the knight to the square from which it attacks one of them and something else.'],
     debrief: 'Neither piece is better in general. The bishop wants open lines and play on two wings. The knight wants fixed pawns and a square nobody can drive it from.' },
+
+  // ---- third stage (1400 to 1600): the classical positions ----
+  { id: 'lucena', band: 3, title: 'Lucena’s position: build the bridge', concept: 'endgame.lucena', you: 'w', goal: 'win', maxMoves: 18, difficulty: 1500,
+    summary: 'Pawn on the seventh, king in front of it, enemy king cut off. Check, rook to the fourth rank, king out, bridge.',
+    starts: [
+      { fen: '1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1', note: 'Lucena’s position with a knight’s pawn. Three steps: check the king one file further, rook to the fourth rank, king out and down the board.' },
+      { fen: '4K3/4P1k1/8/8/8/8/r7/5R2 w - - 0 1', note: 'A centre pawn, and the black rook is far enough away to check from the side. You have the move: use it before those checks begin.' },
+      { fen: '8/1K2k3/1P6/8/8/8/r7/3R4 w - - 0 1', maxMoves: 24, note: 'One step earlier: the pawn is on the sixth rank and your king is beside it. Reach Lucena’s position first, then build the bridge.' },
+      { fen: 'K7/P4k2/8/8/8/8/1r6/4R3 w - - 0 1', maxMoves: 24, note: 'A rook’s pawn, with the black king cut off four files away. The bridge does not work in the corner. Bring your rook round to b8 to push the black rook off the b-file.' },
+      { fen: 'K7/P1k5/8/8/8/8/1r6/7R w - - 0 1', you: 'b', goal: 'draw', maxMoves: 12, note: 'The same pawn, but your king is next to the corner. Keep the white king shut in: your rook never leaves the b-file, and your king stays as close to c7 as the checks allow. If White offers his rook on the b-file, look at what his king can do after you take it.' },
+    ],
+    tips: ['Step one: a check on the file next to the pawn drives the defending king one file further away.', 'Step two: the rook goes to the fourth rank and waits there.', 'Step three: the king comes out, stays next to the pawn, and walks down the board towards the checks. When it reaches the fifth rank, the rook steps between king and check.', 'With a rook’s pawn there is no bridge. The rook goes to the eighth rank and across to b8 (or g8) to challenge the rook that shuts your king in.', 'As the defender against a rook’s pawn, keep your king on the bishop’s file next to the corner and the white king can never come out.'],
+    debrief: 'Lucena’s position is the goal of every rook ending with an extra pawn. When you know that you can win it, you know what to aim for forty moves earlier.' },
+  { id: 'philidor', band: 3, title: 'Philidor’s position and the defences behind it', concept: 'endgame.philidor', you: 'b', goal: 'draw', maxMoves: 14, difficulty: 1500,
+    summary: 'Hold rook against rook and pawn three ways: on the third rank, from behind with the king on the short side, and on the back rank. Then beat the back rank with a bishop’s pawn.',
+    starts: [
+      { fen: '4k3/R7/7r/3KP3/8/8/8/8 w - - 0 1', note: 'Philidor’s position. Keep the rook on your third rank until the pawn steps onto it. Then go to the far end and check from behind.' },
+      { fen: '4k3/R7/3K4/4P3/8/8/8/7r b - - 0 1', note: 'The white king is already on the sixth rank and mate is threatened. One move holds. After it, your king will have to choose a side.' },
+      { fen: '5k2/R7/5K2/5P2/8/8/8/5r2 b - - 0 1', note: 'Mate is threatened on a8 and your king has to step aside. Count the files on each side of the pawn first.' },
+      { fen: '1r4k1/R7/6PK/8/8/8/8/8 w - - 0 1', maxMoves: 10, note: 'Your rook can only wait on the back rank. Against a knight’s pawn that is enough, if the rook stays there and the king stays in the corner.' },
+      { fen: '1r4k1/R7/5PK1/8/8/8/8/8 w - - 0 1', you: 'w', goal: 'win', maxMoves: 12, note: 'Now you have the pawn, and it is a bishop’s pawn. Black is waiting on the back rank. Your rook has room on the far side of his king.' },
+    ],
+    tips: ['Third rank first. The rook leaves it only when the pawn has stepped onto that rank, and then it goes to the far end of the board.', 'If the attacking king is already on the sixth rank, the rook goes behind the pawn.', 'When the king has to leave the queening square, it takes the short side. The rook takes the long side and checks from there.', 'After a check from the side has been blocked or prepared for, the rook can return behind the pawn.', 'On the back rank, do nothing: the rook stays on the rank and the king shuffles between the corner and the square next to it.', 'Against the back-rank defence with a bishop’s pawn: check on the seventh rank, then swing the rook to the far side of the king.'],
+    debrief: 'A rook ending a pawn down is very often a draw, and now you know three separate ways to hold one. Which of them is available depends on where your king and rook are when the pawn crosses the middle of the board.' },
+  { id: 'rook-initiative', band: 3, title: 'Rook activity: finish two famous endings', concept: 'endgame.rook-initiative', you: 'w', goal: 'win', maxMoves: 34, difficulty: 1550,
+    summary: 'Carry through Capablanca’s king march against Tartakower, then break into Lasker’s tied-down position as Rubinstein did.',
+    starts: [
+      { fen: '5k2/p1p4R/1p6/3p1pP1/P2P1P1K/5r2/8/8 w - - 0 37', gain: 2, note: 'Capablanca–Tartakower, New York 1924. You have given one pawn and the f-pawn is attacked. Do not defend it. Pawn to g6, king to g5 and f6, and leave the black f-pawn standing as a shield.' },
+      { fen: '8/p1r1k1p1/R6p/7P/4PKP1/8/P7/8 w - - 0 34', note: 'Rubinstein–Lasker, St Petersburg 1909. Black’s rook is tied to the a-pawn and his king cannot cross the sixth rank. Bring your king to f5, push the e-pawn, and look for the way in through g6.' },
+    ],
+    tips: ['A rook on the seventh rank and a king on the sixth make mate threats. Each one costs the defender a move.', 'Let pawns go when taking them draws the enemy rook away from its king.', 'An enemy pawn in front of your king shelters it from checks. Take it only when the checks are no longer there.', 'Against a tied-down position do not hurry. Bring the king as far forward as it will go, then advance the pawn that drives the defending king away.', 'Keep your rook on the rank where it cuts the king off. Move it along the rank, not off it.'],
+    debrief: 'In both games the winner’s rook attacked and the loser’s rook guarded. That difference was decided long before the last pawn was counted.' },
+  { id: 'knight-bishop', band: 3, title: 'Knight against bishop: fortress, entry and exchange', concept: 'endgame.knight-bishop', you: 'w', goal: 'win', maxMoves: 30, difficulty: 1550,
+    summary: 'Hold a fortress with a bad bishop, break one that has a second weakness, exchange into a won pawn ending, and save a lost ending with a knight sacrifice.',
+    starts: [
+      { fen: '8/3b4/p2k2p1/1p1p1p1p/1P1K1P1P/P1N3P1/8/8 w - - 0 1', you: 'b', goal: 'draw', maxMoves: 16, note: 'Every black pawn stands on the colour of the bishop, and the position still holds. Keep the king on d6, where it guards both ways in, and keep the bishop where it guards the pawns the knight attacks.' },
+      { fen: '8/8/2b1k1p1/1p1pP2p/1P1K1P1P/2N3P1/8/8 w - - 0 1', note: 'The same kind of bishop, with one difference: you have a protected passed pawn on e5, and the black king has to watch it. That leaves the queenside to your king.' },
+      { fen: '8/8/2nk2p1/5p1p/P4P1P/4KBP1/8/8 w - - 0 1', note: 'You are a pawn up, and the knight is about to settle in front of your a-pawn. One exchange turns this into a pawn ending. Check that the pawn ending wins before you make it.' },
+      { fen: '8/8/2kn4/8/P2KP3/4B3/8/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 12, note: 'Two pawns down. One of the pawns is a rook’s pawn, and the bishop does not control its queening square. What is the knight worth compared with the other pawn?' },
+    ],
+    tips: ['A bad bishop loses when the king cannot guard everything else. If the king covers every way in and the bishop covers every pawn, the position can hold.', 'A fortress breaks when the defender gets a second job: a passed pawn to watch, a second weakness, or no safe move left.', 'Before you exchange the last pieces, play the pawn ending through in your head. An outside passed pawn usually decides it.', 'A rook’s pawn with a bishop that does not control the queening corner cannot win against a king in that corner. A piece is a fair price for the other pawn.'],
+    debrief: 'Which piece is better depends on the pawns and on the kings. The knight wins when the bishop’s king has two jobs; the bishop’s side saves itself when one diagonal and one king cover everything.' },
+  { id: 'opposite-bishops', band: 3, title: 'Opposite-coloured bishops', concept: 'endgame.opposite-bishops', you: 'b', goal: 'draw', maxMoves: 14, difficulty: 1550,
+    summary: 'Hold two pawns down with a blockade the other bishop cannot touch, and win with two pawns that are too far apart to blockade.',
+    starts: [
+      { fen: '5b2/4k3/8/4PP2/2B2K2/8/8/8 b - - 0 1', note: 'Two connected pawns against you. Your bishop needs the one diagonal from which it attacks a pawn and covers the square in front of the other.' },
+      { fen: '8/8/3k1b2/3P1P2/8/3K4/4B3/8 w - - 0 1', note: 'Two pawns down again, and they are only one file apart. Your king holds one pawn and your bishop the other, and each can help the other in one move.' },
+      { fen: '8/8/2k2b2/2P2P2/8/3K4/4B3/8 w - - 0 1', you: 'w', goal: 'win', maxMoves: 30, note: 'Now you have the pawns, and there are two files between them. Save the attacked pawn first, then take your king to it. Black’s king cannot hold it alone, and his bishop cannot leave the other pawn.' },
+      { fen: '8/8/1k3b2/1P3P2/8/3K4/4B3/8 w - - 0 1', you: 'w', goal: 'win', maxMoves: 30, note: 'Three files between the pawns. Your king can go to either of them. Go where the defender is weaker.' },
+    ],
+    tips: ['The defender blockades on the colour of his own bishop. The other bishop can never attack those squares.', 'Against two connected pawns, the bishop attacks one pawn and covers the square in front of the other. If either pawn advances, both are blockaded.', 'The defender’s king stays in front of the pawns. A king that steps aside lets them reach the sixth rank together.', 'With the pawns far apart, the defender’s king holds one and his bishop the other. Bring your king to one of them: king, bishop and pawn beat a single defender.', 'Do not push a pawn onto a square where it can be blockaded for good until your king is there to support it.'],
+    debrief: 'With opposite-coloured bishops the number of pawns matters less than the distance between them. Two pawns side by side can be worth nothing, and two pawns far apart can be worth the game.' },
+  { id: 'pawn-races', band: 3, title: 'Pawn races and queen against pawn', concept: 'endgame.pawn-races', you: 'w', goal: 'win', maxMoves: 16, difficulty: 1500,
+    summary: 'Count the race, queen with check, win the new queen with a skewer, then learn which pawns on the seventh rank a queen cannot beat.',
+    starts: [
+      { fen: '7k/8/8/1P6/7p/8/8/K7 w - - 0 1', note: 'Each pawn needs three moves. Count what happens on the move your pawn queens, and do not spend a move on anything else.' },
+      { fen: '8/1K6/P7/8/3k4/6p1/8/8 w - - 0 1', note: 'Both pawns will queen. Before you push, look at the line between the black king and the square where his queen will appear.' },
+      { fen: 'K7/8/8/3Q4/8/8/4pk2/8 w - - 0 1', gain: 1, maxMoves: 40, note: 'Queen against a centre pawn on the seventh, with your king far away. Check until the black king has to step in front of its own pawn. Each time it does, bring your king one square closer.' },
+      { fen: '7K/8/8/8/8/1Q6/p7/1k6 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 12, note: 'A rook’s pawn on the seventh, and you are in check. One king move draws, because of what it leaves you able to do next move: nothing.' },
+      { fen: '7K/8/8/8/8/1Q6/2p5/1k6 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 12, note: 'A bishop’s pawn on the seventh. Go to the corner and leave the pawn to be taken. Look at the position after it is.' },
+    ],
+    tips: ['Count both pawns’ moves, then ask three more questions: does one queen with check, does one new queen cover the other queening square, and is there a check afterwards that wins the other queen?', 'In a race, a king move that is not forced usually costs the game.', 'Queen against a pawn on the seventh: with a centre pawn or a knight’s pawn, check the king in front of the pawn and use each free move to bring your own king up.', 'A rook’s pawn draws: the defending king goes into the corner in front of it and is stalemated unless the queen lets it out.', 'A bishop’s pawn draws: the defending king goes to the corner beside it, and taking the pawn is stalemate.'],
+    debrief: 'A race is rarely decided by who queens first alone. It is decided by what the first queen can do on the move it appears.' },
+  { id: 'triangulation', band: 3, title: 'Distant opposition, triangulation and the reserve move', concept: 'endgame.triangulation', you: 'w', goal: 'promote', maxMoves: 34, difficulty: 1550,
+    summary: 'Hand the move to your opponent: from a distance, round a triangle, or with a pawn move kept in reserve.',
+    starts: [
+      { fen: '2k5/8/8/8/8/1K2P3/8/8 w - - 0 1', note: 'Only one first move wins. Put your king on the same file as Black’s with an odd number of squares between, then copy every sideways step.' },
+      { fen: '6k1/8/8/8/8/8/3P4/7K w - - 0 1', note: 'The kings are as far apart as they can be, and the rule is the same. Count the squares between them on the g-file.' },
+      { fen: '8/1p1k4/1P6/2PK4/8/8/8/8 w - - 0 1', goal: 'win', note: 'This is won if it is Black’s move. It is yours. Do not touch the pawns: step the king back, keep the c-pawn guarded, and come back to d5 two moves later.' },
+      { fen: '8/8/4k3/8/4K3/8/4P3/8 w - - 0 1', note: 'The kings face each other and it is your move. You have one thing Black does not: a pawn that has not moved yet.' },
+      { fen: '2k5/8/8/8/8/2K1P3/8/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 14, note: 'Now you defend. Take the distant opposition yourself, keep it step for step, and get in front of the pawn when it advances.' },
+    ],
+    tips: ['Distant opposition: same file, one, three or five squares between the kings, and the other side to move.', 'Keep it by copying every sideways step. When the kings are one square apart and he must move, go round the side he leaves.', 'Triangulation: step back, step across, step forward. Three moves for you, two for him.', 'A pawn that has not moved is a spare move. Play it at the moment the kings face each other and it is your turn.', 'In these positions an early pawn push is the usual way to throw the win away.'],
+    debrief: 'None of these positions was decided by a pawn move. They were decided by which king had to move at the moment the kings met.' },
+  { id: 'conversion', band: 3, title: 'One pawn more: converting it', concept: 'endgame.conversion', you: 'w', goal: 'win', maxMoves: 36, difficulty: 1550,
+    summary: 'Three positions a pawn up. Exchange the pieces, bring the king forward, make a passed pawn, and use it to draw the defender away.',
+    starts: [
+      { fen: '8/pp3p2/5kp1/5n1p/1P5P/P1P1N1P1/5PK1/8 w - - 0 1', gain: 1, note: 'The knight ending from the lesson, a pawn up, with the knights facing each other. Take the last pieces off, bring the king to the centre before any pawn moves, and then advance the queenside pawns with the king beside them.' },
+      { fen: '8/pp3pk1/6p1/7p/1P5P/P1P3P1/5PK1/8 w - - 0 1', gain: 1, note: 'Three pawns against two on the queenside. King to the centre first. Then advance the pawn that has no black pawn in front of it, and let the others follow.' },
+      { fen: '8/8/p2rk1p1/7p/PP2K2P/3R2P1/8/8 w - - 0 1', note: 'A rook ending a pawn up, and the rooks face each other. Decide whether to exchange them by playing the pawn ending through in your head.' },
+    ],
+    tips: ['Bring the king to the centre before the pawns move.', 'When you are a pawn up, exchange pieces. A pawn ending with an extra pawn is the easiest ending there is to win.', 'Do not exchange pawns without a reason. Every pawn that leaves the board brings the defender nearer to giving a piece for the last one.', 'Make a passed pawn from your majority: the pawn with no enemy pawn in front of it goes first.', 'The passed pawn is a decoy. When the enemy king goes to it, your king goes to the other wing.', 'Do not hurry. Improve the king and fix the pawns first; the extra pawn will still be there.'],
+    debrief: 'The extra pawn did not win by itself in any of these. It won because the king went first, the pieces came off, and the pawn took the defender to the wrong side of the board.' },
 ];

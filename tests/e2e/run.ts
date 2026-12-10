@@ -177,12 +177,35 @@ async function run() {
     const crit = await check.locator('li').count();
     assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
     assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
-    const outline = page.locator('[data-testid=band-3]');
+    const outline = page.locator('[data-testid=band-4]');
     assert(!(await outline.locator('a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
     const tiles = await page.locator('[data-testid=lessons-band-2] a[href*="#/lesson/b2-m1-"]').count();
     assert(tiles === 10, `expected 10 band-2 lesson tiles on the lessons page, found ${tiles}`);
+  });
+
+  await test('learning path: the third band is fully written, all five modules open as lessons, and it ends in its own stage check', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-3]');
+    assert(/Available/i.test((await band.textContent()) ?? '') && !/Partly written/i.test((await band.textContent()) ?? ''), 'band 3 should be marked available, not partly written');
+    if (!(await band.locator('[data-testid=stage-check]').count())) await band.locator('button').first().click();
+    await band.locator('[data-testid=stage-check]').waitFor();
+    assert(!(await band.locator('[data-testid=partial-note]').count()), 'a fully written band must not carry the partly-written note');
+    for (const [m, want] of [['b3-m1', 9], ['b3-m2', 10], ['b3-m3', 7], ['b3-m4', 6], ['b3-m5', 8]] as const) {
+      const n = await band.locator(`a[href*="#/lesson/${m}-"]`).count();
+      assert(n === want, `expected ${want} lesson links in ${m}, found ${n}`);
+    }
+    const mod = (await page.locator('[data-testid=module-b3-m5]').textContent()) ?? '';
+    assert(!/Planned|Being written/.test(mod), 'the endgame module must not be marked as planned');
+    for (const title of ['Lucena’s position', 'Philidor’s position', 'Opposite-coloured bishops', 'Pawn races', 'One pawn more: converting it']) assert(mod.includes(title), `the endgame module should list "${title}"`);
+    const check = band.locator('[data-testid=stage-check]');
+    assert(/stage=3/.test((await check.locator('[data-testid=stage-check-link-3]').getAttribute('href')) ?? ''), 'the stage check of band 3 must open the set for that stage');
+    const crit = await check.locator('li').count();
+    assert(crit === 5, `band 3 should list five criteria (four general and the endgame positions), found ${crit}`);
+    assert(/0\/33/.test((await check.textContent()) ?? ''), 'band 3 criteria should count the thirty-three endgame positions of the stage');
+    await check.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'path-band3-desktop.png') });
   });
 
   await test('band 2 lesson: the first move of a combination is played and the opponent replies', desktop, true, async (page) => {
@@ -1148,7 +1171,58 @@ async function run() {
     assert(/Opening Academy/.test(text) && /Endgame Academy/.test(text), 'the note should say where openings and endgames are checked');
   });
 
-  await test('endgame academy: two stages; the second has seven exercises and seven lessons', desktop, true, async (page) => {
+  await test('stage check for 1400 to 1600: sixteen questions from that stage, recorded against it', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 1400 to 1600/.test(text), 'the stage-3 check should be titled as such');
+    assert(/of 16/.test(text), `the stage-3 check should have sixteen questions; page says: ${text.slice(0, 160)}`);
+    assert(/Endgame Academy/.test(text) && !/Opening Academy/.test(text), 'the note should say where the endgames are checked, and stage 3 has no opening lines');
+    await page.screenshot({ path: join(SHOTS, 'stage-check-3-desktop.png') });
+  });
+
+  await test('endgame academy, third stage: eight exercises and eight lessons; Lucena opens on its first position', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
+    const s3 = page.locator('[data-testid=endgame-stage-3]');
+    const ex = await s3.locator('a[href*="#/endgames/train/"]').count();
+    const ls = await s3.locator('a[href*="#/lesson/b3-m5-"]').count();
+    assert(ex === 8 && ls === 8, `stage 3 should list 8 exercises and 8 lessons, found ${ex} and ${ls}`);
+    assert(/Both sides/.test((await s3.locator('[data-testid=endgame-philidor]').textContent()) ?? ''), 'the Philidor exercise is played from both sides');
+    assert(/Three stages are covered/.test((await page.locator('.page').textContent()) ?? ''), 'the scope note should describe three stages');
+    await s3.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'endgames-stage3-desktop.png') });
+    await page.goto(`${BASE}/#/endgames/train/lucena`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/Position 1 of 5/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'Lucena should open on the first of its five positions');
+    assert(/You play White/.test((await page.locator('[data-testid=endgame-side]').textContent()) ?? ''), 'the first Lucena position is played as White');
+    await page.goto(`${BASE}/#/endgames/train/philidor`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    await page.screenshot({ path: join(SHOTS, 'endgame-philidor-desktop.png') });
+    // the lesson's practice link leads to the exercise
+    await page.goto(`${BASE}/#/practice/drill?themes=endgame-drill:conversion&concept=endgame.conversion&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/endgames\/train\/conversion/.test(page.url()), `a stage-3 endgame idea should be practised in the Endgame Academy, got ${page.url()}`);
+  });
+
+  await test('endgames of the third stage: the first and last lessons open, and a lesson move is played', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b3-m5-lucena`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/Lucena’s position/.test((await page.locator('body').textContent()) ?? ''), 'the Lucena lesson should open');
+    await page.goto(`${BASE}/#/lesson/b3-m5-conversion`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    assert(/One pawn more/.test((await page.locator('body').textContent()) ?? ''), 'the conversion lesson should open');
+    for (let guard = 0; guard < 60 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    await move(page, 'g2', 'f3'); // Kf3: the king first
+    await page.waitForSelector('[data-testid=move-explain]', { timeout: 8000 });
+    assert(/king/i.test((await page.locator('[data-testid=move-explain]').textContent()) ?? ''), 'the explanation of the king move should appear');
+    await page.screenshot({ path: join(SHOTS, 'lesson-endgame3-desktop.png') });
+  });
+
+  await test('endgame academy: the second stage has seven exercises and seven lessons', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
     const s2 = page.locator('[data-testid=endgame-stage-2]');
     const ex = await s2.locator('a[href*="#/endgames/train/"]').count();

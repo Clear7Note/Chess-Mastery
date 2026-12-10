@@ -139,6 +139,19 @@ describe('endgame lessons of stage 2 are followed by playing their positions out
       expect(bankCovers(id, 'promotion'), id).toBe(false);
     }
   });
+  it('each of the eight endgame ideas of stage 3 has exactly one practice theme, its own exercise', () => {
+    const ids = CONCEPTS.filter((c) => c.id.startsWith('endgame.') && c.band === 3).map((c) => c.id);
+    expect(ids).toHaveLength(8);
+    for (const id of ids) {
+      expect(CONCEPT_THEMES[id], id).toHaveLength(1);
+      expect(CONCEPT_THEMES[id][0].startsWith('endgame-drill:'), id).toBe(true);
+    }
+  });
+  it('a stage-3 endgame lesson is followed by its exercise in the Endgame Academy', () => {
+    const r = recommendations(base({ lessons: done(['b3-m5-lucena']) }), NOW).find((x) => x.id === 'transfer-b3-m5-lucena');
+    expect(r?.to).toBe('/endgames/train/lucena');
+    expect(r?.title).toContain('against the engine');
+  });
   it('after the lesson the plan offers the exercise, and keeps offering it until every position has been solved', () => {
     const lessons = done(['b2-m5-breakthrough']);
     const before = recommendations(base({ lessons }), NOW).find((r) => r.id === 'transfer-b2-m5-breakthrough');

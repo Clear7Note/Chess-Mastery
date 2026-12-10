@@ -281,6 +281,22 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     return { title: 'Stage check: 1200 to 1400', items,
       note: 'Fourteen questions on the tactics, structures and decisions of this stage, with the theme hidden. Answer without hints if you can: this session is weighted more heavily than ordinary practice. Opening lines and endgames are checked where you practise them, in the Opening Academy and the Endgame Academy.' };
   }
+  if (mode === 'assessment' && q.get('stage') === '3') {
+    // Stage 3: four questions from each of the four modules a drill can test. Endgames are tested where they are played out.
+    const used = new Set<string>();
+    const A = (xs: Item[]): Item[] => xs.map((i) => { used.add(i.puzzle?.id ?? i.key); return { ...i, source: 'assessment', stage: 3, showTheme: false }; });
+    const o = { rating, seen, exclude: used };
+    const calc = (t: CalcTheme, k: number) => A(calcItems(t, k, CALC_CONCEPT[t], 'assessment', o));
+    const strat = (t: StrategyTheme, k: number) => A(strategyItems(t, k, STRATEGY_CONCEPT[t], 'assessment', o));
+    const items: Item[] = [
+      ...calc('candidates', 2), ...calc('poisoned-capture', 1), ...calc('evaluate', 1),
+      ...strat('judge', 2), ...strat('structure-iqp', 1), ...strat('structure-majority', 1),
+      ...A(attackItems(ATTACK_MIXED_THEME, 3, ATTACK_CONCEPT[ATTACK_MIXED_THEME], 'assessment', o)), ...A(attackItems(SAC_THEME, 1, ATTACK_CONCEPT[SAC_THEME], 'assessment', o)),
+      ...A(defendItems(DEFEND_MIXED_THEME, 3, DEFEND_CONCEPT[DEFEND_MIXED_THEME], 'assessment', o)), ...A(defendItems(TAKE_THEME, 1, DEFEND_CONCEPT[TAKE_THEME], 'assessment', o)),
+    ];
+    return { title: 'Stage check: 1400 to 1600', items,
+      note: 'Sixteen questions, four from each of calculation, strategy, attack and defence. Within each group the kind of answer is not named. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
+  }
   if (mode === 'assessment') {
     const a = pickPuzzles({ n: 8, rating, seen }); const used = new Set(a.map((p) => p.id));
     const b = pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used }); b.forEach((p) => used.add(p.id));

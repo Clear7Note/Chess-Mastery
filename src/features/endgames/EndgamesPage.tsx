@@ -195,9 +195,10 @@ function Trainer({ ex }: { ex: Exercise }) {
 function TrainerRoute() { const { id } = useParams(); const ex = EXERCISES.find((e) => e.id === id); return ex ? <Trainer key={ex.id} ex={ex} /> : <Hub />; }
 
 const sidesOf = (e: Exercise) => { const sides = new Set(startsOf(e).map((x) => x.you)); if (!sides.size) sides.add(e.you); return sides.size > 1 ? 'Both sides' : `You play ${sides.has('w') ? 'White' : 'Black'}`; };
-const STAGES: { band: 1 | 2; module: string; title: string; text: string }[] = [
+const STAGES: { band: 1 | 2 | 3; module: string; title: string; text: string }[] = [
   { band: 1, module: 'b1-m5', title: 'First stage: the basic mates and king-and-pawn endings', text: 'The mates you must never miss, the square of the pawn, the opposition and the key squares.' },
   { band: 2, module: 'b2-m5', title: 'Second stage: pawn endings, rook endings, bishop against knight', text: 'Each exercise has several positions. Some you win, some you hold, and each one stops at the move where the result changes.' },
+  { band: 3, module: 'b3-m5', title: 'Third stage: the classical positions', text: 'Lucena and Philidor, active rooks, knight against bishop, opposite-coloured bishops, pawn races, and the fine points of king play. The positions are the ones the textbooks are built on; play each from both sides until the method is yours.' },
 ];
 
 function Hub() {
@@ -228,7 +229,7 @@ function Hub() {
           </div>
         </section>); })}
       <div className="note" style={{ marginTop: 20 }}>
-        <b>Scope today.</b> Two stages are covered: the basic mates and king-and-pawn endings, then pawn-ending technique, the first rules of rook endings, and bishop against knight. The exact rook-ending positions named after Philidor and Lucena, queen endings and tablebase lookups belong to later stages and are not built yet.
+        <b>Scope today.</b> Three stages are covered: the basic mates and king-and-pawn endings; pawn-ending technique, the first rules of rook endings, and bishop against knight; and the classical positions, from Lucena and Philidor to converting an extra pawn. Every result here is judged by the Stockfish engine as you play. Nothing is looked up in a tablebase, and queen endings and the harder rook endings belong to later stages and are not built yet.
       </div>
     </div>
   );

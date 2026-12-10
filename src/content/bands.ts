@@ -2,8 +2,8 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Bands 1 and 2 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Bands 3–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
+ * Bands 1 to 3 are fully authored: every chapter has a lesson, and each band ends in a stage check.
+ * Bands 4–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until their lessons are written.
  */
 export const BANDS: BandDef[] = [
@@ -36,7 +36,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Plays with a stated plan', 'Wins material through 2–3 move tactics', 'Understands what their opening is trying to achieve'],
   },
   {
-    id: 3, range: '1400 → 1600', from: 1400, to: 1600, title: 'Strategic thinking and calculation', status: 'partial',
+    id: 3, range: '1400 → 1600', from: 1400, to: 1600, title: 'Strategic thinking and calculation', status: 'available',
     tagline: 'Disciplined calculation meets real strategy: imbalances, attack, defence and the classical rook endings.',
     prerequisites: ['Band 2 competencies; comfortable with pawn-structure vocabulary and 3-move tactics'],
     objectives: ['Generate candidate moves and calculate trees to a quiet position', 'Identify imbalances and choose plans from them', 'Attack with enough pieces and defend actively', 'Know Lucena and Philidor and use zugzwang'],
@@ -236,7 +236,16 @@ export const MODULES: ModuleDef[] = [
     ch('Forced defensive moves', 'Take, block, guard, move, counter: list every answer, test each against the reply, and play the one that is left.', 'b3-m4-forced', ['defence.forced', 'awareness.threats']),
     ch('Escaping dangerous positions', 'The king that walks away in time, the enemy pawn used as a shield, and the checks that never end.', 'b3-m4-escape', ['defence.escape']),
   ]),
-  m('b3-m5', 3, 5, 'Endgames', 'The classical positions.', outline(['Lucena position', 'Philidor position', 'Rook activity', 'Knight versus bishop endings', 'Opposite-coloured bishops', 'Pawn races', 'Advanced opposition, triangulation and zugzwang', 'Converting small material advantages'])),
+  m('b3-m5', 3, 5, 'Endgames', 'The classical positions, each one played out against the engine.', [
+    ch('Lucena’s position: building the bridge', 'Pawn on the seventh, king in front of it: the check, the rook to the fourth rank, and the bridge. And why a rook’s pawn is different.', 'b3-m5-lucena', ['endgame.lucena']),
+    ch('Philidor’s position: the third-rank defence', 'The drawing set-up a pawn down: the rook on the third rank until the pawn advances, then checks from behind.', 'b3-m5-philidor', ['endgame.philidor']),
+    ch('Rook activity: the rook that attacks', 'Two classical games in which the active rook and king were worth more than pawns.', 'b3-m5-rook-activity', ['endgame.rook-initiative']),
+    ch('Knight against bishop', 'The bad bishop that holds, the one that does not, the exchange that ends the game, and the piece given for the last pawn.', 'b3-m5-knight-bishop', ['endgame.knight-bishop']),
+    ch('Bishops of opposite colours', 'Why a pawn more, and often two, is not enough, and how far apart the pawns must be to win.', 'b3-m5-opposite-bishops', ['endgame.opposite-bishops']),
+    ch('Pawn races', 'Counting who queens first, queening with check, and queen against a pawn on the seventh rank.', 'b3-m5-pawn-races', ['endgame.pawn-races']),
+    ch('Distant opposition, triangulation and zugzwang', 'Handing the move to your opponent: from far away, round a triangle, and with a pawn move kept in reserve.', 'b3-m5-triangulation', ['endgame.triangulation']),
+    ch('One pawn more: converting it', 'King first, pieces off and pawns on, a passed pawn from the majority, the decoy, and no hurry.', 'b3-m5-conversion', ['endgame.conversion']),
+  ]),
 
   m('b4-m1', 4, 1, 'Strategic evaluation', 'Weighing every factor and judging compensation.', outline(['The evaluation factors together', 'Long-term versus temporary advantages', 'Understanding compensation', 'Choosing a plan consistent with the position'])),
   m('b4-m2', 4, 2, 'Advanced pawn structures', 'The great recurring structures from both sides.', outline(['Carlsbad', 'Maróczy Bind', 'Isolated queen\'s pawn', 'Hanging pawns', 'French chains', 'Sicilian structures', 'King\'s Indian structures', 'Stonewall', 'Open, closed and semi-open centres', 'Structure transformations and timing breaks'])),
