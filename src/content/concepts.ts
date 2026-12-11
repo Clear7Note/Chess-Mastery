@@ -147,6 +147,9 @@ export const CONCEPTS: Concept[] = [
   c('strategy.concessions', 'Structural concessions', 'pawns', 'Spending the pawn structure: what a concession gives and gets, how long the damage lasts, the exchange that repairs it, and changing one kind of advantage into another.', 5),
   c('strategy.closed-manoeuvring', 'Manoeuvring in closed positions', 'planning', 'When nothing can be attacked quickly: counting pawn breaks, closing the lines the opponent could use, preparing both breaks before playing one, and walking the worst piece to its best square.', 5),
   c('strategy.long-attack', 'The long attack', 'attack', 'An attack built on a locked centre and a pawn chain that points at the king: bringing every piece by routes that also hold the other wing, giving a pawn for squares, and breaking through only when the last piece has arrived.', 5),
+  // Band 5, module 2 — expert calculation and defence
+  c('calc.move-order', 'The order of the moves', 'calculation', 'An idea of two moves can be played in two orders, and between the moves the opponent gets one of his own. Trying both orders, finding his best move in between, and putting the forcing move where it takes his choice away.', 5),
+  c('defence.resource', 'Resources in a lost position', 'defense', 'When every quiet move loses, material stops counting and checks start: taking stock of the opponent’s king, spending a piece to open it, and covering the square it would escape to.', 5),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),
