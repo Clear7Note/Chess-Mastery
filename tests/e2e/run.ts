@@ -177,7 +177,7 @@ async function run() {
     const crit = await check.locator('li').count();
     assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
     assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
-    const outline = page.locator('[data-testid=band-5]');
+    const outline = page.locator('[data-testid=band-6]');
     assert(!(await outline.locator('a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -1522,6 +1522,89 @@ async function run() {
       await noOverflow(page, `practical drill ${themes}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-practical-mobile.png') });
+  });
+
+  // ---- stage 5, module 1: expert strategy ----
+  interface MasterEntry { id: string; fen: string; solution: string[]; game: { id: string; ply: number } }
+  const masterBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'master.generated.json'), 'utf8')) as { games: { id: string; white: string; black: string }[]; items: MasterEntry[] };
+  const MASTER_LESSONS = [['b5-m1-stages', 'A plan in stages', 'master-stages', 'strategy.stages'], ['b5-m1-restraint', 'Prevention as a plan', 'master-restraint', 'strategy.restraint'],
+    ['b5-m1-initiative', 'The initiative against material', 'master-initiative', 'strategy.initiative-material'], ['b5-m1-domination', 'Domination', 'master-domination', 'strategy.domination'],
+    ['b5-m1-second-front', 'The second weakness, made to order', 'master-second-front', 'strategy.second-front'], ['b5-m1-concessions', 'Structural concessions', 'master-concessions', 'strategy.concessions'],
+    ['b5-m1-closed', 'Manoeuvring in closed positions', 'master-closed', 'strategy.closed-manoeuvring'], ['b5-m1-long-attack', 'The long attack', 'master-long-attack', 'strategy.long-attack']] as const;
+
+  await test('fifth stage: partly written, the eight expert strategy lessons open from the path, and the practice page lists the master-game drills', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-5]');
+    await band.scrollIntoViewIfNeeded();
+    assert(/Partly written/i.test((await band.textContent()) ?? ''), 'band 5 should be marked partly written');
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
+    const links = await band.locator('a[href*="#/lesson/b5-m1-"]').count();
+    assert(links === 8, `expected 8 lesson links in the first module of band 5, found ${links}`);
+    assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 8, 'the modules of band 5 that are only outlined must not link to lessons');
+    assert(!(await page.locator('[data-testid=band-6] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
+    await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
+    for (const [id, title] of MASTER_LESSONS) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-expert-strategy-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=master-themes]').scrollIntoViewIfNeeded();
+    const tiles = page.locator('[data-testid=master-themes] a[href*="themes=master-"]');
+    assert((await tiles.count()) >= 3, `the practice page should list the master-game drills, found ${await tiles.count()}`);
+    assert((await page.locator('[data-testid=theme-master-moves]').count()) === 1, 'the drill of every master-game position should be listed');
+    const text = (await page.locator('[data-testid=theme-master-moves]').textContent()) ?? '';
+    assert(new RegExp(`${masterBank().items.length} positions · ${masterBank().games.length} games`).test(text), `the tile should give the size of the set and the number of games; got: ${text.slice(0, 200)}`);
+    assert(/Karpov against Unzicker, 1974/.test((await page.locator('[data-testid=theme-master-stages]').textContent()) ?? ''), 'the tile of a drill should name its games');
+    await page.screenshot({ path: join(SHOTS, 'practice-master-games-desktop.png') });
+  });
+
+  await test('master games practice: the move played in the game is found on the board, and the answer names the game and gives the engine’s lines', desktop, true, async (page) => {
+    const bank = masterBank();
+    let entry: MasterEntry | undefined;
+    // reload until the first position needs no promotion
+    for (let tries = 0; tries < 6 && !entry; tries++) {
+      await page.goto(`${BASE}/#/practice/drill?themes=master-moves&concept=strategy.stages&n=8`, { waitUntil: 'networkidle' });
+      if (tries) await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      const found = bank.items.find((p) => p.id === id);
+      assert(found, `position ${id} is not in the master-games set`);
+      if (found.solution[0].length === 4) entry = found;
+    }
+    assert(entry, 'no session began with a position to solve');
+    const g = bank.games.find((x) => x.id === entry!.game.id)!;
+    const before = (await page.locator('[data-testid=puzzle]').textContent()) ?? '';
+    assert(before.includes(`${g.white} against ${g.black}`) && /before (White|Black)’s \d+(st|nd|rd|th) move/.test(before), `the question should name the game and the move number; got: ${before.slice(0, 240)}`);
+    assert(/Position from a published game/.test(before) && /Score of the game: https?:\/\//.test(before) && /Not hand-explained/.test(before), 'the position should say where it comes from and that nobody explained it by hand');
+    assert(new RegExp(`From ${bank.games.length} published games\\. Every position is from a published game`).test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the drill should say how many games it draws on and how the positions were chosen');
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=master-why]');
+    const text = (await page.locator('[data-testid=master-why]').textContent()) ?? '';
+    assert(/^The move played in the game: \S+, in .+ against .+\. After it the engine has (White|Black) (level|(better|worse) by about \d\.\d)/.test(text), `the answer should name the game and give the engine’s count; got: ${text.slice(0, 260)}`);
+    assert(/(The best other move, \S+, is about \d\.\d of a pawn worse|The engine rates \S+ as about equally good)/.test(text), `the answer should give the best other move; got: ${text.slice(0, 400)}`);
+    assert(/Why the move is good is not explained here/.test(text), 'the answer should say that the reason is not explained');
+    await page.screenshot({ path: join(SHOTS, 'practice-master-move-desktop.png') });
+  });
+
+  await test('master games practice: every lesson of the expert strategy module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    for (const [id, , themes, concept] of MASTER_LESSONS) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${themes}&concept=${concept}&n=6`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      const pid = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      assert(masterBank().items.some((p) => p.id === pid), `${id}: ${pid} is not a master-games position`);
+      const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(!/Only \d+ verified positions/.test(note), `${themes}: the set should be full`);
+      assert(/The games: .+ against .+\. Every position is from a published game/.test(note) && /author’s choice/.test(note), `${themes}: the drill should list its games and say that the grouping is the author’s choice`);
+      await noOverflow(page, `master drill ${themes}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-master-games-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

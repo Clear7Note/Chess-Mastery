@@ -1,0 +1,261 @@
+import { b, defineLesson } from './_dsl';
+
+// Taimanov–Najdorf, Candidates Tournament, Zurich 1953 (the published score is in tests/fixtures/games/published.json)
+const GAME = '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Be3 f5 11.f3 f4 12.Bf2 g5 13.Nd3 Nf6 14.c5 Ng6 15.Rc1 Rf7 16.Rc2 Bf8 17.cxd6 cxd6 18.Qd2 g4 19.Rfc1 g3 20.hxg3 fxg3 21.Bxg3 Nh5 22.Bh2 Be7 23.Nb1 Bd7 24.Qe1 Bg5 25.Nd2 Be3+ 26.Kh1 Qg5 27.Bf1 Raf8 28.Rd1 b5 29.a4 a6 30.axb5 axb5 31.Rc7 Rg7 32.Nb3 Nh4 33.Rc2 Bh3 34.Qe2 Nxg2 35.Bxg2 Bxg2+ 36.Qxg2 Qh4 37.Qxg7+ Kxg7 38.Rg2+ Kh8 39.Ne1 Nf4 40.Rg3 Bf2 41.Rg4 Qh3 42.Nd2 h5 43.Rg5';
+const TOKENS = GAME.split(' ');
+/** the game as a move list up to the position before the given move of the given side */
+const before = (move: number, side: 'w' | 'b') => TOKENS.slice(0, 2 * (move - 1) + (side === 'b' ? 1 : 0)).join(' ');
+
+export default defineLesson({
+  id: 'b5-m1-long-attack', band: 5, module: 'b5-m1', order: 8,
+  title: 'The long attack',
+  summary: 'The attacks of the earlier stages were over in five or six moves. A long attack is a different thing: it is built on a pawn chain that cannot be removed, it takes fifteen or twenty moves to arrive, and for most of that time the engine sees nothing in it. This lesson follows Taimanov against Najdorf, Zurich 1953, the game that showed how Black attacks in the King’s Indian. Every black piece but one is carried to the kingside by a route worked out in advance, the opponent’s attack on the other wing is held by the same pieces on their way, and one slow move by White is enough to lose.',
+  objectives: [
+    'Tell from the pawn chains which wing each side attacks on',
+    'Bring pieces to the attack by routes that also guard the opponent’s entry squares',
+    'Judge a pawn sacrifice in a long attack by the squares it gives to pieces',
+    'Turn the worst piece into an attacker before breaking through',
+    'Stop the opponent’s one freeing move in the middle of your own attack',
+  ],
+  concepts: ['strategy.long-attack', 'attack.pawn-storm'],
+  prerequisites: ['b5-m1-closed'],
+  minutes: 45, difficulty: 3,
+  steps: [
+    {
+      kind: 'explain', title: 'Two attacks, one on each wing',
+      fen: before(13, 'b'), orient: 'b',
+      beats: [
+        b('Taimanov against Najdorf, Zurich 1953. You are Black, in a King’s Indian. The centre is locked, and it will stay locked for the whole game.', 'Y:d5', 'Y:e5', 'Y:e4', 'Y:d6'),
+        b('Look at the two pawn chains. White’s runs from f3 to d5 and points at the queenside. Black’s runs from d6 to f4 and points at the kingside. Each side has more room on the wing its chain points to, and attacks there.', 'G:e4>d5', 'B:e5>f4'),
+        b('White’s attack is the pawn to c5, the c-file, and a knight or rook arriving on c7. It wins material. Black’s attack is the g-pawn and every piece he owns, against the king. It wins the game, if it gets there.', 'G:c4>c5', 'B:g5>g4'),
+        b('The engine has White a little better, as it usually does in this opening: his attack is quicker. So Black’s problem is in two parts. He has to bring six or seven pieces across the board, and he has to hold the queenside while he does it.'),
+      ],
+    },
+    {
+      kind: 'sequence', title: 'The knights first', orient: 'b',
+      beats: [b('Two moves each.')],
+      moves: [
+        { san: 'Nf6', text: 'The knight comes back to f6 now that the f-pawn has passed. It supports …g4.', ann: ['B:d7>f6'] },
+        { san: 'c5', text: 'White’s attack begins.', ann: ['G:c4>c5'] },
+        { san: 'Ng6', text: 'The other knight heads for h4 or f4.', ann: ['B:e7>g6'] },
+        { san: 'Rc1', text: 'The rook comes to the c-file. The square White wants is c7.', ann: ['G:c1>c7', 'R:c7'] },
+      ],
+    },
+    {
+      kind: 'move', title: 'Attack and defence in one move', orient: 'b',
+      prompt: 'White is coming down the c-file to c7. Black wants a rook on the g-file. Find one move that deals with both.',
+      accept: [
+        { san: 'Rf7', text: 'From f7 the rook guards c7 along the rank, and it is one step from g7. The same move defends the queenside and prepares the attack. It is the engine’s first choice, and it has been played in this kind of position ever since.', grade: 'best' },
+        { san: 'h5', text: 'The engine rates this close to the rook move: the h-pawn will support …g4. Najdorf looked after c7 first.', grade: 'good' },
+      ],
+      wrong: [
+        { san: 'g4', text: 'Too soon. White takes the pawn, and there is nothing behind it yet: no rook on the g-file, and the bishop still on g7 behind its own pawns. The engine has White two pawns ahead.', tag: 'premature-attack', line: 'g4 fxg4' },
+      ],
+      otherwise: 'That either leaves c7 open or does nothing for the attack. One black piece can cover c7 and still be on its way to the g-file.',
+      hints: ['Which black piece can guard c7 along the seventh rank?', 'From which square is it one move from g7?', 'Rf7.'],
+      reply: { move: 'Rc2', beats: [b('White prepares to double on the c-file.')] },
+      check: 'top',
+    },
+    {
+      kind: 'sequence', title: 'The bishop steps back', orient: 'b',
+      beats: [b('The next three moves.')],
+      moves: [
+        { san: 'Bf8', text: 'The second half of the same idea. The bishop guards d6, the base of Black’s chain, and leaves g7 for the rook.', ann: ['B:g7>f8', 'B:f8>d6'] },
+        { san: 'cxd6' },
+        { san: 'cxd6' },
+        { san: 'Qd2' },
+        { san: 'g4', text: 'Now the pawn goes, with the rook, the bishop and both knights behind it.', ann: ['B:g5>g4'] },
+        { san: 'Rfc1', text: 'Both white rooks are on the c-file, behind the knight. When the knight moves they will bear on c7 and c8, and c7 is covered by Black’s rook.', ann: ['G:c1>c7', 'B:f7>c7'] },
+      ],
+    },
+    {
+      kind: 'sequence', title: 'A pawn for squares', orient: 'b',
+      beats: [b('Najdorf does not take on f3. Watch.')],
+      moves: [
+        { san: 'g3', text: 'The pawn gives itself up.', ann: ['B:g4>g3'] },
+        { san: 'hxg3' },
+        { san: 'fxg3' },
+        { san: 'Bxg3' },
+        { san: 'Nh5', text: 'The knight attacks the bishop and heads for f4.', ann: ['B:f6>h5'] },
+        { san: 'Bh2' },
+      ],
+    },
+    {
+      kind: 'explain', title: 'What the pawn bought', orient: 'b',
+      beats: [
+        b('Black is a pawn down. In return the pawn on f4 has gone from in front of his own pieces, and four things are his.'),
+        b('The squares f4 and h4 for the knights. The g-file for the rook. And the diagonal from g5 to e3 for a bishop, which did not exist while a black pawn stood on f4.', 'Y:f4', 'Y:h4', 'B:g5>e3'),
+        b('The engine did not choose this. It preferred to go on building with the pawn still on g4, and after the sacrifice it has White a little better, by about half a pawn.'),
+        b('That is normal for a long attack. The engine counts what is on the board at the end of its search, and at this point the attack is still eight or ten moves from arriving. What the pawn has done is make the next eight moves easy for Black and hard for White.'),
+      ],
+    },
+    {
+      kind: 'move', title: 'The worst piece', orient: 'b',
+      prompt: 'Black’s dark-squared bishop has been shut in all game. A diagonal has just opened for it. Start it on its way.',
+      accept: [{ san: 'Be7', text: 'The bishop is going to g5 and then e3, where it will stand next to White’s king. In the King’s Indian this is the bishop that is usually buried behind its own pawns. It is the engine’s first choice here.', grade: 'best' }],
+      wrong: [
+        { san: 'Qh4', text: 'The queen arrives alone, and White uses the time on the other wing: his knight goes to b5 and c7. The engine has White nearly two pawns ahead.', tag: 'premature-attack', line: 'Qh4 Nb5' },
+      ],
+      otherwise: 'The engine prefers to bring a piece that is not yet in the attack. Which black piece has no moves where it stands, and a new diagonal to use?',
+      hints: ['Which black piece is on f8?', 'From which square can it reach g5 next move?', 'Be7.'],
+      reply: { move: 'Nb1', beats: [b('Taimanov sends his knight round by way of d2. The engine marks this as the losing move. It wanted the knight on d1, on its way to e3, and had the game level. After this slower route it has Black two pawns ahead.')] },
+      check: 'top',
+    },
+    {
+      kind: 'sequence', title: 'Every piece', orient: 'b',
+      beats: [b('Count the black pieces as they arrive.')],
+      moves: [
+        { san: 'Bd7', text: 'The bishop is developed at last and looks at h3.', ann: ['B:d7>h3'] },
+        { san: 'Qe1' },
+        { san: 'Bg5', ann: ['B:e7>g5'] },
+        { san: 'Nd2' },
+        { san: 'Be3+', text: 'The bishop that started on g7, shut in behind its own pawns, gives check on e3.', ann: ['B:g5>e3'] },
+        { san: 'Kh1' },
+        { san: 'Qg5', text: 'The queen.', ann: ['B:d8>g5'] },
+        { san: 'Bf1' },
+        { san: 'Raf8', text: 'The last piece. Every black piece is now on the kingside or aimed at it.', ann: ['B:a8>f8'] },
+        { san: 'Rd1' },
+      ],
+    },
+    {
+      kind: 'move', title: 'One move on the other wing', orient: 'b',
+      prompt: 'White’s knight on d2 wants to go to c4, where it attacks the bishop on e3 and the pawn on d6. Stop it, or carry on with the attack?',
+      accept: [
+        { san: 'b5', text: 'A pawn move on the queenside in the middle of a kingside attack. It takes c4 from the knight, so that the bishop on e3 cannot be exchanged or driven off. The engine rates it level with the knight move, which is its first choice.', grade: 'best' },
+        { san: 'Nh4', text: 'The engine’s first choice, by a small margin: the knight comes in at once and Black meets Nc4 with the bishop’s retreat to d4. Najdorf stopped the knight first.', grade: 'good' },
+      ],
+      otherwise: 'Black stays well ahead by the engine’s count. The bishop on e3 is the piece White most wants to exchange. Which white piece can attack it, and from where?',
+      hints: ['Which square does the knight on d2 want?', 'Which black pawn can guard that square?', 'b5.'],
+      reply: { move: 'a4', beats: [b('White tries to open a file for his rooks.')] },
+      check: 'top',
+    },
+    {
+      kind: 'sequence', title: 'The rook reaches g7', orient: 'b',
+      beats: [b('The next three moves.')],
+      moves: [
+        { san: 'a6' },
+        { san: 'axb5' },
+        { san: 'axb5' },
+        { san: 'Rc7', text: 'The white rook finally arrives on c7, sixteen moves after the plan began. It attacks the bishop on d7, which the rook on f7 defends.', ann: ['G:c2>c7', 'R:d7', 'B:f7>d7'] },
+        { san: 'Rg7', text: 'And the rook from f7, which watched the seventh rank all that time, goes where it was always going. It still defends the bishop from there.', ann: ['B:f7>g7', 'B:g7>d7'] },
+        { san: 'Nb3' },
+      ],
+    },
+    {
+      kind: 'move', title: 'Break through', orient: 'b',
+      prompt: 'Queen, rook and both bishops are in place. Bring one more piece to bear on the pawn in front of White’s king.',
+      accept: [{ san: 'Nh4', text: 'The knight joins the queen and the rook against g2. White can give his rook for the bishop on d7 to draw a defender off the g-file, but the rook takes and comes straight back to g7. The engine’s first choice, with Black more than three pawns ahead.', grade: 'best' }],
+      otherwise: 'The engine prefers to add an attacker now. Count the black pieces aimed at g2, and find one more.',
+      hints: ['Which square in front of White’s king is attacked by the queen and the rook?', 'Which black knight can attack it as well?', 'Nh4.'],
+      reply: { move: 'Rc2', beats: [b('The rook goes back to defend g2. White’s attack on the queenside lasted two moves.')] },
+      check: 'top',
+    },
+    {
+      kind: 'sequence', title: 'The pieces go in', orient: 'b',
+      beats: [b('The next three moves.')],
+      moves: [
+        { san: 'Bh3', text: 'The bishop offers itself on h3. If the pawn takes, Black mates in three, beginning by giving up the queen on g1.', ann: ['B:d7>h3'] },
+        { san: 'Qe2' },
+        { san: 'Nxg2' },
+        { san: 'Bxg2' },
+        { san: 'Bxg2+' },
+        { san: 'Qxg2' },
+      ],
+    },
+    {
+      kind: 'move', title: 'Not the queen', orient: 'b',
+      prompt: 'Black is a knight down for the open g-file, and the queens face each other on it. Exchange queens, or not?',
+      accept: [{ san: 'Qh4', text: 'The queen steps off the g-file, so the rook behind it now attacks White’s queen. From h4 it also pins the bishop on h2 against the king, so the knight can give check on g3. The engine’s first choice, with Black five pawns ahead.', grade: 'best' }],
+      wrong: [
+        { san: 'Qxg2+', text: 'White takes back with the rook, the queens are off, and Black is simply a knight down with no attack. The engine has White four pawns ahead.', tag: 'wrong-exchange', line: 'Qxg2+ Rxg2' },
+      ],
+      otherwise: 'The attack needs the queens on, and the rook on g7 is waiting behind your queen. Which square uncovers the rook and pins a white piece?',
+      hints: ['If your queen leaves the g-file, what does the rook on g7 attack?', 'Which white piece stands on the h-file in front of the king, and from which square does the queen pin it?', 'Qh4.'],
+      reply: { move: 'Qxg7+', beats: [b('White gives the queen for the rook. It is the engine’s choice too, and it has him more than five pawns behind.')] },
+      check: 'top',
+    },
+    {
+      kind: 'sequence', title: 'The end', orient: 'b',
+      beats: [b('The rest of the game.')],
+      moves: [
+        { san: 'Kxg7' },
+        { san: 'Rg2+' },
+        { san: 'Kh8' },
+        { san: 'Ne1' },
+        { san: 'Nf4', text: 'The knight that went from d7 to f6 to h5 arrives on f4, the square the pawn sacrifice cleared for it.', ann: ['B:h5>f4'] },
+        { san: 'Rg3' },
+        { san: 'Bf2' },
+        { san: 'Rg4' },
+        { san: 'Qh3' },
+        { san: 'Nd2' },
+        { san: 'h5' },
+        { san: 'Rg5', text: 'White resigned here. The engine finds mate in seven, beginning with the rook to g8.' },
+      ],
+    },
+    {
+      kind: 'explain', title: 'The routes', orient: 'b',
+      fen: before(28, 'b'),
+      beats: [
+        b('This is the position after White’s 28th move. Trace each black piece back to where it started.'),
+        b('The rook on f7 came from f8 in one step. It guarded c7, and later the bishop on d7, for sixteen moves, and then went to g7.', 'B:f7'),
+        b('The bishop on e3 came from g7 by way of f8, e7 and g5. On f8 it guarded d6.', 'B:e3'),
+        b('The knight on h5 came from d7 by way of f6. The knight on g6 came from c6 by way of e7. The bishop on d7 and the rook on f8 each needed one move, and made it late.', 'B:h5', 'B:g6', 'B:d7', 'B:f8'),
+        b('These routes do not have to be found afresh in each game. The plan is in the pawn structure: when the chain points at the king and the centre is locked, every piece has a way round, and the only question is in what order.'),
+        b('And remember the engine’s count. It had White slightly better until move 22. It still marks one white move, 23.Nb1, as the mistake that lost. A long attack does not have to be winning by the engine’s count to win. It has to leave the opponent no room for a slow move.'),
+      ],
+    },
+    {
+      kind: 'choice', title: 'Why did the queenside hold?', orient: 'b',
+      fen: before(19, 'b'),
+      prompt: 'This is the position after White doubled rooks on the c-file. His attack came first. Why did it achieve nothing?',
+      options: [
+        { text: 'The rook on f7 and the bishop on f8 guard c7 and d6, the two squares the attack needs, and both are on their way to the kingside.', correct: true, why: 'Black did not spend a single move on defence alone. The rook’s route to g7 went through f7, where it guards c7. The bishop’s route to e3 went through f8, where it guards d6. White’s rook reached c7 only on move 31 and had to go back two moves later.' },
+        { text: 'White’s attack was too slow to begin with.', why: 'It was faster than Black’s. The rooks were doubled on the c-file by move 19, when Black’s queen, queen’s bishop and queen’s rook had not moved. It was stopped, not outrun.' },
+        { text: 'Black kept his queenside pieces at home to defend.', why: 'He did the opposite. The rook on a8 and the bishop on c8 were the last pieces to move, and both went to the kingside.' },
+      ],
+      hints: ['Which black pieces cover c7 and d6?'],
+    },
+    {
+      kind: 'reason', title: 'In your own words', orient: 'b',
+      fen: before(19, 'b'),
+      prompt: 'This is the position before 19…g3. Explain what Black got for the pawn, and why the engine’s lower count after it did not make the sacrifice wrong.',
+      ideas: [
+        { label: 'The squares f4 and h4 for the knights', keywords: ['f4', 'h4', 'knight', 'squares'] },
+        { label: 'The g-file for the rook', keywords: ['g-file', 'rook', 'g7'] },
+        { label: 'The diagonal to e3 for the dark-squared bishop', keywords: ['bishop', 'diagonal', 'g5', 'e3', 'dark'] },
+        { label: 'The attack arrives later than the engine looks', keywords: ['later', 'long', 'horizon', 'moves away', 'not yet', 'eight', 'ten'] },
+        { label: 'White has to find exact moves and Black’s are easy', keywords: ['exact', 'easy', 'hard', 'difficult', 'one slow move', 'mistake', 'accurate'] },
+      ],
+      model: 'The pawn cleared f4, so Black’s knights got the squares f4 and h4, his rook got the g-file, and his dark-squared bishop got a diagonal from g5 to e3 that had been blocked by his own pawn. The engine rated the position slightly better for White afterwards because the attack was still many moves from arriving. But from then on Black’s moves were easy to find and White needed exact defence, and one slow move, 23.Nb1, was enough to lose.',
+    },
+    {
+      kind: 'review', title: 'What to keep',
+      principle: 'A long attack is built on a locked centre and a pawn chain that points at the king. Bring every piece, by routes that hold the other wing on the way, and break through only when the last one has arrived.',
+      points: [
+        'The pawn chain tells you the wing. Attack where it points and where you have more room.',
+        'Find the opponent’s entry squares on the other wing, and route your attacking pieces through the squares that guard them.',
+        'A pawn is well spent if it gives two or three of your pieces squares they did not have.',
+        'Bring the worst piece into the attack before breaking through.',
+        'Watch for the one move that would let the opponent exchange your best attacker, and stop it.',
+      ],
+      exceptions: [
+        'This needs a locked centre. If the opponent can open the middle of the board, a wing attack that takes fifteen moves will not be given fifteen moves.',
+        'By the engine’s count White was not worse until move 23, and with 23.Nd1 the game was level. The attack was dangerous, not winning. Play it knowing that, and keep the other wing covered.',
+      ],
+    },
+  ],
+  misconceptions: [
+    { myth: 'An attack has to be quick or it fails.', reality: 'Black’s pawn reached g5 on move 12 and the first piece landed on g2 on move 34. The attack worked because the centre was locked and the king had nowhere to go.' },
+    { myth: 'If the engine says the other side is better, the attack is unsound.', reality: 'The engine had White slightly better until move 22, and then two pawns worse after one natural-looking move. Its count was right each time. It measures the position, not how hard the next ten moves are to find.' },
+    { myth: 'Pieces that defend cannot attack.', reality: 'The rook on f7 guarded the seventh rank for sixteen moves and then went to g7. The bishop on f8 guarded d6 and then went to e3. Each defended on the way to its attacking square.' },
+  ],
+  takeaways: [
+    'The chain points to your wing.',
+    'Route attackers through defending squares.',
+    'A pawn for squares.',
+    'Bring the worst piece.',
+    'Stop his one freeing move.',
+  ],
+  practice: { themes: ['master-long-attack'], count: 6, note: 'Positions from three published games decided by an attack on the king: this one, Johner against Nimzowitsch (1926), and Lasker against Bauer (1889), where the attack broke through at once and was not a long one. In each position the engine rates the move played as its best or as good as its best, and at most three moves are that good. The positions are not explained by hand: after your answer you see the engine’s line and its best other move.' },
+  related: ['b4-m2-kid', 'b3-m3-pawn-storm', 'b5-m1-initiative'],
+});

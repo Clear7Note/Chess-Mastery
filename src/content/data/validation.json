@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T18:37:33.708Z",
+ "generatedAt": "2026-12-11T20:44:22.459Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -724,6 +724,46 @@
    "checks": 9
   },
   "b4-m6-transition": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "b5-m1-stages": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 9
+  },
+  "b5-m1-restraint": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b5-m1-initiative": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 14
+  },
+  "b5-m1-domination": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 5
+  },
+  "b5-m1-second-front": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 7
+  },
+  "b5-m1-concessions": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 6
+  },
+  "b5-m1-closed": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 15
+  },
+  "b5-m1-long-attack": {
    "errors": 0,
    "warnings": 0,
    "checks": 10

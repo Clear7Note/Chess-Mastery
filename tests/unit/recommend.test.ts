@@ -167,7 +167,8 @@ describe('endgame lessons of stage 2 are followed by playing their positions out
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band === 1).map((l) => l.id)) }))).toBe(2);
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 2).map((l) => l.id)) }))).toBe(3);
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 3).map((l) => l.id)) }))).toBe(4);
+    expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 4).map((l) => l.id)) }))).toBe(5);
     // with every written lesson finished, the learner stays in the last stage that has lessons
-    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(4);
+    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(5);
   });
 });

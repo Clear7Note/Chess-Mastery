@@ -1949,6 +1949,270 @@
    "lessons": [
     "b4-m6-transition"
    ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7 12.Nbd2 Nc6 13.d5 Nd8 14.a4 Rb8 15.axb5 axb5 16.b4 Nb7 17.Nf1 Bd7 18.Be3 Ra8 19.Qd2 Rfc8 20.Bd3 g6 21.Ng3 Bf8": {
+   "plies": 42,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "C98",
+   "name": "Ruy Lopez: Closed, Chigorin Defense",
+   "namedAt": 24,
+   "lessons": [
+    "b5-m1-stages"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7 12.Nbd2 Nc6 13.d5 Nd8 14.a4 Rb8 15.axb5 axb5 16.b4 Nb7 17.Nf1 Bd7 18.Be3 Ra8 19.Qd2 Rfc8 20.Bd3 g6 21.Ng3 Bf8 22.Ra2 c4 23.Bb1 Qd8 24.Ba7 Ne8 25.Bc2 Nc7 26.Rea1 Qe7 27.Bb1 Be8 28.Ne2 Nd8 29.Nh2 Bg7 30.f4 f6 31.f5 g5 32.Bc2 Bf7 33.Ng3 Nb7 34.Bd1 h6 35.Bh5 Qe8 36.Qd1 Nd8 37.Ra3 Kf8 38.R1a2 Kg8 39.Ng4 Kf8 40.Ne3 Kg8 41.Bxf7+ Nxf7 42.Qh5 Nd8 43.Qg6 Kf8 44.Nh5": {
+   "plies": 87,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "C98",
+   "name": "Ruy Lopez: Closed, Chigorin Defense",
+   "namedAt": 24,
+   "lessons": [
+    "b5-m1-stages"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7 12.Nbd2 Nc6 13.d5 Nd8 14.a4 Rb8 15.axb5 axb5 16.b4 Nb7 17.Nf1 Bd7 18.Be3 Ra8 19.Qd2 Rfc8 20.Bd3 g6 21.Ng3 Bf8 22.Ra2 c4 23.Bb1 Qd8": {
+   "plies": 46,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "C98",
+   "name": "Ruy Lopez: Closed, Chigorin Defense",
+   "namedAt": 24,
+   "lessons": [
+    "b5-m1-stages"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 c5 6.Nf3 Nc6 7.O-O Bxc3 8.bxc3 d6 9.Nd2 b6 10.Nb3 e5 11.f4 e4 12.Be2": {
+   "plies": 23,
+   "followed": 11,
+   "lastKnown": 16,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 16,
+   "lessons": [
+    "b5-m1-restraint"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 c5 6.Nf3 Nc6 7.O-O Bxc3 8.bxc3 d6 9.Nd2 b6 10.Nb3 e5 11.f4 e4 12.Be2 Qd7 13.h3 Ne7 14.Qe1 h5 15.Bd2 Qf5 16.Kh2 Qh7 17.a4 Nf5 18.g3 a5": {
+   "plies": 36,
+   "followed": 11,
+   "lastKnown": 16,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 16,
+   "lessons": [
+    "b5-m1-restraint"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 O-O 5.Bd3 c5 6.Nf3 Nc6 7.O-O Bxc3 8.bxc3 d6 9.Nd2 b6 10.Nb3 e5 11.f4 e4 12.Be2 Qd7 13.h3 Ne7 14.Qe1": {
+   "plies": 27,
+   "followed": 11,
+   "lastKnown": 16,
+   "eco": "E41",
+   "name": "Nimzo-Indian Defense: Rubinstein System, Hübner Variation",
+   "namedAt": 16,
+   "lessons": [
+    "b5-m1-restraint"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.a3 Bb7 5.Nc3 Ne4 6.Nxe4 Bxe4 7.Nd2 Bg6 8.g3 Nc6 9.e3 a6 10.b4 b5 11.cxb5 axb5 12.Bb2 Na7 13.h4 h6": {
+   "plies": 26,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "E12",
+   "name": "Queen's Indian Defense: Kasparov-Petrosian Variation, Andersson Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-initiative"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.a3 Bb7 5.Nc3 Ne4 6.Nxe4 Bxe4 7.Nd2 Bg6 8.g3 Nc6 9.e3 a6 10.b4 b5 11.cxb5 axb5 12.Bb2 Na7 13.h4 h6 14.d5 exd5 15.Bg2 c6 16.O-O f6 17.Re1 Be7 18.Qg4 Kf7 19.h5 Bh7 20.e4 dxe4 21.Bxe4 Bxe4 22.Nxe4 Nc8 23.Rad1 Ra7 24.Nxf6 gxf6 25.Qg6+ Kf8 26.Bc1 d5 27.Rd4 Nd6 28.Rg4 Nf7 29.Bxh6+ Ke8 30.Bg7": {
+   "plies": 59,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "E12",
+   "name": "Queen's Indian Defense: Kasparov-Petrosian Variation, Andersson Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-initiative"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.a3 Bb7 5.Nc3 Ne4 6.Nxe4 Bxe4 7.Nd2 Bg6 8.g3 Nc6 9.e3 a6 10.b4 b5 11.cxb5 axb5 12.Bb2 Na7 13.h4 h6 14.d5 exd5 15.Bg2 c6": {
+   "plies": 30,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "E12",
+   "name": "Queen's Indian Defense: Kasparov-Petrosian Variation, Andersson Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-initiative"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.g3 Bb7 5.Bg2 Be7 6.Nc3 O-O 7.O-O d5 8.Ne5 c6 9.cxd5 cxd5 10.Bf4 a6 11.Rc1 b5 12.Qb3 Nc6 13.Nxc6 Bxc6 14.h3 Qd7 15.Kh2": {
+   "plies": 29,
+   "followed": 11,
+   "lastKnown": 14,
+   "eco": "E18",
+   "name": "Queen's Indian Defense: Classical Variation, Traditional Variation, Nimzowitsch Line",
+   "namedAt": 14,
+   "lessons": [
+    "b5-m1-domination"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.g3 Bb7 5.Bg2 Be7 6.Nc3 O-O 7.O-O d5 8.Ne5 c6 9.cxd5 cxd5 10.Bf4 a6 11.Rc1 b5 12.Qb3 Nc6 13.Nxc6 Bxc6 14.h3 Qd7 15.Kh2 Nh5 16.Bd2 f5 17.Qd1 b4 18.Nb1 Bb5": {
+   "plies": 36,
+   "followed": 11,
+   "lastKnown": 14,
+   "eco": "E18",
+   "name": "Queen's Indian Defense: Classical Variation, Traditional Variation, Nimzowitsch Line",
+   "namedAt": 14,
+   "lessons": [
+    "b5-m1-domination"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 b6 4.g3 Bb7 5.Bg2 Be7 6.Nc3 O-O 7.O-O d5 8.Ne5 c6 9.cxd5 cxd5 10.Bf4 a6 11.Rc1 b5 12.Qb3 Nc6 13.Nxc6 Bxc6 14.h3 Qd7 15.Kh2 Nh5 16.Bd2 f5 17.Qd1 b4 18.Nb1 Bb5 19.Rg1 Bd6 20.e4": {
+   "plies": 39,
+   "followed": 11,
+   "lastKnown": 14,
+   "eco": "E18",
+   "name": "Queen's Indian Defense: Classical Variation, Traditional Variation, Nimzowitsch Line",
+   "namedAt": 14,
+   "lessons": [
+    "b5-m1-domination"
+   ]
+  },
+  "1.Nf3 d5 2.c4 e6 3.b3 Nf6 4.Bb2 Be7 5.e3 O-O 6.Nc3 c5 7.cxd5 Nxd5 8.Nxd5 exd5 9.d4 cxd4 10.Qxd4 Bf6 11.Qd2 Nc6 12.Be2 Be6 13.O-O Bxb2 14.Qxb2 Qa5 15.Rfd1 Rfd8 16.Rd2 Rd7 17.Rad1 Rad8 18.h3 h6": {
+   "plies": 36,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "A13",
+   "name": "English Opening: Agincourt Defense",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-second-front"
+   ]
+  },
+  "1.Nf3 d5 2.c4 e6 3.b3 Nf6 4.Bb2 Be7 5.e3 O-O 6.Nc3 c5 7.cxd5 Nxd5 8.Nxd5 exd5 9.d4 cxd4 10.Qxd4 Bf6 11.Qd2 Nc6 12.Be2 Be6 13.O-O Bxb2 14.Qxb2 Qa5 15.Rfd1 Rfd8 16.Rd2 Rd7 17.Rad1 Rad8 18.h3 h6 19.Ne5 Nxe5 20.Qxe5 Qc5 21.Bf3 b6 22.Qb2 Re8 23.Qe5 Red8 24.Rd4 a5 25.g4 Qc6 26.g5 hxg5 27.Qxg5 f6 28.Qg6 Bf7 29.Qg3 f5 30.Qg5 Qe6 31.Kh1 Qe5 32.Rg1 Rf8 33.Qh6 Rb8 34.Rh4 Kf8 35.Qh8+ Bg8 36.Rf4 Rbb7 37.Rg5 Rf7 38.Qh5 Qa1+ 39.Kg2 g6 40.Qxg6 Bh7 41.Qd6+ Rbe7 42.Qd8+": {
+   "plies": 83,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "A13",
+   "name": "English Opening: Agincourt Defense",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-second-front"
+   ]
+  },
+  "1.Nf3 d5 2.c4 e6 3.b3 Nf6 4.Bb2 Be7 5.e3 O-O 6.Nc3 c5 7.cxd5 Nxd5 8.Nxd5 exd5 9.d4 cxd4 10.Qxd4 Bf6 11.Qd2 Nc6 12.Be2 Be6 13.O-O Bxb2 14.Qxb2 Qa5 15.Rfd1 Rfd8 16.Rd2 Rd7 17.Rad1 Rad8 18.h3 h6 19.Ne5 Nxe5 20.Qxe5 Qc5 21.Bf3 b6 22.Qb2 Re8 23.Qe5 Red8 24.Rd4 a5": {
+   "plies": 48,
+   "followed": 10,
+   "lastKnown": 10,
+   "eco": "A13",
+   "name": "English Opening: Agincourt Defense",
+   "namedAt": 10,
+   "lessons": [
+    "b5-m1-second-front"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 c5 4.d5 exd5 5.cxd5 d6 6.Nc3 g6 7.Nd2 Nbd7 8.e4 Bg7 9.Be2 O-O 10.O-O Re8 11.Qc2": {
+   "plies": 21,
+   "followed": 13,
+   "lastKnown": 20,
+   "eco": "A77",
+   "name": "Benoni Defense: Classical Variation, Czerniak Defense, Tal Line",
+   "namedAt": 20,
+   "lessons": [
+    "b5-m1-concessions"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 c5 4.d5 exd5 5.cxd5 d6 6.Nc3 g6 7.Nd2 Nbd7 8.e4 Bg7 9.Be2 O-O 10.O-O Re8 11.Qc2 Nh5 12.Bxh5 gxh5 13.Nc4 Ne5 14.Ne3 Qh4 15.Bd2 Ng4 16.Nxg4 hxg4 17.Bf4 Qf6 18.g3 Bd7 19.a4 b6 20.Rfe1 a6 21.Re2 b5 22.Rae1 Qg6 23.b3 Re7 24.Qd3 Rb8 25.axb5 axb5 26.b4 c4 27.Qd2 Rbe8 28.Re3 h5 29.R3e2 Kh7 30.Re3 Kg8 31.R3e2 Bxc3 32.Qxc3 Rxe4 33.Rxe4 Rxe4 34.Rxe4 Qxe4 35.Bh6 Qg6 36.Bc1 Qb1 37.Kf1 Bf5 38.Ke2 Qe4+ 39.Qe3 Qc2+ 40.Qd2 Qb3 41.Qd4 Bd3+": {
+   "plies": 82,
+   "followed": 13,
+   "lastKnown": 20,
+   "eco": "A77",
+   "name": "Benoni Defense: Classical Variation, Czerniak Defense, Tal Line",
+   "namedAt": 20,
+   "lessons": [
+    "b5-m1-concessions"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3 c5 4.d5 exd5 5.cxd5 d6 6.Nc3 g6 7.Nd2 Nbd7 8.e4 Bg7 9.Be2 O-O 10.O-O Re8 11.Qc2 Nh5 12.Bxh5 gxh5": {
+   "plies": 24,
+   "followed": 13,
+   "lastKnown": 20,
+   "eco": "A77",
+   "name": "Benoni Defense: Classical Variation, Czerniak Defense, Tal Line",
+   "namedAt": 20,
+   "lessons": [
+    "b5-m1-concessions"
+   ]
+  },
+  "1.d4 d5 2.c4 c6 3.Nf3 e6 4.Bg5 Be7 5.Bxe7 Qxe7 6.Nbd2 f5 7.e3 Nd7 8.Bd3 Nh6 9.O-O O-O 10.Qc2 g6 11.Rab1 Nf6 12.Ne5 Nf7 13.f4 Bd7 14.Ndf3 Rfd8 15.b4 Be8 16.Rfc1 a6 17.Qf2 Nxe5 18.Nxe5 Nd7 19.Nf3 Rac8": {
+   "plies": 38,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "D11",
+   "name": "Slav Defense: Modern Line",
+   "namedAt": 5,
+   "lessons": [
+    "b5-m1-closed"
+   ]
+  },
+  "1.d4 d5 2.c4 c6 3.Nf3 e6 4.Bg5 Be7 5.Bxe7 Qxe7 6.Nbd2 f5 7.e3 Nd7 8.Bd3 Nh6 9.O-O O-O 10.Qc2 g6 11.Rab1 Nf6 12.Ne5 Nf7 13.f4 Bd7 14.Ndf3 Rfd8 15.b4 Be8 16.Rfc1 a6 17.Qf2 Nxe5 18.Nxe5 Nd7 19.Nf3 Rac8 20.c5 Nf6 21.a4 Ng4 22.Qe1 Nh6 23.h3 Nf7 24.g4 Bd7 25.Rc2 Kh8 26.Rg2 Rg8 27.g5 Qd8 28.h4 Kg7 29.h5 Rh8 30.Rh2 Qc7 31.Qc3 Qd8 32.Kf2 Qc7 33.Rbh1 Rcg8 34.Qa1 Rb8 35.Qa3 Rbg8 36.b5 axb5 37.h6+ Kf8 38.axb5 Ke7 39.b6 Qb8 40.Ra1 Rc8 41.Qb4 Rhd8 42.Ra7 Kf8 43.Rh1 Be8 44.Rha1 Kg8 45.R1a4 Kf8 46.Qa3 Kg8 47.Kg3 Bd7 48.Kh4 Kh8 49.Qa1 Kg8 50.Kg3 Kf8 51.Kg2 Be8": {
+   "plies": 102,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "D11",
+   "name": "Slav Defense: Modern Line",
+   "namedAt": 5,
+   "lessons": [
+    "b5-m1-closed"
+   ]
+  },
+  "1.d4 d5 2.c4 c6 3.Nf3 e6 4.Bg5 Be7 5.Bxe7 Qxe7 6.Nbd2 f5 7.e3 Nd7 8.Bd3 Nh6 9.O-O O-O 10.Qc2 g6 11.Rab1 Nf6 12.Ne5 Nf7 13.f4 Bd7 14.Ndf3 Rfd8 15.b4 Be8 16.Rfc1 a6 17.Qf2 Nxe5 18.Nxe5 Nd7 19.Nf3 Rac8 20.c5 Nf6 21.a4 Ng4 22.Qe1 Nh6 23.h3 Nf7 24.g4 Bd7 25.Rc2 Kh8 26.Rg2 Rg8 27.g5 Qd8 28.h4 Kg7 29.h5 Rh8 30.Rh2 Qc7 31.Qc3 Qd8 32.Kf2 Qc7 33.Rbh1 Rcg8 34.Qa1 Rb8 35.Qa3 Rbg8 36.b5 axb5": {
+   "plies": 72,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "D11",
+   "name": "Slav Defense: Modern Line",
+   "namedAt": 5,
+   "lessons": [
+    "b5-m1-closed"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Be3 f5 11.f3 f4 12.Bf2 g5 13.Nd3": {
+   "plies": 25,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System, Neo-Classical Line",
+   "namedAt": 19,
+   "lessons": [
+    "b5-m1-long-attack"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Be3 f5 11.f3 f4 12.Bf2 g5 13.Nd3 Nf6 14.c5 Ng6 15.Rc1 Rf7 16.Rc2 Bf8 17.cxd6 cxd6 18.Qd2 g4 19.Rfc1 g3 20.hxg3 fxg3 21.Bxg3 Nh5 22.Bh2 Be7 23.Nb1 Bd7 24.Qe1 Bg5 25.Nd2 Be3+ 26.Kh1 Qg5 27.Bf1 Raf8 28.Rd1": {
+   "plies": 55,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System, Neo-Classical Line",
+   "namedAt": 19,
+   "lessons": [
+    "b5-m1-long-attack"
+   ]
+  },
+  "1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nf3 O-O 6.Be2 e5 7.O-O Nc6 8.d5 Ne7 9.Ne1 Nd7 10.Be3 f5 11.f3 f4 12.Bf2 g5 13.Nd3 Nf6 14.c5 Ng6 15.Rc1 Rf7 16.Rc2 Bf8 17.cxd6 cxd6 18.Qd2 g4 19.Rfc1": {
+   "plies": 37,
+   "followed": 24,
+   "lastKnown": 24,
+   "eco": "E98",
+   "name": "King's Indian Defense: Orthodox Variation, Classical System, Neo-Classical Line",
+   "namedAt": 19,
+   "lessons": [
+    "b5-m1-long-attack"
+   ]
   }
  }
 }

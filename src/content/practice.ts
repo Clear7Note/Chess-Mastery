@@ -5,6 +5,7 @@
 import { endgameOfTheme } from './endgames';
 import data from './data/practice.generated.json';
 import imported from './data/practice.imported.json';
+import master from './data/master.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -19,8 +20,8 @@ import { FORMATIONS, type CentreType, type FormationId } from '../chess/formatio
 export interface Puzzle {
   id: string; fen: string; solution: string[]; themes: string[]; rating: number; plies: number;
   pre?: { fen: string; blunder: string; safe: string; evalBefore: number };
-  /** generated: from an engine-simulated game. composed: built around one pattern. lichess: imported from the Lichess puzzle database. */
-  source: 'generated' | 'composed' | 'lichess';
+  /** generated: from an engine-simulated game. composed: built around one pattern. lichess: imported from the Lichess puzzle database. game: from a published master game. */
+  source: 'generated' | 'composed' | 'lichess' | 'game';
   /**
    * positional: a quiet position in which one move that is neither a capture nor a check is clearly best.
    * defence: nothing is to be won; one move holds the position and every other move is at least two pawns worse.
@@ -37,8 +38,14 @@ export interface Puzzle {
    *   the points of material, and `threat` what the opponent would play if the mover passed (see scripts/add-practical-practice.ts).
    * unbal: the two sides have different kinds of material within two points of each other, the engine has the game within
    *   1.5 pawns of level, and one move is at least half a pawn better than the rest without changing the material.
+   * master: a position from a published master game in which the engine rates the move played as its first choice or
+   *   within 0.15 of a pawn of it, and at most three moves are within 0.3 of a pawn of the best (see
+   *   scripts/add-master-practice.ts); `game` says which game and where, `alt` is the best other move and `gap` how far
+   *   behind the move played it is (a little below zero when the engine puts it first).
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master';
+  /** master only: the id of the game in the published scores, and the number of half-moves played before the position */
+  game?: { id: string; ply: number };
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -187,6 +194,11 @@ export const CASH: CashPosition[] = raw.cash ?? [];
 export const ASKS: AsksPosition[] = raw.asks ?? [];
 export const UNBAL: Puzzle[] = raw.unbal ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
+/** positions from published master games (stage 5): the engine rates the move played with its best */
+export interface MasterGame { id: string; white: string; black: string; event: string; source: string }
+const masterRaw = master as unknown as { note: string; games: MasterGame[]; items: Puzzle[] };
+export const MASTER: Puzzle[] = masterRaw.items;
+export const MASTER_GAME: Record<string, MasterGame> = Object.fromEntries(masterRaw.games.map((g) => [g.id, g]));
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
   'open-file': 'Rooks and open files', outpost: 'Outposts', 'weak-pawn': 'Pressure on a weak pawn', 'passed-pawn': 'Passed pawns',
@@ -432,9 +444,62 @@ const pairsOf = <T,>(xs: T[], yes: (x: T) => boolean) => 2 * Math.min(xs.filter(
 export const pracPoolSize = (t: PracDrill) => (t === 'prac-asks' ? ASKS_REST.length : t === 'prac-problems' ? ASKS_WORSE.length : t === 'prac-unbal' ? UNBAL.length : t === 'prac-hold' ? HOLD.length
   : t === 'prac-cash' ? pairsOf(CASH, (c) => c.cash) : pairsOf(CRIT, (c) => c.one));
 
+// ---- master games (stage 5, expert strategy) ----
+/**
+ * One drill for each lesson of the expert strategy module, and one of every position together. A plan cannot be tested
+ * in one move, so these drills do the nearest thing: they take the published games in which the idea decided the play
+ * and ask for the moves on which the master and the engine agree. Which games belong to which idea is the author's
+ * choice (MASTER_GAMES); that the engine rates the move played with its best is checked by program.
+ */
+export const MASTER_MIXED_THEME = 'master-moves';
+export const MASTER_DRILLS = ['master-stages', 'master-restraint', 'master-initiative', 'master-domination', 'master-second-front', 'master-concessions', 'master-closed', 'master-long-attack', MASTER_MIXED_THEME] as const;
+export type MasterDrill = (typeof MASTER_DRILLS)[number];
+export const isMasterDrill = (t: string): t is MasterDrill => (MASTER_DRILLS as readonly string[]).includes(t);
+export const MASTER_GAMES: Record<Exclude<MasterDrill, typeof MASTER_MIXED_THEME>, string[]> = {
+  'master-stages': ['karpov-unzicker-1974', 'fischer-spassky-6', 'capablanca-tartakower'],
+  'master-restraint': ['johner-nimzowitsch-1926', 'reshevsky-petrosian', 'karpov-kasparov-16'],
+  'master-initiative': ['kasparov-andersson-1981', 'karpov-kasparov-16', 'opera'],
+  'master-domination': ['samisch-nimzowitsch-1923', 'winter-capablanca', 'karpov-kasparov-16'],
+  'master-second-front': ['botvinnik-zagoriansky-1943', 'fischer-petrosian-7', 'flohr-botvinnik-6', 'rubinstein-lasker'],
+  'master-concessions': ['spassky-fischer-3', 'fischer-petrosian-7'],
+  'master-closed': ['capablanca-treybal-1929', 'johner-nimzowitsch-1926', 'karpov-unzicker-1974'],
+  'master-long-attack': ['taimanov-najdorf-1953', 'johner-nimzowitsch-1926', 'lasker-bauer'],
+};
+export const MASTER_LABEL: Record<MasterDrill, string> = {
+  'master-stages': 'Master games: plans in stages', 'master-restraint': 'Master games: prevention', 'master-initiative': 'Master games: the initiative', 'master-domination': 'Master games: domination',
+  'master-second-front': 'Master games: the second weakness', 'master-concessions': 'Master games: structural concessions', 'master-closed': 'Master games: closed positions', 'master-long-attack': 'Master games: the attack on the king',
+  [MASTER_MIXED_THEME]: 'Find the master’s move',
+};
+const surname = (name: string) => (name.includes(' and ') ? `the ${name}` : name.split(' ').slice(-1)[0]);
+const gameShort = (id: string) => { const g = MASTER_GAME[id]; return g ? `${surname(g.white)} against ${surname(g.black)}, ${(g.event.match(/\b(1[5-9]|20)\d\d\b/) ?? [''])[0]}`.replace(/, $/, '') : id; };
+/** "Karpov against Unzicker, 1974; Fischer against Spassky, 1972": the games of a drill that have positions in the set */
+export const masterGamesText = (t: MasterDrill): string => (t === MASTER_MIXED_THEME ? Object.keys(MASTER_GAME) : MASTER_GAMES[t].filter((id) => MASTER.some((p) => p.game?.id === id))).map(gameShort).join('; ');
+export const MASTER_BLURB: Record<MasterDrill, string> = {
+  'master-stages': 'Positions from games won by a plan in several stages. In each one the engine rates the move played as its best, or as good as its best. Find it.',
+  'master-restraint': 'Positions from games decided by prevention: the opponent’s plan was stopped before it started. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-initiative': 'Positions from games in which material was given for time and never taken back. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-domination': 'Positions from games won by taking the opponent’s moves away. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-second-front': 'Positions from games in which one weakness was not enough and a second had to be made. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-concessions': 'Positions from games in which the pawn structure was spent on purpose, or one advantage was changed into another. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-closed': 'Positions from games with a closed centre and long manoeuvres. In each one the engine rates the move played as its best, or as good as its best.',
+  'master-long-attack': 'Positions from games decided by an attack on the king: two that were built over many moves, and one that broke through at once. In each one the engine rates the move played as its best, or as good as its best.',
+  [MASTER_MIXED_THEME]: 'Every position of the master-games set, from all of the published games the course uses. You are told the game and the move number. The engine rates the move played as its best, or as good as its best. Find it.',
+};
+/** how many published games the positions of a drill come from */
+export const masterGameCount = (t: MasterDrill) => new Set(masterPool(t).map((p) => p.game?.id)).size;
+export const masterPool = (t: MasterDrill): Puzzle[] => (t === MASTER_MIXED_THEME ? MASTER : MASTER.filter((p) => !!p.game && MASTER_GAMES[t].includes(p.game.id)));
+export const masterPoolSize = (t: MasterDrill) => masterPool(t).length;
+const ORDINAL = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
+/** "Anatoly Karpov against Wolfgang Unzicker, Olympiad, Nice 1974, before White’s 24th move" */
+export function masterWhere(p: Puzzle): string {
+  const g = p.game ? MASTER_GAME[p.game.id] : undefined;
+  if (!g || !p.game) return 'A position from a published game';
+  return `${g.white} against ${g.black}, ${g.event.replace(/\s*\(.*\)$/, '')}, before ${p.game.ply % 2 === 0 ? 'White' : 'Black'}’s ${ORDINAL(Math.floor(p.game.ply / 2) + 1)} move`;
+}
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -503,7 +568,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

@@ -3,8 +3,9 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 4 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Bands 5–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
- * until their lessons are written.
+ * Band 5 is partly written: its first module (expert strategy) has lessons, and the rest is an outline.
+ * Bands 6 and 7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked
+ * "outlined" until their lessons are written.
  */
 export const BANDS: BandDef[] = [
   {
@@ -64,7 +65,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Understands the plans of the main structures', 'Judges compensation sensibly', 'Converts sustained pressure'],
   },
   {
-    id: 5, range: '1800 → 2000', from: 1800, to: 2000, title: 'Expert-level thinking', status: 'outlined',
+    id: 5, range: '1800 → 2000', from: 1800, to: 2000, title: 'Expert-level thinking', status: 'partial',
     tagline: 'Multi-stage plans, deep prophylaxis, the two-weaknesses principle and technical endgame mastery.',
     prerequisites: ['Band 4 competencies'],
     objectives: ['Plan across several stages', 'Think prophylactically by default', 'Weigh initiative against material', 'Convert small advantages with technique', 'Explain complex strategic decisions in words'],
@@ -297,7 +298,16 @@ export const MODULES: ModuleDef[] = [
     ch('Transitioning into favourable endings', 'The same extra pawn wins one ending and draws another. Which pieces to keep, which to exchange, and counting the pawn ending before entering it.', 'b4-m6-transition', ['endgame.transition']),
   ]),
 
-  m('b5-m1', 5, 1, 'Expert strategy', 'Plans in stages and prevention by default.', outline(['Multi-stage planning', 'Deep prophylaxis', 'Dynamic compensation; initiative versus material', 'Domination', 'The principle of two weaknesses', 'Pawn transformations and structural concessions', 'Manoeuvring in closed positions', 'Long-term king attacks'])),
+  m('b5-m1', 5, 1, 'Expert strategy', 'Plans in stages and prevention by default.', [
+    ch('Multi-stage planning', 'A plan is a list of jobs in an order. Karpov against Unzicker, 1974: close the one open file, cramp the other wing, and only then open the game.', 'b5-m1-stages', ['strategy.stages']),
+    ch('Deep prophylaxis', 'Prevention as the whole plan. Johner against Nimzowitsch, 1926: a queen walks to h7 to stop a pawn advance, and the attack grows out of the squares the prevention took.', 'b5-m1-restraint', ['strategy.restraint']),
+    ch('Dynamic compensation; initiative versus material', 'A pawn for the opponent’s development, and then a piece to keep him from catching up. Kasparov against Andersson, 1981, with the engine’s count at each step.', 'b5-m1-initiative', ['strategy.initiative-material']),
+    ch('Domination', 'Winning by taking away moves. Sämisch against Nimzowitsch, 1923: a piece is given for two pawns, and twenty-five moves in White has nothing left that does not lose something.', 'b5-m1-domination', ['strategy.domination']),
+    ch('The principle of two weaknesses', 'One weakness, fully defended, ties down its defenders. Botvinnik against Zagoriansky, 1943: the pawn advance that makes a second one on the other wing.', 'b5-m1-second-front', ['strategy.second-front']),
+    ch('Pawn transformations and structural concessions', 'Spending the pawn structure on purpose. Spassky against Fischer, 1972, game 3: a knight on the rim, doubled pawns accepted, and what they bought.', 'b5-m1-concessions', ['strategy.concessions']),
+    ch('Manoeuvring in closed positions', 'When nothing can be attacked quickly. Capablanca against Treybal, 1929: both wings closed in turn, one file kept, and a knight walked to the square that wins.', 'b5-m1-closed', ['strategy.closed-manoeuvring']),
+    ch('Long-term king attacks', 'An attack that takes twenty moves to arrive. Taimanov against Najdorf, 1953: every piece brought to the kingside by a route that holds the other wing on the way.', 'b5-m1-long-attack', ['strategy.long-attack']),
+  ]),
   m('b5-m2', 5, 2, 'Expert calculation and defence', 'Discipline under pressure.', outline(['Calculation discipline', 'Defensive resourcefulness', 'Evaluating unclear positions', 'Critical transitions', 'Converting small advantages'])),
   m('b5-m3', 5, 3, 'Preparation and technique', 'Openings from understanding; endgames to mastery.', outline(['Opening preparation from middlegame understanding', 'Technical endgame mastery', 'Time management and decision quality'])),
 

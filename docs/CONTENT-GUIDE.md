@@ -86,6 +86,8 @@ Every step may set `fen`. It can be a FEN string or a move list from the startin
 
 **A position from a real game needs a published score.** Add the score and its source to `tests/fixtures/games/published.json` and the lesson steps to the table in `tests/unit/game-scores.test.ts`, which checks that every position those steps show occurs in the game.
 
+**Practice from published games.** `scripts/add-master-practice.ts` reads the same file and keeps the positions in which the engine rates the move played with its best and few other moves are as good (the rules are at the top of the script). After adding a game, mine it and merge (`--mine`, then `--merge`); `--check` replays every stored position against the scores, and `tests/unit/master-practice.test.ts` does the same in the test run. To put a game under the drill of an idea, add its id to `MASTER_GAMES` in `src/content/practice.ts`. That grouping is a judgement, so the drill’s description must say what the games have in common in words that are true of every game listed. Nothing in this set explains a move: do not add hand-written reasons to it without checking each one against the engine’s lines.
+
 **A step without `fen` continues from where the previous step ended**, after its accepted move and any reply. This is how a multi-move exercise is written. If a step needs to go back to an earlier position (for example a calculation step about a move that was just played), give it an explicit `fen`.
 
 `orient: 'b'` shows the board from Black's side.

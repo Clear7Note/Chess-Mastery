@@ -9,7 +9,7 @@ import { describeDefence, METHOD_NAME } from '../../chess/defence';
 import { describeAttackMove } from '../../chess/attack';
 import { formationLead, formationSquares, planOfMover } from '../../chess/formations';
 import { deficitText, unlikeText } from '../../chess/materialText';
-import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
+import { MASTER_GAME, conceptOf, mainTheme, masterWhere, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
 import { formatScore, scoreFor } from '../../engine/uci';
@@ -143,6 +143,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const psac = puzzle.kind === 'psac';
   const hold = puzzle.kind === 'hold';
   const unbal = puzzle.kind === 'unbal';
+  const master = puzzle.kind === 'master';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -174,6 +175,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     `You are ahead in material and need nothing more. Ask what ${solver === 'w' ? 'Black' : 'White'} would do if it were his move: his one active idea is the thing to stop.`,
     `The move is quiet, neither a capture nor a check, and it is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : master ? [
+    `This is a position from a real game, and the move is not a recapture and does not save an attacked piece. Ask the questions of the lesson: what does ${solver === 'w' ? 'Black' : 'White'} want to do next, which of your pieces is doing least, and which pawn move would change the position?`,
+    `The move is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**${/x/.test(solutionSan[0] ?? '') ? ', and it is a capture' : /\+/.test(solutionSan[0] ?? '') ? ', and it gives check' : ', and it is neither a capture nor a check'}.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : unbal ? [
     `${unlikeText(puzzle.fen)}. Ask what each kind of piece wants. Rooks want open files and exchanges. Bishops and knights want squares where nothing can attack them. A queen wants loose pieces and an open king.`,
     `The move does not change the material. It is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
@@ -199,8 +204,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
     if (!(hold && done && puzzle.threat)) return null;
@@ -270,6 +275,15 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 100) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Extra material wins only if the other side gets nothing for it.
                   </p>
                 )}
+                {master && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="master-why">
+                    <b>The move played in the game:</b> <span className="san">{solutionSan[0]}</span>, in {masterWhere(puzzle).replace(/, before .*$/, '')}. After it the engine has {solver === 'w' ? 'White' : 'Black'} {Math.abs(puzzle.score ?? 0) < 30 ? 'level' : `${(puzzle.score ?? 0) > 0 ? 'better' : 'worse'} by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}`}{momentumLine && momentumLine.length > 1 ? <>, and its line runs {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {' '}{(puzzle.gap ?? 0) >= 20
+                      ? <>The best other move, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 0) / 100).toFixed(1)} of a pawn worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.</>
+                      : <>The engine rates <span className="san">{altLine.sans[0]}</span> as about equally good{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.</>}
+                    {' '}The engine’s line is its own and is not what was played in the game. Why the move is good is not explained here: compare the lines and say it in your own words.
+                  </p>
+                )}
                 {unbal && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="unbal-why">
                     <b>Unlike material:</b> {unlikeText(puzzle.fen)}. After the move the engine has {solver === 'w' ? 'White' : 'Black'} {Math.abs(puzzle.score ?? 0) < 30 ? 'level' : `${(puzzle.score ?? 0) > 0 ? 'better' : 'worse'} by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}`}, and two moves into its line the material is what it was{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. The second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 50) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Ask which side’s pieces the first move suited, and which side’s the second.
@@ -302,9 +316,11 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             )}
           </div>
         )}
-        <p className="tiny faint" style={{ margin: 0 }}>
+        <p className="tiny faint" style={{ margin: 0, overflowWrap: 'anywhere' }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : master
+              ? `Position from a published game: ${masterWhere(puzzle)}. Stockfish at depth 18 rates the move played as its first choice or within 0.15 of a pawn of it, and at most three moves in the position are within 0.3 of a pawn of the best. The move is not a recapture and does not move a piece out of attack. Not hand-explained.${puzzle.game && MASTER_GAME[puzzle.game.id] ? ` Score of the game: ${MASTER_GAME[puzzle.game.id].source}` : ''}`
             : hold
               ? 'Position from a game the engine played against itself. The mover is one to five points of material ahead. Stockfish searches at depths 12, 14 and 18 agree on a move that is neither a capture nor a check, rate the mover between 1.2 and 7 pawns better after it, and rate the second choice at least a pawn worse. The threat shown is what the engine would play for the other side if the mover passed, where passing would cost a pawn or more. Why the move works is in the lines; the program does not put it into words. Not hand-reviewed.'
             : unbal

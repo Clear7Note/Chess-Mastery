@@ -42,11 +42,19 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b4-m6-bishop-pair', 'flohr-botvinnik-6', 1, 15],
   ['b4-m6-majority', 'marshall-capablanca-1909', 8, 16],
   ['b4-m6-transition', 'marshall-capablanca-1909', 8, 9],
+  ['b5-m1-stages', 'karpov-unzicker-1974', 1, 19],
+  ['b5-m1-restraint', 'johner-nimzowitsch-1926', 1, 18],
+  ['b5-m1-initiative', 'kasparov-andersson-1981', 1, 18],
+  ['b5-m1-domination', 'samisch-nimzowitsch-1923', 1, 15],
+  ['b5-m1-second-front', 'botvinnik-zagoriansky-1943', 1, 16],
+  ['b5-m1-concessions', 'spassky-fischer-3', 1, 17],
+  ['b5-m1-closed', 'capablanca-treybal-1929', 1, 19],
+  ['b5-m1-long-attack', 'taimanov-najdorf-1953', 1, 18],
 ];
 
 describe('published game scores', () => {
   it('are legal from the first move to the last, and each names its source', () => {
-    expect(GAMES).toHaveLength(13);
+    expect(GAMES).toHaveLength(21);
     for (const g of GAMES) {
       const c = new Chess(); for (const m of sanList(g.moves)) c.move(m); // an illegal move throws
       expect(g.source, g.id).toMatch(/^https:\/\//);

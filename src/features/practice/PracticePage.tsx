@@ -20,6 +20,7 @@ import { TakeItem } from './defenceItems';
 import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
+import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
@@ -232,6 +233,17 @@ const PRAC_NOTE: Record<PracDrill, string> = {
   'prac-problems': 'In every position you are worse by 0.8 of a pawn or more, and the engine rates the two moves within a quarter of a pawn of each other. After one of them the opponent has a single reply that keeps his advantage.',
   'prac-critical': 'Half of these positions have one move that is at least 1.2 pawns better than every other, and half have at least four moves within 0.3 of a pawn of each other. Nobody is in check and the last move was not a capture.',
 };
+const MASTER_CONCEPT: Record<MasterDrill, string> = {
+  'master-stages': 'strategy.stages', 'master-restraint': 'strategy.restraint', 'master-initiative': 'strategy.initiative-material', 'master-domination': 'strategy.domination',
+  'master-second-front': 'strategy.second-front', 'master-concessions': 'strategy.concessions', 'master-closed': 'strategy.closed-manoeuvring', 'master-long-attack': 'strategy.long-attack', 'master-moves': 'strategy.stages',
+};
+const MASTER_NOTE = 'Every position is from a published game. The engine rates the move played as its first choice or within 0.15 of a pawn of it, and at most three moves in the position are within 0.3 of a pawn of the best. The move is never a plain recapture and never just moves a piece out of attack. Another move that the engine rates as good as the best also counts. Why the move is good is not explained by hand: after your answer you see the engine’s line and its best other move. Which games are grouped under which idea is the author’s choice.';
+/** the items of one master-games drill */
+function masterItems(theme: MasterDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickPuzzles({ n, pool: masterPool(theme), rating: Math.max(o.rating, 1800), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `${masterWhere(p)}. The engine rates the move played as its best, or as good as its best. Find it, or a move as good.` }));
+}
+
 /** the items of one practical decision-making drill */
 function pracItems(theme: PracDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   if (theme === 'prac-critical') return pickCrit({ n, seen: o.seen, exclude: o.exclude }).map((crit): Item => ({ key: crit.id, kind: 'crit', concept, unfamiliar: !o.seen[crit.id], showTheme: true, source, difficulty: crit.rating, crit }));
@@ -363,6 +375,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const items = pracItems(prac, n, concept && bankCovers(concept, prac) ? concept : PRAC_CONCEPT[prac], 'practice', { rating, seen });
       return { title: PRAC_LABEL[prac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PRAC_NOTE[prac] };
     }
+    const mas = themes.find(isMasterDrill);
+    if (mas) {
+      const items = masterItems(mas, n, concept && bankCovers(concept, mas) ? concept : MASTER_CONCEPT[mas], 'practice', { rating, seen });
+      return { title: MASTER_LABEL[mas], items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${mas === 'master-moves' ? `From ${masterGameCount(mas)} published games` : `The games: ${masterGamesText(mas)}`}. ${MASTER_NOTE}` };
+    }
     const frm = themes.find(isFormTheme);
     if (frm) {
       const items = formItems(frm, n, concept && bankCovers(concept, frm) ? concept : FORM_CONCEPT[frm], 'practice', { seen });
@@ -424,6 +441,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (psac) { for (const it of psacItems(psac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const prac = themes.find(isPracDrill);
       if (prac) { for (const it of pracItems(prac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
+      const mas = themes.find(isMasterDrill);
+      if (mas) { for (const it of masterItems(mas, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const frm = themes.find(isFormTheme);
       if (frm) { for (const it of formItems(frm, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const evl = themes.find(isEvalTheme);
@@ -639,6 +658,7 @@ function Hub() {
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
   const sacrifices = PSAC_DRILLS.filter((t) => psacPoolSize(t) >= 8).map((t) => ({ t, concept: PSAC_CONCEPT[t], m: conceptMastery(PSAC_CONCEPT[t], s.evidence) }));
+  const masters = MASTER_DRILLS.filter((t) => masterPoolSize(t) >= 8).map((t) => ({ t, concept: MASTER_CONCEPT[t], m: conceptMastery(MASTER_CONCEPT[t], s.evidence) }));
   const practical = PRAC_DRILLS.filter((t) => pracPoolSize(t) >= 8).map((t) => ({ t, concept: PRAC_CONCEPT[t], m: conceptMastery(PRAC_CONCEPT[t], s.evidence) }));
   const advTactics = ADV_DRILLS.filter((t) => advPoolSize(t) >= 8).map((t) => ({ t, concept: ADV_CONCEPT[t], m: conceptMastery(ADV_CONCEPT[t], s.evidence) }));
   const formations = FORM_THEMES.filter((t) => formPoolSize(t) >= 8).map((t) => ({ t, concept: FORM_CONCEPT[t], m: conceptMastery(FORM_CONCEPT[t], s.evidence) }));
@@ -824,6 +844,20 @@ function Hub() {
               <h3>{PRAC_LABEL[t]}</h3>
               <p>{PRAC_BLURB[t]}</p>
               <p className="tiny muted">{pracPoolSize(t)} {t === 'prac-cash' || t === 'prac-critical' || t === 'prac-asks' || t === 'prac-problems' ? 'decisions' : 'positions'}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
+      {masters.length > 0 && (<>
+        <h2>Master games</h2>
+        <p className="muted">The drills of the expert strategy module of the 1800–2000 stage. A plan cannot be tested in one move, so these drills take the published games in which an idea decided the play and ask for the moves on which the master and the engine agree. The engine says that the move is good. It does not say why, and nobody has explained these positions by hand: you see the engine’s line and its best other move after your answer.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="master-themes">
+          {masters.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{MASTER_LABEL[t]}</h3>
+              <p>{MASTER_BLURB[t]}</p>
+              <p className="tiny muted">{masterPoolSize(t)} positions · {t === 'master-moves' ? `${masterGameCount(t)} games` : masterGamesText(t)}</p>
               <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
             </Link>
           ))}
