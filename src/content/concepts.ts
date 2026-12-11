@@ -150,6 +150,8 @@ export const CONCEPTS: Concept[] = [
   // Band 5, module 2 — expert calculation and defence
   c('calc.move-order', 'The order of the moves', 'calculation', 'An idea of two moves can be played in two orders, and between the moves the opponent gets one of his own. Trying both orders, finding his best move in between, and putting the forcing move where it takes his choice away.', 5),
   c('defence.resource', 'Resources in a lost position', 'defense', 'When every quiet move loses, material stops counting and checks start: taking stock of the opponent’s king, spending a piece to open it, and covering the square it would escape to.', 5),
+  c('evaluation.difference', 'Judging the difference', 'evaluation', 'Choosing between two moves that lead to nearly the same position by naming the one thing in which they differ: the line that opens, the square that loses its guard, the piece that leaves its post, the exchange that follows.', 5),
+  c('practical.tension', 'Keeping and releasing the tension', 'decisions', 'Two pawns that can take each other: judging the exchange by the recapture, keeping the tension while it favours you, pushing past when the pawn gains something, and releasing when the recapture hurts the opponent or the tension cannot be held.', 5),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),
   c('calc.tree', 'Calculation trees', 'calculation', 'Following one branch to its end, then the next, without jumping between them or going round in circles.', 3),
