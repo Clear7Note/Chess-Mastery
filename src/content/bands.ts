@@ -308,7 +308,13 @@ export const MODULES: ModuleDef[] = [
     ch('Manoeuvring in closed positions', 'When nothing can be attacked quickly. Capablanca against Treybal, 1929: both wings closed in turn, one file kept, and a knight walked to the square that wins.', 'b5-m1-closed', ['strategy.closed-manoeuvring']),
     ch('Long-term king attacks', 'An attack that takes twenty moves to arrive. Taimanov against Najdorf, 1953: every piece brought to the kingside by a route that holds the other wing on the way.', 'b5-m1-long-attack', ['strategy.long-attack']),
   ]),
-  m('b5-m2', 5, 2, 'Expert calculation and defence', 'Discipline under pressure.', outline(['Calculation discipline', 'Defensive resourcefulness', 'Evaluating unclear positions', 'Critical transitions', 'Converting small advantages'])),
+  m('b5-m2', 5, 2, 'Expert calculation and defence', 'Discipline under pressure.', [
+    ch('Calculation discipline', 'The right two moves in the wrong order lose. Try both orders, find his best move in between, and put the forcing move where he would otherwise have a choice.', 'b5-m2-order', ['calc.move-order']),
+    ch('Defensive resourcefulness', 'When every sensible move loses, material stops counting and checks start. Four positions lost by any quiet move and drawn by giving up a knight or a rook.', 'b5-m2-resource', ['defence.resource']),
+    ch('Evaluating unclear positions', 'You rarely need a number, only to know which of two moves is better. One pawn, two ways to take it: name the single difference and judge that.', 'b5-m2-unclear', ['evaluation.difference']),
+    ch('Critical transitions', 'Two pawns that can take each other. An exchange is judged by the recapture: when to keep the tension, when to push past, and when to release it.', 'b5-m2-tension', ['practical.tension']),
+    ch('Converting small advantages', 'A small advantage is a few named things, and an exchange can take one of them off the board. His worst piece, his damaged pawns, the open file, and the one exchange to make.', 'b5-m2-small-edge', ['practical.small-edge']),
+  ]),
   m('b5-m3', 5, 3, 'Preparation and technique', 'Openings from understanding; endgames to mastery.', outline(['Opening preparation from middlegame understanding', 'Technical endgame mastery', 'Time management and decision quality'])),
 
   m('b6-m1', 6, 1, 'Competitive mastery', 'Depth, accuracy and practical judgement.', outline(['Deep calculation and candidate prioritisation', 'Complex imbalances and non-obvious breaks', 'Strategic exchange sacrifices and transformations', 'Move-order subtleties', 'Provoking weaknesses; preventing plans', 'Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
