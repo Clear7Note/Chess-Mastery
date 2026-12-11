@@ -87,5 +87,21 @@
   "source": "https://en.wikipedia.org/wiki/The_exchange_(chess)",
   "note": "Moves 1 to 30 only; the game was drawn in 41 moves. Moves 1 to 25 as printed in the publisher’s excerpt of V. Kotronias, The Exchange Sacrifice according to Tigran Petrosian (https://www.newinchess.com/media/wysiwyg/product_pdf/3766.pdf); moves 25 to 30 as printed in the Wikipedia article.",
   "moves": "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 O-O 5. Bd3 d5 6. Nf3 c5 7. O-O Nc6 8. a3 Bxc3 9. bxc3 b6 10. cxd5 exd5 11. Bb2 c4 12. Bc2 Bg4 13. Qe1 Ne4 14. Nd2 Nxd2 15. Qxd2 Bh5 16. f3 Bg6 17. e4 Qd7 18. Rae1 dxe4 19. fxe4 Rfe8 20. Qf4 b5 21. Bd1 Re7 22. Bg4 Qe8 23. e5 a5 24. Re3 Rd8 25. Rfe1 Re6 26. a4 Ne7 27. Bxe6 fxe6 28. Qf1 Nd5 29. Rf3 Bd3 30. Rxd3 cxd3"
+ },
+ {
+  "id": "flohr-botvinnik-6",
+  "white": "Salo Flohr",
+  "black": "Mikhail Botvinnik",
+  "event": "Match, game 6, Leningrad 1933",
+  "source": "https://en.chessbase.com/post/riddle-was-flohr-vs-botvinnik-sound",
+  "moves": "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 c5 5. dxc5 Na6 6. a3 Bxc3+ 7. Qxc3 Nxc5 8. f3 d6 9. e4 e5 10. Be3 Qc7 11. Ne2 Be6 12. Qc2 O-O 13. Nc3 Rfc8 14. Be2 a6 15. Rc1 Ncd7 16. Qd2 Qb8 17. Nd5 Bxd5 18. cxd5 Rxc1+ 19. Qxc1 Qd8 20. O-O Rc8 21. Qd2 Qc7 22. Rc1 Qxc1+ 23. Qxc1 Rxc1+ 24. Bxc1 Kf8 25. Kf2 Ke7 26. Be3 Kd8 27. Ke1 Kc7 28. Kd2 Nc5 29. b4 Ncd7 30. g3 Nb6 31. Kc2 Nbd7 32. a4 Nb6 33. a5 Nbd7 34. Bc1 Kd8 35. Bb2 Ne8 36. Kd2 Nc7 37. Ke3 Ke7 38. Bf1 Nb5 39. h4 Nc7 40. Bh3 Ne8 41. f4 f6 42. Bf5 g6 43. Bh3 h6 44. Bc1 Ng7 45. fxe5 dxe5 46. Kf3 h5 47. Be3 Kd6 48. Bh6 Ne8 49. g4 hxg4+ 50. Bxg4 Nc7 51. Be3 Nb5 52. Ke2 Nc7 53. Kd3 f5 54. exf5 gxf5 55. Bxf5 Nxd5 56. Bd2 N7f6 57. Kc4 Kc6 58. Bg6 b5+ 59. Kd3 Ne7 60. Be4+ Ned5 61. Bg5 Nh5 62. Bf3 Ng3 63. Bd2 Kd6 64. Bg4 Nf6 65. Bc8 Kc6 66. Be1 e4+ 67. Kd4 Ngh5 68. Bf5 Kd6 69. Bd2"
+ },
+ {
+  "id": "marshall-capablanca-1909",
+  "white": "Frank Marshall",
+  "black": "José Raúl Capablanca",
+  "event": "Match, New York 1909 (the score as far as White’s 36th move; Black, a piece ahead, went on to win)",
+  "source": "https://lichess.org/study/embed/WYsco4KN/37hDO11q",
+  "moves": "1. d4 d5 2. c4 e6 3. Nc3 c5 4. cxd5 exd5 5. Nf3 Nc6 6. g3 Be6 7. Bg2 Be7 8. O-O Nf6 9. Bg5 Ne4 10. Bxe7 Qxe7 11. Ne5 Nxd4 12. Nxe4 dxe4 13. e3 Nf3+ 14. Nxf3 exf3 15. Qxf3 O-O 16. Rfc1 Rab8 17. Qe4 Qc7 18. Rc3 b5 19. a3 c4 20. Bf3 Rfd8 21. Rd1 Rxd1+ 22. Bxd1 Rd8 23. Bf3 g6 24. Qc6 Qe5 25. Qe4 Qxe4 26. Bxe4 Rd1+ 27. Kg2 a5 28. Rc2 b4 29. axb4 axb4 30. Bf3 Rb1 31. Be2 b3 32. Rd2 Rc1 33. Bd1 c3 34. bxc3 b2 35. Rxb2 Rxd1 36. Rc2"
  }
 ]

@@ -18,8 +18,8 @@ export interface EndgameStart { fen: string; you?: 'w' | 'b'; goal?: EndgameGoal
 export interface EndgameExercise {
   id: string; title: string; concept: string; summary: string; you: 'w' | 'b';
   goal: EndgameGoal; maxMoves: number; difficulty: number;
-  /** 1 = first stage (1000 to 1200), 2 = second stage, 3 = third stage (1400 to 1600) */
-  band?: 1 | 2 | 3;
+  /** 1 = first stage (1000 to 1200), 2 = second stage, 3 = third stage (1400 to 1600), 4 = fourth stage (1600 to 1800) */
+  band?: 1 | 2 | 3 | 4;
   fens?: string[]; random?: 'kqk' | 'krk';
   /** starting positions with their own side or goal (used when one idea has both a winning and a drawing side) */
   starts?: EndgameStart[];
@@ -241,4 +241,66 @@ export const ENDGAME_EXERCISES: EndgameExercise[] = [
     ],
     tips: ['Bring the king to the centre before the pawns move.', 'When you are a pawn up, exchange pieces. A pawn ending with an extra pawn is the easiest ending there is to win.', 'Do not exchange pawns without a reason. Every pawn that leaves the board brings the defender nearer to giving a piece for the last one.', 'Make a passed pawn from your majority: the pawn with no enemy pawn in front of it goes first.', 'The passed pawn is a decoy. When the enemy king goes to it, your king goes to the other wing.', 'Do not hurry. Improve the king and fix the pawns first; the extra pawn will still be there.'],
     debrief: 'The extra pawn did not win by itself in any of these. It won because the king went first, the pieces came off, and the pawn took the defender to the wrong side of the board.' },
+  { id: 'rook-defences', band: 4, title: 'Rook endings: three more defences', concept: 'endgame.rook-defences', you: 'b', goal: 'draw', maxMoves: 16, difficulty: 1700,
+    summary: 'Hold a rook’s pawn on the seventh, hold Vancura’s position, defend from the front, and hold three pawns against four. Then win when the defender’s king is on the wrong square.',
+    starts: [
+      { fen: 'R7/P5k1/8/8/8/1K6/8/r7 b - - 0 1', maxMoves: 14, note: 'The pawn is on the seventh and its rook is stuck in front of it. Keep your rook behind the pawn and check the king when it comes near. Your king has two squares, g7 and h7, and must not leave them.' },
+      { fen: 'R7/6k1/P4r2/8/3K4/8/8/8 w - - 0 1', note: 'Vancura’s position. Your rook attacks the pawn from the side. Check from the side when the king defends the pawn, and put the rook on a6 the moment the pawn advances to a7.' },
+      { fen: '4r3/8/8/6k1/4P3/3K4/8/5R2 w - - 0 1', note: 'Your king is cut off and the pawn is on the fourth rank. Check the king from the front when it steps beside the pawn, and attack the pawn when the king leaves it.' },
+      { fen: '8/R4pk1/6p1/7p/7P/4P1P1/1r3PK1/8 w - - 0 1', maxMoves: 22, note: 'Three pawns against four on one wing. Your pawns are already on f7, g6 and h5. Keep the rook active, exchange pawns when you can, and do not let the white king walk in.' },
+      { fen: 'R7/5k2/P4r2/8/3K4/8/8/8 w - - 0 1', you: 'w', goal: 'win', maxMoves: 24, note: 'Vancura’s position, with the black king on f7 where it does not belong. You have one moment to use that. Remember what the rook does on h8.' },
+    ],
+    tips: ['The defender’s rook attacks: the pawn, or the king with checks. It does not guard.', 'Rook’s pawn on the seventh: your rook behind it, your king on g7 or h7 only.', 'Rook’s pawn on the sixth: your rook to the side of it. When the king defends the pawn, check along the rank. When the pawn advances, go behind it.', 'From the front the rook needs distance. Check the king when it stands beside its pawn, and attack the pawn when the king steps past it.', 'Three against four: keep the pawn on h5, answer a pawn advance by exchanging, and keep the rook behind the pawns or on the second rank.'],
+    debrief: 'In every one of these the rook that attacked did better than the rook that guarded. The named positions are ways of being active against one particular pawn.' },
+  { id: 'bishop-pair', band: 4, title: 'The two bishops: finish Flohr’s ending', concept: 'endgame.bishop-pair', you: 'w', goal: 'win', maxMoves: 45, difficulty: 1750,
+    summary: 'Two positions from the end of Flohr–Botvinnik, 1933. Keep both bishops, attack on the wing the knights have left, and watch for forks.',
+    starts: [
+      { fen: '8/8/p2k1n2/Pp2p3/1P4BP/3K2n1/3B4/8 w - - 12 65', note: 'After Black’s 64th move. Both knights are on the kingside. Look at the other wing: the pawn on a6 has been fixed there since move 33.' },
+      { fen: '2B5/8/p1k2n2/Pp5n/1P1Kp2P/8/8/4B3 w - - 2 68', note: 'After Black’s 67th move, two moves before Botvinnik resigned. A pawn can be taken on a6 and another is weak on e4. Keep both bishops if you can, watch for knight forks, and make the pawn you win count.' },
+    ],
+    tips: ['Keep both bishops for as long as nothing has been won. The advantage is the pair. Give one of them for a knight only when you get something for it: a pawn, or an ending you have checked.', 'A bishop takes squares from a knight at a distance. Look for the bishop move after which a knight has no safe move forward.', 'Bishops change wings in one move, and knights need three or four. Attack on the wing the knights have just left.', 'The passed pawn does not have to queen. It has to hold a knight on the far side of the board.', 'Watch for knight forks every move. Two bishops and a king on squares of both colours are easy to fork.'],
+    debrief: 'The bishops won by being in two places at once. The knights could defend the kingside or the queenside, and the pawns fixed on a6 and b5 could not be defended from the kingside.' },
+  { id: 'knight-routes', band: 4, title: 'The knight against a pawn', concept: 'endgame.knight-routes', you: 'w', goal: 'draw', maxMoves: 14, difficulty: 1700,
+    summary: 'Stop a pawn with the knight alone, four times. Then use the knight’s timing to queen a pawn, and give the knight up for another.',
+    starts: [
+      { fen: '7K/8/8/8/8/8/1pk5/1N6 w - - 0 1', note: 'A knight’s pawn on the seventh rank, and your king is too far away to matter. The knight goes back and forth between the square in front of the pawn and the squares that watch it, with check whenever it is attacked.' },
+      { fen: '7K/8/8/8/8/pk6/N7/8 w - - 0 1', note: 'A rook’s pawn on the sixth rank. The knight circles round it with checks: c1, d3, b4. When the pawn steps to the seventh, look for a fork.' },
+      { fen: 'K7/8/8/1N1k4/8/6p1/8/8 w - - 0 1', note: 'Your king is too far away to help, and a king move costs the one move the knight needs. Send the knight at once, by the road the black king does not guard.' },
+      { fen: '8/8/K5k1/8/8/N5p1/8/8 w - - 0 1', note: 'The knight is a long way off. Count the route to a square that watches g1, and find the check on the way.' },
+      { fen: 'K7/P1k5/8/8/8/8/6N1/8 w - - 0 1', goal: 'promote', maxMoves: 26, note: 'Your king is shut in the corner. Guard the square the black king is about to step to, at a moment when it is Black’s move. The knight is on the right colour for it.' },
+      { fen: '3N4/8/1P6/2n5/5k2/8/3K4/8 w - - 0 1', goal: 'promote', maxMoves: 8, note: 'The black knight watches b7. Take it away from there, at any price.' },
+    ],
+    tips: ['Count the knight’s moves before it sets off. Every move changes the colour of its square, so the count to a given square is always odd or always even.', 'A knight in front of a pawn defends itself with checks. When the king attacks it, look for the check first.', 'When the knight is a move short, a check on the way gains the move.', 'A knight cannot lose a move. If it would arrive at the wrong moment, a longer route will not help.'],
+    debrief: 'The knight had no move to spare in any of these. Where it was in time, it was in time because of a check, and where the timing mattered, the colour of its square had already decided it.' },
+  { id: 'majorities', band: 4, title: 'Majorities: free them and hold them', concept: 'endgame.majorities', you: 'w', goal: 'win', maxMoves: 30, difficulty: 1750,
+    summary: 'A pawn ending in which each side has two pawns against one, played from both sides. Then Capablanca’s queenside majority, twice.',
+    starts: [
+      { fen: '8/1p6/p3k1p1/8/P4PP1/4K3/8/8 w - - 0 1', note: 'Each side has two pawns against one. Stop Black’s majority with one move, and then win on the other wing with your king in front of your pawns.' },
+      { fen: '8/1p6/p3k1p1/8/P4PP1/4K3/8/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 26, note: 'The same position with you to move as Black. Free your majority before White can hold it. The pawn with no enemy in front of it goes first.' },
+      { fen: '6k1/5p1p/4b1p1/8/1pp5/4P1P1/1PR1BPKP/1r6 b - - 3 31', you: 'b', gain: 1, maxMoves: 30, note: 'Marshall–Capablanca, New York 1909, Black’s 31st move. Two pawns against one, and your rook is behind the one. Advance them so that White’s rook and bishop cannot guard everything.' },
+      { fen: '6k1/5p1p/4b1p1/8/2p5/1p2P1P1/1P1R1PKP/2rB4 b - - 3 33', you: 'b', gain: 1, maxMoves: 30, note: 'The same game two moves later. The bishop on d1 is defended only by the rook on d2. Make that rook choose.' },
+    ],
+    tips: ['Count each wing by itself before you move.', 'With the majority, the pawn with no enemy pawn in front of it leads, and the others come up beside it.', 'Against the majority, look for the pawn move that makes one of your pawns hold two of theirs.', 'With pieces on, put a rook behind the enemy pawns, and push when the defenders have two things to guard.'],
+    debrief: 'In the pawn ending one pawn move on the wing where you were outnumbered decided everything. In the game the majority made a passed pawn that could only be stopped at the cost of a piece.' },
+  { id: 'fortress', band: 4, title: 'Hold it: perpetual check and fortresses', concept: 'endgame.fortress', you: 'w', goal: 'draw', maxMoves: 14, difficulty: 1750,
+    summary: 'Four bad positions that cannot be lost: a queen’s perpetual check, a rook that cannot be taken, a rook and pawn against a queen, and a bishop against a rook in the right corner.',
+    starts: [
+      { fen: '6k1/2Q2pp1/7p/8/8/7P/1p2q1P1/7K w - - 0 1', maxMoves: 10, note: 'Black queens next move with check. Give a check, and before you choose it, find the one you will give after it.' },
+      { fen: 'R7/8/8/6k1/8/7p/4rp1P/7K w - - 0 1', maxMoves: 16, note: 'Your king and your pawn have no moves. That makes your rook impossible to take. Keep checking, from as close as you like.' },
+      { fen: '6k1/6p1/5r2/8/8/8/4Q3/4K3 w - - 0 1', you: 'b', maxMoves: 18, note: 'You are Black. Keep the rook on f6 or h6, where the pawn guards it, and the king beside the pawn. The white king must never cross the sixth rank.' },
+      { fen: 'k7/7R/1K6/8/8/6b1/8/8 w - - 0 1', you: 'b', maxMoves: 18, note: 'You are Black, with a dark-squared bishop and your king in a light corner. That is the right corner. Block the check on b8 when it comes, and keep the bishop where the rook and king cannot win it.' },
+    ],
+    tips: ['Before the first check of a perpetual, find the second.', 'If you have no legal move except with one piece, that piece cannot be taken without stalemate.', 'In a fortress, do not move what does not need to move. Go back and forth between the squares that are guarded.', 'With a bishop against a rook, the safe corner is the one your bishop cannot reach.'],
+    debrief: 'None of these positions could be won, however much material the other side had. A position is lost when the other side can make progress, and not before.' },
+  { id: 'transitions', band: 4, title: 'Choose the ending', concept: 'endgame.transition', you: 'w', goal: 'win', maxMoves: 36, difficulty: 1750,
+    summary: 'Three positions where one exchange turns an extra pawn into a win, and two where the right exchange, or the refusal of one, saves a pawn-down game.',
+    starts: [
+      { fen: '8/6pp/4k3/3r4/8/4K3/3R1PPP/8 w - - 0 1', note: 'A pawn ahead in a rook ending with all the pawns on one wing. The rook ending is a draw. Find the other ending, and then win it with your king in front of your pawns.' },
+      { fen: '8/6pp/4k3/3q4/8/4K3/3Q1PPP/8 w - - 0 1', gain: 1, note: 'A pawn ahead with queens on. The defender has checks for as long as the queens stay. Take them off, and win the pawn ending.' },
+      { fen: '8/5kpp/4n3/8/3N4/4K3/5PPP/8 w - - 0 1', gain: 1, note: 'A pawn ahead with a knight each. Exchange into the pawn ending and win it.' },
+      { fen: '8/6pp/4k3/3r4/8/4K3/3R1PPP/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 20, note: 'You are Black, a pawn behind. If the rooks come off you lose. Move your rook where it cannot be exchanged, keep it active, and hold the rook ending.' },
+      { fen: '6k1/p3bpp1/5n1p/8/4N3/3B2P1/PP3PKP/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 20, note: 'You are Black, a pawn behind. One exchange leaves bishops of opposite colours. Make it, and then stand in front of the extra pawn on dark squares.' },
+    ],
+    tips: ['Before any exchange, name the ending it leads to.', 'An extra pawn is worth most in a pawn ending and least with rooks or bishops of opposite colours.', 'In the pawn ending, the king goes in front of the pawns before they advance.', 'Behind: keep your rook active and away from exchanges. With opposite bishops, put king and bishop in front of the passed pawn on your bishop’s colour.'],
+    debrief: 'The extra pawn was the same in every position. What it was worth depended on which pieces were left with it.' },
 ];

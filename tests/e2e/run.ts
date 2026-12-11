@@ -948,23 +948,30 @@ async function run() {
   interface MomentumEntry { id: string; fen: string; solution: string[]; themes: string[]; deficit?: number }
   const momentumBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { momentum: MomentumEntry[] }).momentum;
 
-  await test('fourth stage: partly written, with five of its six modules on the path; the four evaluation lessons open', desktop, true, async (page) => {
+  await test('fourth stage: fully written, with all six modules on the path and its own stage check; the four evaluation lessons open', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-4]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 5 of 6 modules/.test((await band.textContent()) ?? ''), 'band 4 should say that five of its six modules are written');
+    assert(/Available/i.test((await band.textContent()) ?? '') && !/Partly written/i.test((await band.textContent()) ?? ''), 'band 4 should be marked available, not partly written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-    assert(/Strategic evaluation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the written module');
+    assert(!(await band.locator('[data-testid=partial-note]').count()), 'a fully written band must not carry the partly-written note');
     const links = await band.locator('a[href*="#/lesson/b4-m1-"]').count();
     assert(links === 4, `expected 4 lesson links in the first module of band 4, found ${links}`);
-    assert(!(await band.locator('a[href*="#/lesson/b4-m6-"]').count()), 'an outlined module must not link to lessons');
-    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written stage has no stage check yet');
+    for (const [m, want] of [['b4-m1', 4], ['b4-m2', 10], ['b4-m3', 6], ['b4-m4', 5], ['b4-m5', 6], ['b4-m6', 6]] as const) {
+      const n = await band.locator(`a[href*="#/lesson/${m}-"]`).count();
+      assert(n === want, `expected ${want} lesson links in ${m}, found ${n}`);
+    }
+    const check = band.locator('[data-testid=stage-check]');
+    await check.waitFor();
+    assert(/stage=4/.test((await check.locator('[data-testid=stage-check-link-4]').getAttribute('href')) ?? ''), 'the stage check of band 4 must open the set for that stage');
+    const crit = await check.locator('li').count();
+    assert(crit === 5, `band 4 should list five criteria (four general and the endgame positions), found ${crit}`);
     await page.screenshot({ path: join(SHOTS, 'path-band4-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
     const text = (await page.locator('[data-testid=lessons-band-4]').textContent()) ?? '';
     for (const title of ['Weighing the factors', 'Lasting and passing advantages', 'Compensation: what the material bought', 'A plan the position agrees with']) assert(text.includes(title), `the lessons page should list "${title}"`);
-    assert(/partly written/.test(text), 'the lessons page should say that the stage is partly written');
+    assert(!/partly written/.test(text), 'the lessons page must not say that a fully written stage is partly written');
     for (const [id, title] of [['b4-m1-factors', 'Weighing the factors'], ['b4-m1-lasting', 'Lasting and passing advantages'], ['b4-m1-compensation', 'Compensation'], ['b4-m1-plan', 'A plan the position agrees with']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
@@ -1058,7 +1065,6 @@ async function run() {
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const links = await band.locator('a[href*="#/lesson/b4-m2-"]').count();
     assert(links === 10, `expected 10 lesson links in the second module of band 4, found ${links}`);
-    assert(/Advanced pawn structures/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the second written module');
     for (const [id, title] of [['b4-m2-carlsbad', 'The Carlsbad structure'], ['b4-m2-kid', 'King’s Indian pawn chains'], ['b4-m2-transformations', 'Changing the structure']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
@@ -1157,7 +1163,6 @@ async function run() {
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const links = await band.locator('a[href*="#/lesson/b4-m3-"]').count();
     assert(links === 6, `expected 6 lesson links in the third module of band 4, found ${links}`);
-    assert(/Advanced tactics and calculation/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the third written module');
     for (const [id, title] of [['b4-m3-quiet', 'Quiet tactical moves'], ['b4-m3-sacrifices', 'Multi-stage sacrifices'], ['b4-m3-best-defence', 'Calculating without a cooperative opponent']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
@@ -1264,7 +1269,6 @@ async function run() {
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const links = await band.locator('a[href*="#/lesson/b4-m4-"]').count();
     assert(links === 5, `expected 5 lesson links in the fourth module of band 4, found ${links}`);
-    assert(/Positional sacrifices/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the fourth written module');
     for (const [id, title] of [['b4-m4-pawn', 'Pawn sacrifices for activity'], ['b4-m4-exchange', 'Exchange sacrifices'], ['b4-m4-restricted', 'Exploiting restricted pieces']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
@@ -1387,7 +1391,6 @@ async function run() {
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const links = await band.locator('a[href*="#/lesson/b4-m5-"]').count();
     assert(links === 6, `expected 6 lesson links in the fifth module of band 4, found ${links}`);
-    assert(/Practical decision-making/.test((await band.locator('[data-testid=partial-note]').textContent()) ?? ''), 'the note on band 4 should name the fifth written module');
     for (const [id, title] of [['b4-m5-plans', 'Choosing between reasonable plans'], ['b4-m5-unclear', 'Playing unclear positions'], ['b4-m5-critical', 'Critical moments']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
@@ -1761,6 +1764,57 @@ async function run() {
     await page.screenshot({ path: join(SHOTS, 'stage-check-3-desktop.png') });
   });
 
+  await test('stage check for 1600 to 1800: twenty questions from that stage, recorded against it', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=4`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 1600 to 1800/.test(text), 'the stage-4 check should be titled as such');
+    assert(/of 20/.test(text), `the stage-4 check should have twenty questions; page says: ${text.slice(0, 160)}`);
+    assert(/Endgame Academy/.test(text) && !/Opening Academy/.test(text), 'the note should say where the endgames are checked');
+    await page.screenshot({ path: join(SHOTS, 'stage-check-4-desktop.png') });
+  });
+
+  await test('endgame academy, fourth stage: six exercises and six lessons; the fortress set opens and a perpetual check is played', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
+    const s4 = page.locator('[data-testid=endgame-stage-4]');
+    const ex = await s4.locator('a[href*="#/endgames/train/"]').count();
+    const ls = await s4.locator('a[href*="#/lesson/b4-m6-"]').count();
+    assert(ex === 6 && ls === 6, `stage 4 should list 6 exercises and 6 lessons, found ${ex} and ${ls}`);
+    assert(/Both sides/.test((await s4.locator('[data-testid=endgame-fortress]').textContent()) ?? ''), 'the fortress exercise is played from both sides');
+    await s4.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'endgames-stage4-desktop.png') });
+    await page.goto(`${BASE}/#/endgames/train/fortress`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/Position 1 of 4/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'the fortress set should open on the first of its four positions');
+    assert(/You play White/.test((await page.locator('[data-testid=endgame-side]').textContent()) ?? ''), 'the perpetual check is played as White');
+    await move(page, 'c7', 'c8'); // Qc8+: the first check of the perpetual
+    await page.waitForTimeout(2500);
+    assert(!(await page.locator('[data-testid=endgame-takeback]').count()), 'the first check of the perpetual must not be judged a mistake');
+    await page.screenshot({ path: join(SHOTS, 'endgame-fortress-desktop.png') });
+    // the lesson's practice link leads to the exercise
+    await page.goto(`${BASE}/#/practice/drill?themes=endgame-drill:knight-routes&concept=endgame.knight-routes&n=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/endgames\/train\/knight-routes/.test(page.url()), `a stage-4 endgame idea should be practised in the Endgame Academy, got ${page.url()}`);
+  });
+
+  await test('endgames of the fourth stage: the six lessons open, and a lesson move is played', desktop, true, async (page) => {
+    for (const [id, title] of [['b4-m6-rook', 'Complex rook endings'], ['b4-m6-bishop-pair', 'The two bishops in the endgame'], ['b4-m6-knight', 'Knight manoeuvres in the endgame'], ['b4-m6-majority', 'Majorities in the endgame'], ['b4-m6-fortress', 'Fortresses and perpetual check'], ['b4-m6-transition', 'Transitions: choosing the ending you want']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    // the last lesson opened is the one on transitions: its first move is the exchange of rooks
+    for (let guard = 0; guard < 60 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    await move(page, 'd2', 'd5'); // Rxd5: the pawn ending wins where the rook ending does not
+    await page.waitForSelector('[data-testid=move-explain]', { timeout: 8000 });
+    assert(/pawn ending with three against two/.test((await page.locator('body').textContent()) ?? ''), 'the feedback on the exchange should say which ending it leads to');
+    await page.screenshot({ path: join(SHOTS, 'lesson-endgame4-desktop.png') });
+  });
+
   await test('endgame academy, third stage: eight exercises and eight lessons; Lucena opens on its first position', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
     const s3 = page.locator('[data-testid=endgame-stage-3]');
@@ -1768,7 +1822,7 @@ async function run() {
     const ls = await s3.locator('a[href*="#/lesson/b3-m5-"]').count();
     assert(ex === 8 && ls === 8, `stage 3 should list 8 exercises and 8 lessons, found ${ex} and ${ls}`);
     assert(/Both sides/.test((await s3.locator('[data-testid=endgame-philidor]').textContent()) ?? ''), 'the Philidor exercise is played from both sides');
-    assert(/Three stages are covered/.test((await page.locator('.page').textContent()) ?? ''), 'the scope note should describe three stages');
+    assert(/Four stages are covered/.test((await page.locator('.page').textContent()) ?? ''), 'the scope note should describe four stages');
     await s3.scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(SHOTS, 'endgames-stage3-desktop.png') });
     await page.goto(`${BASE}/#/endgames/train/lucena`, { waitUntil: 'networkidle' });

@@ -87,6 +87,7 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 3 endgames: each lesson is practised by playing its positions out against the engine
   'endgame.lucena': ['endgame-drill:lucena'], 'endgame.philidor': ['endgame-drill:philidor'], 'endgame.rook-initiative': ['endgame-drill:rook-initiative'], 'endgame.knight-bishop': ['endgame-drill:knight-bishop'],
   'endgame.opposite-bishops': ['endgame-drill:opposite-bishops'], 'endgame.pawn-races': ['endgame-drill:pawn-races'], 'endgame.triangulation': ['endgame-drill:triangulation'], 'endgame.conversion': ['endgame-drill:conversion'],
+  'endgame.rook-defences': ['endgame-drill:rook-defences'], 'endgame.bishop-pair': ['endgame-drill:bishop-pair'], 'endgame.knight-routes': ['endgame-drill:knight-routes'], 'endgame.majorities': ['endgame-drill:majorities'], 'endgame.fortress': ['endgame-drill:fortress'], 'endgame.transition': ['endgame-drill:transitions'],
   // stage 3 calculation: each idea has a drill of its own, which chooses positions by the shape of the solution (see pickCalc in content/practice.ts)
   'calc.candidates': ['candidates'], 'calc.tree': ['calc-deep'], 'calc.forcing': ['forcing-line'], 'calc.evaluate': ['evaluate'], 'calc.one-more': ['poisoned-capture'],
   'calc.deep-visualise': ['visualise'], 'calc.defence': ['defence'], 'calc.intuition': ['tactic-or-not'], 'calc.elimination': ['blunder-deep'],

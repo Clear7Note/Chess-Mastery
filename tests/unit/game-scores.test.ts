@@ -39,11 +39,14 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b4-m4-restricted', 'karpov-kasparov-16', 3, 11],
   ['b4-m4-restricted', 'karpov-kasparov-16', 14, 14],
   ['b4-m5-critical', 'fischer-spassky-6', 1, 6],
+  ['b4-m6-bishop-pair', 'flohr-botvinnik-6', 1, 15],
+  ['b4-m6-majority', 'marshall-capablanca-1909', 8, 16],
+  ['b4-m6-transition', 'marshall-capablanca-1909', 8, 9],
 ];
 
 describe('published game scores', () => {
   it('are legal from the first move to the last, and each names its source', () => {
-    expect(GAMES).toHaveLength(11);
+    expect(GAMES).toHaveLength(13);
     for (const g of GAMES) {
       const c = new Chess(); for (const m of sanList(g.moves)) c.move(m); // an illegal move throws
       expect(g.source, g.id).toMatch(/^https:\/\//);
@@ -70,5 +73,16 @@ describe('published game scores', () => {
     const named = ex.starts.filter((s) => /Capablanca–Tartakower|Rubinstein–Lasker/.test(s.note ?? ''));
     expect(named).toHaveLength(2);
     for (const s of named) expect(positions.get(/Capablanca/.test(s.note!) ? 'capablanca-tartakower' : 'rubinstein-lasker')!.has(key(s.fen)), s.note).toBe(true);
+  });
+  it('the two game positions in the majorities practice are from Marshall–Capablanca', () => {
+    const ex = ENDGAME_EXERCISES.find((e) => e.id === 'majorities') as unknown as { starts: { fen: string; note?: string }[] };
+    const named = ex.starts.filter((s) => /Marshall–Capablanca|The same game/.test(s.note ?? ''));
+    expect(named).toHaveLength(2);
+    for (const s of named) expect(positions.get('marshall-capablanca-1909')!.has(key(s.fen)), s.fen).toBe(true);
+  });
+  it('the two-bishops practice starts from positions of Flohr–Botvinnik', () => {
+    const ex = ENDGAME_EXERCISES.find((e) => e.id === 'bishop-pair') as unknown as { starts: { fen: string }[] };
+    expect(ex.starts.length).toBeGreaterThanOrEqual(2);
+    for (const s of ex.starts) expect(positions.get('flohr-botvinnik-6')!.has(key(s.fen)), s.fen).toBe(true);
   });
 });

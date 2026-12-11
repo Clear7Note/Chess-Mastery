@@ -27,7 +27,7 @@ import { CompItem } from './evaluationItems';
 import { COMPS, EVAL_BLURB, EVAL_LABEL, EVAL_THEMES, MOMENTUM, evalPoolSize, isEvalTheme, pickComps, pickJudge, pickMomentum, JUDGE_PIECES, type CompPosition, type EvalTheme } from '../../content/practice';
 import { deficitText, unlikeText } from '../../chess/materialText';
 import { CentreItem, FormBreakItem } from './formationItems';
-import { BREAK_TIMING_THEME, CENTRE_THEME, CENTRES, FBREAKS, FORM_BLURB, FORM_LABEL, FORM_THEMES, PLANS, formPoolSize, formationOfTheme, isFormTheme, pickCentres, pickPlans, pickTiming, type CentrePosition, type FormBreakPosition, type FormTheme } from '../../content/practice';
+import { BREAK_TIMING_THEME, CENTRE_THEME, PLAN_THEMES, CENTRES, FBREAKS, FORM_BLURB, FORM_LABEL, FORM_THEMES, PLANS, formPoolSize, formationOfTheme, isFormTheme, pickCentres, pickPlans, pickTiming, type CentrePosition, type FormBreakPosition, type FormTheme } from '../../content/practice';
 import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
@@ -482,6 +482,28 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     ];
     return { title: 'Stage check: 1400 to 1600', items,
       note: 'Sixteen questions, four from each of calculation, strategy, attack and defence. Within each group the kind of answer is not named. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
+  }
+  if (mode === 'assessment' && q.get('stage') === '4') {
+    // Stage 4: four questions from each of the five modules a drill can test. Endgames are tested where they are played out.
+    const used = new Set<string>();
+    const A = (xs: Item[]): Item[] => xs.map((i) => { used.add(i.puzzle?.id ?? i.key); return { ...i, source: 'assessment', stage: 4, showTheme: false }; });
+    const o = { rating, seen, exclude: used };
+    const ev = (t: EvalTheme, k: number) => A(evalItems(t, k, EVAL_CONCEPT[t], 'assessment', o));
+    const fm = (t: FormTheme, k: number) => A(formItems(t, k, FORM_CONCEPT[t], 'assessment', o));
+    const ad = (t: AdvDrill, k: number) => A(advItems(t, k, ADV_CONCEPT[t], 'assessment', o));
+    const ps = (t: PsacDrill, k: number) => A(psacItems(t, k, PSAC_CONCEPT[t], 'assessment', o));
+    const pr = (t: PracDrill, k: number) => A(pracItems(t, k, PRAC_CONCEPT[t], 'assessment', o));
+    // two formations, chosen afresh each time, so that the plan questions are not always from the same structure
+    const plans = PLAN_THEMES.map((t) => ({ t, r: Math.random() })).sort((x, y) => x.r - y.r).slice(0, 2).map((x) => x.t);
+    const items: Item[] = [
+      ...ev('judge-pieces', 1), ...ev('keep-advantage', 1), ...ev('compensation', 1), ...ev('plan-mixed', 1),
+      ...fm(CENTRE_THEME, 1), ...fm(BREAK_TIMING_THEME, 1), ...plans.flatMap((t) => fm(t, 1)),
+      ...ad(ADV_MIXED_THEME, 3), ...ad(TEMPT_THEME, 1),
+      ...ps('psac-sound', 2), ...ps('psac-lasting', 1), ...ps('psac-restricted', 1),
+      ...pr('prac-critical', 1), ...pr('prac-cash', 1), ...pr('prac-hold', 1), ...pr('prac-unbal', 1),
+    ];
+    return { title: 'Stage check: 1600 to 1800', items,
+      note: 'Twenty questions, four from each of evaluation, pawn structures, advanced tactics, positional sacrifices and practical decisions. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
   }
   if (mode === 'assessment') {
     const a = pickPuzzles({ n: 8, rating, seen }); const used = new Set(a.map((p) => p.id));

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T16:58:24.946Z",
+ "generatedAt": "2026-12-11T18:37:33.708Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -697,6 +697,36 @@
    "errors": 0,
    "warnings": 0,
    "checks": 15
+  },
+  "b4-m6-rook": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "b4-m6-bishop-pair": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b4-m6-knight": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 25
+  },
+  "b4-m6-majority": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b4-m6-fortress": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 9
+  },
+  "b4-m6-transition": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
   }
  },
  "other": {
@@ -884,6 +914,36 @@
    "errors": 0,
    "warnings": 0,
    "checks": 6
+  },
+  "endgame:rook-defences": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
+  },
+  "endgame:bishop-pair": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 4
+  },
+  "endgame:knight-routes": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "endgame:majorities": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "endgame:fortress": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "endgame:transitions": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
   }
  }
 }

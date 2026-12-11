@@ -2,8 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Bands 1 to 3 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 4 is partly authored: its first module is written and the other five are outlined.
+ * Bands 1 to 4 are fully authored: every chapter has a lesson, and each band ends in a stage check.
  * Bands 5–7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until their lessons are written.
  */
@@ -51,7 +50,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Calculates forcing lines accurately', 'Chooses plans that fit the position', 'Holds and wins the standard rook endings'],
   },
   {
-    id: 4, range: '1600 → 1800', from: 1600, to: 1800, title: 'Advanced positional understanding', status: 'partial',
+    id: 4, range: '1600 → 1800', from: 1600, to: 1800, title: 'Advanced positional understanding', status: 'available',
     tagline: 'Whole-position evaluation, the great pawn structures, positional sacrifices and critical-moment awareness.',
     prerequisites: ['Band 3 competencies; reliable calculation and knowledge of basic imbalances'],
     objectives: ['Evaluate positions across all factors and weigh compensation', 'Play the major pawn structures from both sides', 'Use quiet moves, intermediate moves and positional sacrifices', 'Recognise critical moments and convert pressure'],
@@ -289,7 +288,14 @@ export const MODULES: ModuleDef[] = [
     ch('Complicating when worse', 'A problem costs nothing and a gamble costs a piece. Choosing, among equal moves, the one the opponent has to answer exactly.', 'b4-m5-complicate', ['practical.complicate']),
     ch('Critical moments', 'Most moves are routine and a few decide the game. The signs that this is one of the few: Fischer and Spassky, 1972.', 'b4-m5-critical', ['practical.critical']),
   ]),
-  m('b4-m6', 4, 6, 'Advanced endgames', 'Technique and drawing resources.', outline(['Complex rook endings', 'The bishop pair in the endgame', 'Knight manoeuvres', 'Majority and minority endings', 'Fortresses and perpetual check', 'Transitioning into favourable endings'])),
+  m('b4-m6', 4, 6, 'Advanced endgames', 'Technique and drawing resources.', [
+    ch('Complex rook endings', 'Three more defences for the side with the rook: behind a rook’s pawn on the seventh, Vancura’s position, and checks from the front. And three pawns against four on one wing.', 'b4-m6-rook', ['endgame.rook-defences']),
+    ch('The bishop pair in the endgame', 'King first, pawns take the knights’ squares, then the position is opened and the bishops change wings: Flohr against Botvinnik, 1933, with the engine’s count at every stage.', 'b4-m6-bishop-pair', ['endgame.bishop-pair']),
+    ch('Knight manoeuvres', 'Counting a knight’s moves and the colours of its squares. One knight against a pawn, the check that gains a move, and why a knight can never lose one.', 'b4-m6-knight', ['endgame.knight-routes']),
+    ch('Majority and minority endings', 'The free pawn leads, one pawn can hold two, and a doubled pawn can cancel a majority. Marshall against Capablanca, 1909: three against two on the far wing wins a piece.', 'b4-m6-majority', ['endgame.majorities']),
+    ch('Fortresses and perpetual check', 'A worse position is lost only when the other side can make progress. The check that never ends, the rook that cannot be taken, and two walls that hold.', 'b4-m6-fortress', ['endgame.fortress']),
+    ch('Transitioning into favourable endings', 'The same extra pawn wins one ending and draws another. Which pieces to keep, which to exchange, and counting the pawn ending before entering it.', 'b4-m6-transition', ['endgame.transition']),
+  ]),
 
   m('b5-m1', 5, 1, 'Expert strategy', 'Plans in stages and prevention by default.', outline(['Multi-stage planning', 'Deep prophylaxis', 'Dynamic compensation; initiative versus material', 'Domination', 'The principle of two weaknesses', 'Pawn transformations and structural concessions', 'Manoeuvring in closed positions', 'Long-term king attacks'])),
   m('b5-m2', 5, 2, 'Expert calculation and defence', 'Discipline under pressure.', outline(['Calculation discipline', 'Defensive resourcefulness', 'Evaluating unclear positions', 'Critical transitions', 'Converting small advantages'])),
