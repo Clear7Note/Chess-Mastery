@@ -38,6 +38,7 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b4-m4-restricted', 'karpov-kasparov-16', 1, 1],
   ['b4-m4-restricted', 'karpov-kasparov-16', 3, 11],
   ['b4-m4-restricted', 'karpov-kasparov-16', 14, 14],
+  ['b4-m5-critical', 'fischer-spassky-6', 1, 6],
 ];
 
 describe('published game scores', () => {

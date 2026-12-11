@@ -70,6 +70,13 @@ export function enPrise(fen: string, square: Square): boolean {
   return !c0.attackers(square, p.color).length;
 }
 
+/** the knights, bishops, rooks and queens of `side` that are en prise where they stand */
+export function piecesEnPrise(fen: string, side: Side): Square[] {
+  const out: Square[] = [];
+  for (const row of new Chess(fen).board()) for (const p of row) if (p && p.color === side && p.type !== 'p' && p.type !== 'k' && enPrise(fen, p.square)) out.push(p.square);
+  return out;
+}
+
 export interface ShutIn { square: Square; piece: 'n' | 'b' | 'r'; side: Side; legal: string[] }
 /** every knight, bishop and rook on the board that has no safe move, is not pinned to its king and is not en prise */
 export function shutIn(fen: string): ShutIn[] {

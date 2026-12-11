@@ -83,7 +83,7 @@ export interface SquaresStep extends StepBase {
 }
 export interface ChoiceStep extends StepBase { kind: 'choice'; prompt: string; multi?: boolean; options: { text: string; correct?: boolean; why: string }[]; hints?: string[] }
 export interface ReasonStep extends StepBase { kind: 'reason'; prompt: string; ideas: { label: string; keywords: string[] }[]; model: string }
-export interface CandidatesStep extends StepBase { kind: 'candidates'; prompt: string; moves: (AltMove & { ann?: string[] })[] }
+export interface CandidatesStep extends StepBase { kind: 'candidates'; prompt: string; moves: (AltMove & { ann?: string[] })[]; /** check the verdicts at a deeper search than the standard one, as for a move step (never shallower) */ depth?: number }
 export interface CalcStep extends StepBase {
   kind: 'calc'; prompt: string; /** moves to visualise without seeing them played */ line: string;
   question: { type: 'choice'; prompt: string; options: { text: string; correct?: boolean; why: string }[] } | { type: 'squares'; prompt: string; answer: string[]; why: string } | { type: 'move'; prompt: string; accept: string[]; why: string };

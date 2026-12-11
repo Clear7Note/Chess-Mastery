@@ -104,6 +104,7 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 4 strategic evaluation: judged positions with unlike pieces, the momentum set, the compensation decision, and the positional set with the kind of move hidden (see the evaluation drills in content/practice.ts)
   'evaluation.factors': ['judge-pieces'], 'evaluation.lasting': ['keep-advantage'], 'evaluation.compensation': ['compensation'], 'evaluation.plan': ['plan-mixed'],
   // stage 4 advanced pawn structures: plan moves sorted by formation, the kind of centre, and break timing across every structure (see the formation drills in content/practice.ts)
+  'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],
   'calc.quiet-move': ['adv-quiet'], 'calc.intermediate': ['adv-between'], 'calc.counter-combination': ['adv-refute'], 'calc.long-sacrifice': ['adv-sacrifice'], 'calc.defensive': ['adv-defend'], 'calc.best-defence': ['does-it-work'],
   'structure.carlsbad': ['plan-carlsbad'], 'structure.maroczy': ['plan-maroczy'], 'structure.iqp-play': ['plan-iqp'], 'structure.hanging-play': ['plan-hanging'], 'structure.french-chain': ['plan-french'],

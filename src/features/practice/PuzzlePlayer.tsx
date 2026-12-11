@@ -8,6 +8,7 @@ import { CONCEPT_BY_ID } from '../../content/concepts';
 import { describeDefence, METHOD_NAME } from '../../chess/defence';
 import { describeAttackMove } from '../../chess/attack';
 import { formationLead, formationSquares, planOfMover } from '../../chess/formations';
+import { deficitText, unlikeText } from '../../chess/materialText';
 import { conceptOf, mainTheme, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
@@ -140,6 +141,9 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const plan = puzzle.kind === 'plan' && !!puzzle.fm;
   const adv = puzzle.kind === 'adv';
   const psac = puzzle.kind === 'psac';
+  const hold = puzzle.kind === 'hold';
+  const unbal = puzzle.kind === 'unbal';
+  const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
     check: 'The saving move is a **check**: a threat of your own that has to be answered first.', capture: 'The saving move is a **capture**: remove the piece that does the damage.',
@@ -166,6 +170,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
       : 'A pawn goes and stays gone. Ask which of your pieces has no line or no square, and which pawn of yours is in its way.',
     `The move is made by a **${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**. The material may be given on this move or left to be taken on the next.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : hold ? [
+    `You are ahead in material and need nothing more. Ask what ${solver === 'w' ? 'Black' : 'White'} would do if it were his move: his one active idea is the thing to stop.`,
+    `The move is quiet, neither a capture nor a check, and it is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : unbal ? [
+    `${unlikeText(puzzle.fen)}. Ask what each kind of piece wants. Rooks want open files and exchanges. Bishops and knights want squares where nothing can attack them. A queen wants loose pieces and an open king.`,
+    `The move does not change the material. It is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : [
     positional
       ? 'No forcing move wins here, so ask the positional questions. Which file has no pawns on it? Which enemy pawn has no pawn to defend it? Which square can no enemy pawn attack? Which of your pieces is doing the least?'
@@ -187,8 +199,15 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  // keep-the-advantage positions: what the opponent would play if the mover passed
+  const holdThreat = useMemo(() => {
+    if (!(hold && done && puzzle.threat)) return null;
+    const pf = puzzle.fen.split(' '); pf[1] = pf[1] === 'w' ? 'b' : 'w'; pf[3] = '-';
+    const passed = pf.join(' ');
+    return { passed, sans: uciLineToSan(passed, [puzzle.threat, ...(puzzle.threatLine ?? [])]) };
+  }, [hold, done, puzzle]);
   // why a positional position was filed under its theme: the same geometry the bank was built with, read off the board
   const why = useMemo(() => (positional && done ? positionalFactsFor(puzzle.fen, firstMove).map((x) => x.text) : []), [positional, done, puzzle, firstMove]);
 
@@ -244,6 +263,18 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     <b>{puzzle.themes[0] === 'exchange-sac' ? 'An exchange sacrifice:' : 'A pawn sacrifice:'}</b> {puzzle.themes[0] === 'exchange-sac' ? 'a rook went for a bishop or knight' : 'a pawn went'}, and five moves into the engine’s line it has not come back{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. After it the engine has {solver === 'w' ? 'White' : 'Black'} {Math.abs(puzzle.score ?? 0) < 30 ? 'level' : `${(puzzle.score ?? 0) > 0 ? 'better' : 'worse'} by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}`}, so what was bought is worth at least what was paid. The best move that keeps the material, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 40) / 100).toFixed(1)} of a pawn worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Play through the line and name what the material bought: a file, a square, a piece that cannot be challenged, time.
                   </p>
                 )}
+                {hold && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="hold-why">
+                    <b>Why this move:</b> {deficitText(puzzle.fen).text}, and after the move the engine has {solver === 'w' ? 'White' : 'Black'} better by about {((puzzle.score ?? 0) / 100).toFixed(1)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {holdThreat && holdThreat.sans.length ? <> If it were {solver === 'w' ? 'Black' : 'White'}’s move, the engine would play {formatLine(holdThreat.passed, holdThreat.sans)}.</> : null}
+                    {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 100) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Extra material wins only if the other side gets nothing for it.
+                  </p>
+                )}
+                {unbal && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="unbal-why">
+                    <b>Unlike material:</b> {unlikeText(puzzle.fen)}. After the move the engine has {solver === 'w' ? 'White' : 'Black'} {Math.abs(puzzle.score ?? 0) < 30 ? 'level' : `${(puzzle.score ?? 0) > 0 ? 'better' : 'worse'} by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}`}, and two moves into its line the material is what it was{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. The second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 50) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Ask which side’s pieces the first move suited, and which side’s the second.
+                  </p>
+                )}
                 {adv && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="adv-why" data-kind={puzzle.themes[0]}>
                     <b>{ADV_WHY[puzzle.themes[0]]?.head ?? 'Why this move:'}</b> {ADV_WHY[puzzle.themes[0]]?.text ?? ''}
@@ -274,6 +305,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0 }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : hold
+              ? 'Position from a game the engine played against itself. The mover is one to five points of material ahead. Stockfish searches at depths 12, 14 and 18 agree on a move that is neither a capture nor a check, rate the mover between 1.2 and 7 pawns better after it, and rate the second choice at least a pawn worse. The threat shown is what the engine would play for the other side if the mover passed, where passing would cost a pawn or more. Why the move works is in the lines; the program does not put it into words. Not hand-reviewed.'
+            : unbal
+              ? 'Position from a game the engine played against itself. The two sides have different kinds of material within two points of each other on the usual count. Stockfish searches at depths 12, 14 and 18 agree on the move, rate the position within 1.5 pawns of level, and rate the second choice at least half a pawn worse at depth 18; two moves into the engine’s line the material has not changed. The reason for the move is not hand-explained. Not hand-reviewed.'
             : psac
               ? 'Position from a game the engine played against itself. Stockfish searches at depths 10, 14 and 18 agree on the move, which gives a pawn or the exchange; two moves into its line the material is gone, and three, four and five moves in the mover is behind by exactly that much (for the exchange, at most one pawn has come back); before the sacrifice material was level within a point; the mover is between 0.3 worse and 3.0 better; and the second choice, which keeps the material, is at least 0.4 of a pawn worse. What the material bought is for you to name: the program does not say. Not hand-reviewed.'
             : adv

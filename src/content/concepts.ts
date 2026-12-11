@@ -171,6 +171,13 @@ export const CONCEPTS: Concept[] = [
   c('sacrifice.initiative', 'Sacrifices for the initiative', 'evaluation', 'Material for time: the sacrifice pays only while every move makes a threat, so the next moves are part of the price.', 4),
   c('sacrifice.long-term', 'Long-term compensation', 'evaluation', 'Compensation that does not depend on an attack: structure, files, the bishop pair or a piece shut out. It survives the exchange of queens.', 4),
   c('sacrifice.restricted', 'Exploiting restricted pieces', 'planning', 'A piece with no safe move does not count for what it is worth. Keep it shut in, and play where it cannot help.', 4),
+  // Stage 4, module 5: practical decision-making
+  c('practical.plans', 'Choosing between reasonable plans', 'decisions', 'When two moves are worth the same, choose by what they ask of the opponent, by what they keep open for you, and by the clock. Do not look for a difference that is not there.', 4),
+  c('practical.unclear', 'Unclear positions', 'evaluation', 'Unlike material and positions you cannot count: ask what each kind of piece wants, play to your own material, and judge a line by the king and the pieces at the end of it.', 4),
+  c('practical.convert', 'Converting pressure', 'decisions', 'Pressure does not last. Turning it into something that does, a pawn or a better ending, at the moment when it will not come again, and not a move before.', 4),
+  c('practical.maintain', 'Maintaining an advantage', 'decisions', 'Ahead in material, you need nothing more. Find the opponent’s one active idea and stop it before doing anything else.', 4),
+  c('practical.complicate', 'Complications when worse', 'decisions', 'When worse, choose among the moves of equal value the one after which the opponent has to find a single reply. Set problems without making the position worse.', 4),
+  c('practical.critical', 'Critical moments', 'decisions', 'Most moves are routine and a few decide the game. Telling the two apart before you spend the time: tension, a threat, a decision that cannot be taken back.', 4),
 ];
 
 export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(CONCEPTS.map((x) => [x.id, x]));

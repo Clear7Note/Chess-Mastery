@@ -281,7 +281,14 @@ export const MODULES: ModuleDef[] = [
     ch('Long-term compensation', 'Compensation that needs no attack and survives the exchange of queens: structure, files, the bishop pair, a piece shut out. What the engine’s number says about a gambit.', 'b4-m4-lasting', ['sacrifice.long-term']),
     ch('Exploiting restricted pieces', 'A piece with no safe move does not count for what it is worth. Keeping it shut in, and playing where it cannot help: Kasparov’s knight on d3.', 'b4-m4-restricted', ['sacrifice.restricted']),
   ]),
-  m('b4-m5', 4, 5, 'Practical decision-making', 'Choosing well when calculation runs out.', outline(['Choosing between reasonable plans', 'Unclear positions', 'Converting pressure', 'Maintaining an advantage', 'Complications when worse', 'Critical moments'])),
+  m('b4-m5', 4, 5, 'Practical decision-making', 'Choosing well when calculation runs out.', [
+    ch('Choosing between reasonable plans', 'Two moves the engine cannot separate are not the same move. What each one asks of the opponent, and what it keeps open for you.', 'b4-m5-plans', ['practical.plans']),
+    ch('Playing unclear positions', 'Unlike material, where counting stops working. What each side’s material wants, and the question of whether the queens should stay on.', 'b4-m5-unclear', ['practical.unclear']),
+    ch('Converting pressure', 'Pressure does not keep. When to take the pawn that is offered, when to go on building, and how to tell which moment you are in.', 'b4-m5-convert', ['practical.convert']),
+    ch('Maintaining an advantage', 'Ahead, you need nothing more. Finding the opponent’s one active idea and stopping it before going on with your own plan.', 'b4-m5-maintain', ['practical.maintain']),
+    ch('Complicating when worse', 'A problem costs nothing and a gamble costs a piece. Choosing, among equal moves, the one the opponent has to answer exactly.', 'b4-m5-complicate', ['practical.complicate']),
+    ch('Critical moments', 'Most moves are routine and a few decide the game. The signs that this is one of the few: Fischer and Spassky, 1972.', 'b4-m5-critical', ['practical.critical']),
+  ]),
   m('b4-m6', 4, 6, 'Advanced endgames', 'Technique and drawing resources.', outline(['Complex rook endings', 'The bishop pair in the endgame', 'Knight manoeuvres', 'Majority and minority endings', 'Fortresses and perpetual check', 'Transitioning into favourable endings'])),
 
   m('b5-m1', 5, 1, 'Expert strategy', 'Plans in stages and prevention by default.', outline(['Multi-stage planning', 'Deep prophylaxis', 'Dynamic compensation; initiative versus material', 'Domination', 'The principle of two weaknesses', 'Pawn transformations and structural concessions', 'Manoeuvring in closed positions', 'Long-term king attacks'])),

@@ -90,7 +90,7 @@ async function validate(): Promise<Report[]> {
     fresh();
     for (const cs of comp.steps) {
       const step = cs.step;
-      stepDepth = step.kind === 'move' && step.depth ? step.depth : 0;
+      stepDepth = (step.kind === 'move' || step.kind === 'candidates') && step.depth ? step.depth : 0;
       // a deeper check starts from a clean engine: what the search remembers from the shallower checks before it would cut it short
       if (stepDepth) { engine?.newGame(); for (const k of [...cache.keys()]) if (k.startsWith(`${cs.fen}|`)) cache.delete(k); }
       const where = `${lesson.id} step ${cs.index + 1} (${step.kind}${step.title ? `: ${step.title}` : ''})`;

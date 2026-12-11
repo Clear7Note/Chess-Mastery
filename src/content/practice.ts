@@ -33,8 +33,12 @@ export interface Puzzle {
    *   move in between, the refutation of a combination, a sacrifice that is not won back at once, or two only-moves in a row.
    * psac: the first choice gives a pawn or the exchange and does not win it back (see scripts/add-sacrifice-practice.ts);
    *   `line` is the engine's line starting with the sacrifice.
+   * hold: the mover is ahead in material, and one move that is neither a capture nor a check keeps the advantage; `ahead` is
+   *   the points of material, and `threat` what the opponent would play if the mover passed (see scripts/add-practical-practice.ts).
+   * unbal: the two sides have different kinds of material within two points of each other, the engine has the game within
+   *   1.5 pawns of level, and one move is at least half a pawn better than the rest without changing the material.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal';
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
   shape?: PuzzleShape;
   /** defence only: how the saving move works */
@@ -51,6 +55,8 @@ export interface Puzzle {
   method?: DefenceMethod; line?: string[]; threat?: string; threatLine?: string[]; score?: number;
   /** momentum only: points of material the side to move is behind */
   deficit?: number;
+  /** hold only: points of material the side to move is ahead */
+  ahead?: number;
   /** plan only: the formation, whether the mover is the side it is named for, and whether the move is one of its thematic pawn breaks */
   fm?: FormationId; owner?: boolean; brk?: boolean;
   /** plan positions: centipawns by which passing, if it were allowed, would be worse than the second-best move; small means the move is not an answer to a threat */
@@ -113,6 +119,26 @@ export interface PsacDecision {
   /** centipawns worse than the first choice (0 when it is the first choice) */ loss: number; /** the best move that keeps the material, and the line after it */ best: string; bestLine: string[];
   /** the move and the engine's line after it */ line: string[]; rating: number; source: 'generated';
 }
+/** "one move, or several?": either one quiet move is at least 1.2 pawns better than every other, or at least four moves are within 0.3 of a pawn of each other */
+export interface CritPosition {
+  id: string; fen: string; one: boolean; /** the first choice, the engine's line starting with it, and its score for the mover */ best: string; line: string[]; score: number;
+  /** one: the second choice, the line after it, and how far it is behind */ second?: string; secondLine?: string[]; gap?: number;
+  /** several: the moves within 0.3 of a pawn of the first choice, with their scores for the mover */ good?: { move: string; score: number }[]; rating: number; source: 'generated';
+}
+/** "take the pawn now, or keep building?": material is level, the mover is better, and a pawn can be taken that is not taken back at once */
+export interface CashPosition {
+  id: string; fen: string; /** the capture */ move: string; /** true: taking is the first choice. false: taking is at least 0.7 of a pawn worse than the first choice */ cash: boolean;
+  loss: number; /** the mover's score after the first choice, at depth 16 */ score: number; /** cash: the best other move and how far behind it is. Otherwise the first choice */ best: string; bestLine: string[]; gap?: number;
+  /** the capture and the engine's line after it */ line: string[]; rating: number; source: 'generated';
+}
+/** "which move asks more?": two moves of the same value; after one the opponent has a single reply that holds, after the other at least three */
+export interface AsksPosition {
+  id: string; fen: string; ask: string; wide: string; scoreAsk: number; scoreWide: number;
+  /** after `ask`: the one reply and the line after it; the next best reply, what it costs the opponent in centipawns, and the line after it */
+  only: string; onlyLine: string[]; next: string; nextCost: number; nextLine: string[];
+  /** after `wide`: the replies within about a third of a pawn of the opponent's best, with what each costs him */ replies: { move: string; cost: number }[];
+  stand: 'worse' | 'level' | 'better'; rating: number; source: 'generated';
+}
 /** "which piece has no safe move?": exactly one knight, bishop or rook on the board has none (src/chess/restricted.ts) */
 export interface ShutPosition {
   id: string; fen: string; square: string; piece: 'n' | 'b' | 'r'; side: 'w' | 'b'; /** the piece's legal moves in SAN, none of them safe */ legal: string[];
@@ -122,7 +148,7 @@ export interface ShutPosition {
 export interface FormBreakPosition { id: string; fen: string; move: string; now: boolean; loss: number; best: string; line: string[]; bestLine: string[]; fm: FormationId; /** the mover is the side the formation is named for */ owner: boolean; rating: number; source: 'generated' }
 /** "what kind of centre is this?": the d- and e-pawns make it plainly closed, open or semi-open; the engine's first choice is stored for the feedback */
 export interface CentrePosition { id: string; fen: string; type: CentreType; /** semi-open: the side with the centre pawn */ side?: 'w' | 'b'; best: string; line: string[]; score: number; source: 'generated' }
-const raw = data as unknown as { psacs?: Puzzle[]; psacq?: PsacDecision[]; shut?: ShutPosition[]; adv?: Puzzle[]; tempts?: TemptPosition[]; plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
+const raw = data as unknown as { crit?: CritPosition[]; hold?: Puzzle[]; cash?: CashPosition[]; asks?: AsksPosition[]; unbal?: Puzzle[]; psacs?: Puzzle[]; psacq?: PsacDecision[]; shut?: ShutPosition[]; adv?: Puzzle[]; tempts?: TemptPosition[]; plans?: Puzzle[]; fbreaks?: FormBreakPosition[]; centres?: CentrePosition[]; attack?: Puzzle[]; sacs?: SacPosition[]; defend?: Puzzle[]; takes?: TakePosition[]; comps?: CompPosition[]; momentum?: Puzzle[] } & { generatedAt: string; engine: string; note: string; puzzles: Puzzle[]; quiet: QuietPosition[]; positional?: Puzzle[]; trades?: TradePosition[]; pawnMoves?: PawnMovePosition[]; defence?: Puzzle[]; judge?: JudgePosition[]; breaks?: BreakPosition[] };
 export const PUZZLES: Puzzle[] = [...raw.puzzles, ...((imported as unknown as { puzzles: Puzzle[] }).puzzles ?? [])];
 export const QUIET: QuietPosition[] = raw.quiet;
 /** quiet positions with one clearly best positional move; kept apart from the tactical pool so that mixed tactics stay tactical */
@@ -154,6 +180,12 @@ export const TEMPTS: TemptPosition[] = raw.tempts ?? [];
 export const PSACS: Puzzle[] = raw.psacs ?? [];
 export const PSACQ: PsacDecision[] = raw.psacq ?? [];
 export const SHUT: ShutPosition[] = raw.shut ?? [];
+/** practical decision-making (stage 4): one move or several, the careful move when ahead, take the pawn or build, which move asks more, unlike material */
+export const CRIT: CritPosition[] = raw.crit ?? [];
+export const HOLD: Puzzle[] = raw.hold ?? [];
+export const CASH: CashPosition[] = raw.cash ?? [];
+export const ASKS: AsksPosition[] = raw.asks ?? [];
+export const UNBAL: Puzzle[] = raw.unbal ?? [];
 /** themes of the positional set, in the order of the positional-foundations module, then the planning module */
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
@@ -377,9 +409,32 @@ export const psacFindPool = (what: 'pawn' | 'exchange'): Puzzle[] => PSACS.filte
 export const psacPoolSize = (t: PsacDrill) => (t === 'psac-pawn' ? psacFindPool('pawn').length + PSACQ.filter((d) => d.what === 'pawn').length : t === 'psac-exchange' ? psacFindPool('exchange').length + PSACQ.filter((d) => d.what === 'exchange').length : t === 'psac-sound' ? PSACQ.length
   : t === 'psac-initiative' ? MOMENTUM_BEHIND.length : t === 'psac-lasting' ? 2 * Math.min(COMPS_QUEENLESS.filter((p) => p.verdict === 'enough').length, COMPS_QUEENLESS.filter((p) => p.verdict === 'short').length) : SHUT.length);
 
+// ---- practical decision-making drills (stage 4, module 5) ----
+export const PRAC_DRILLS = ['prac-asks', 'prac-unbal', 'prac-cash', 'prac-hold', 'prac-problems', 'prac-critical'] as const;
+export type PracDrill = (typeof PRAC_DRILLS)[number];
+export const isPracDrill = (t: string): t is PracDrill => (PRAC_DRILLS as readonly string[]).includes(t);
+export const PRAC_LABEL: Record<PracDrill, string> = {
+  'prac-asks': 'Two equal moves: which asks more?', 'prac-unbal': 'Unlike material: find the move', 'prac-cash': 'Take the pawn now, or keep building?',
+  'prac-hold': 'Ahead in material: the careful move', 'prac-problems': 'Worse: which move sets a problem?', 'prac-critical': 'One good move, or several?',
+};
+export const PRAC_BLURB: Record<PracDrill, string> = {
+  'prac-asks': 'The engine rates two moves the same. After one of them your opponent has several good replies, and after the other he has exactly one. Pick the move that makes him find it.',
+  'prac-unbal': 'The two sides have different material: a rook against a bishop and pawns, two pieces against a rook, a queen against rooks. Nobody is clearly better, and one move is. Ask what each kind of piece wants before you look for it.',
+  'prac-cash': 'You have the better position, material is level, and a pawn can be taken. In half of the positions this is the moment and it will not come again. In the other half taking lets the advantage go. Decide.',
+  'prac-hold': 'You are ahead in material and clearly better, and one quiet move keeps it that way. The second-best move is at least a pawn worse. Ask what your opponent would do with a free move, and stop that.',
+  'prac-problems': 'You are worse, and two moves are equally good on the engine’s count. After one of them your opponent keeps his advantage with any of several replies. After the other he has to find the only one.',
+  'prac-critical': 'Before you spend time on a move, find out whether the position asks for it. In half of these positions one move is more than a pawn better than every other. In the other half at least four moves are as good as each other.',
+};
+/** "which move asks more?" positions in which the mover is worse, and those in which he is level or better */
+export const ASKS_WORSE: AsksPosition[] = ASKS.filter((a) => a.stand === 'worse');
+export const ASKS_REST: AsksPosition[] = ASKS.filter((a) => a.stand !== 'worse');
+const pairsOf = <T,>(xs: T[], yes: (x: T) => boolean) => 2 * Math.min(xs.filter(yes).length, xs.filter((x) => !yes(x)).length);
+export const pracPoolSize = (t: PracDrill) => (t === 'prac-asks' ? ASKS_REST.length : t === 'prac-problems' ? ASKS_WORSE.length : t === 'prac-unbal' ? UNBAL.length : t === 'prac-hold' ? HOLD.length
+  : t === 'prac-cash' ? pairsOf(CASH, (c) => c.cash) : pairsOf(CRIT, (c) => c.one));
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...ADV_LABEL, ...PSAC_LABEL, 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -680,4 +735,23 @@ export function pickCompsQueenless(o: { n: number; seen?: Seen; exclude?: Set<st
 export function pickShut(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): ShutPosition[] {
   const rand = o.rand ?? Math.random;
   return fresh(SHUT.filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
+}
+
+// ---- practical decision-making drills: picking ----
+/** "One move, or several?", half of each. */
+export function pickCrit(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): CritPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = CRIT.filter((p) => !o.exclude?.has(p.id));
+  return balanced(pool.filter((p) => p.one), pool.filter((p) => !p.one), o.n, o.seen, rand);
+}
+/** "Take the pawn now, or keep building?", half of each. */
+export function pickCash(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): CashPosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = CASH.filter((p) => !o.exclude?.has(p.id));
+  return balanced(pool.filter((p) => p.cash), pool.filter((p) => !p.cash), o.n, o.seen, rand);
+}
+/** "Which move asks more?": positions in which the mover is worse, or those in which he is not; unseen first. */
+export function pickAsks(o: { n: number; worse: boolean; seen?: Seen; exclude?: Set<string>; rand?: () => number }): AsksPosition[] {
+  const rand = o.rand ?? Math.random;
+  return fresh((o.worse ? ASKS_WORSE : ASKS_REST).filter((p) => !o.exclude?.has(p.id)), o.seen, rand).slice(0, o.n);
 }

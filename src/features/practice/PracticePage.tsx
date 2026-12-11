@@ -19,6 +19,8 @@ import { SacItem } from './attackItems';
 import { TakeItem } from './defenceItems';
 import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
+import { AsksItem, CashItem, CritItem } from './practicalItems';
+import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
 import { CompItem } from './evaluationItems';
@@ -29,13 +31,13 @@ import { BREAK_TIMING_THEME, CENTRE_THEME, CENTRES, FBREAKS, FORM_BLURB, FORM_LA
 import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt' | 'psacq' | 'shut';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt' | 'psacq' | 'shut' | 'crit' | 'cash' | 'asks';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
   prompt?: string; deep?: boolean; safe?: boolean;
   sac?: SacPosition; take?: TakePosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
-  centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition; psacq?: PsacDecision; shut?: ShutPosition;
+  centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition; psacq?: PsacDecision; shut?: ShutPosition; crit?: CritPosition; cash?: CashPosition; asks?: AsksPosition;
   comp?: CompPosition; /** judge: a sentence put before the question, such as which pieces differ */ lead?: string;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
@@ -219,6 +221,29 @@ const PSAC_NOTE: Record<PsacDrill, string> = {
   'psac-lasting': 'One side is one to three points behind and there are no queens on the board. Half of the positions have enough and half are short. These positions are a part of the set “Is there enough for the material?”.',
   'psac-restricted': 'In every position exactly one knight, bishop or rook has no safe move, material is level within a point, and the engine has the other side at least 0.7 better.',
 };
+const PRAC_CONCEPT: Record<PracDrill, string> = {
+  'prac-asks': 'practical.plans', 'prac-unbal': 'practical.unclear', 'prac-cash': 'practical.convert', 'prac-hold': 'practical.maintain', 'prac-problems': 'practical.complicate', 'prac-critical': 'practical.critical',
+};
+const PRAC_NOTE: Record<PracDrill, string> = {
+  'prac-asks': 'In every position the engine rates the two moves within a quarter of a pawn of each other, and you are level or better. After one move the opponent has a single reply that holds, which is neither a capture nor a check. After the other he has at least three.',
+  'prac-unbal': 'In every position the two sides have different kinds of material within two points of each other, the engine has the game within 1.5 pawns of level, and its first choice is at least half a pawn better than the second without changing the material.',
+  'prac-cash': 'Half of these pawns should be taken now and half should be left. Material is level and you are better in every position, the pawn is never taken straight back, and the move it is weighed against is never a capture itself.',
+  'prac-hold': 'In every position you are one to five points of material ahead and clearly better, and the engine’s first choice is a quiet move at least a pawn better than its second.',
+  'prac-problems': 'In every position you are worse by 0.8 of a pawn or more, and the engine rates the two moves within a quarter of a pawn of each other. After one of them the opponent has a single reply that keeps his advantage.',
+  'prac-critical': 'Half of these positions have one move that is at least 1.2 pawns better than every other, and half have at least four moves within 0.3 of a pawn of each other. Nobody is in check and the last move was not a capture.',
+};
+/** the items of one practical decision-making drill */
+function pracItems(theme: PracDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  if (theme === 'prac-critical') return pickCrit({ n, seen: o.seen, exclude: o.exclude }).map((crit): Item => ({ key: crit.id, kind: 'crit', concept, unfamiliar: !o.seen[crit.id], showTheme: true, source, difficulty: crit.rating, crit }));
+  if (theme === 'prac-cash') return pickCash({ n, seen: o.seen, exclude: o.exclude }).map((cash): Item => ({ key: cash.id, kind: 'cash', concept, unfamiliar: !o.seen[cash.id], showTheme: true, source, difficulty: cash.rating, cash }));
+  if (theme === 'prac-asks' || theme === 'prac-problems') return pickAsks({ n, worse: theme === 'prac-problems', seen: o.seen, exclude: o.exclude }).map((asks): Item => ({ key: asks.id, kind: 'asks', concept, unfamiliar: !o.seen[asks.id], showTheme: true, source, difficulty: asks.rating, asks }));
+  const hold = theme === 'prac-hold';
+  return pickPuzzles({ n, pool: hold ? HOLD : UNBAL, rating: Math.max(o.rating, 1700), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: hold
+      ? `${deficitText(p.fen).text}, and ${sideOf(p.fen)} is clearly better. One quiet move keeps it that way, and the next best is at least a pawn worse. Find it.`
+      : `${unlikeText(p.fen)}. The engine has the game about level, and one move for ${sideOf(p.fen)} is clearly best. It does not change the material. Find it.` }));
+}
+
 /** the items of one positional sacrifice drill */
 function psacItems(theme: PsacDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   const decision = (d: PsacDecision): Item => ({ key: d.id, kind: 'psacq', concept, unfamiliar: !o.seen[d.id], showTheme: true, source, difficulty: d.rating, psacq: d });
@@ -333,6 +358,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const items = psacItems(psac, n, concept && bankCovers(concept, psac) ? concept : PSAC_CONCEPT[psac], 'practice', { rating, seen });
       return { title: PSAC_LABEL[psac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PSAC_NOTE[psac] };
     }
+    const prac = themes.find(isPracDrill);
+    if (prac) {
+      const items = pracItems(prac, n, concept && bankCovers(concept, prac) ? concept : PRAC_CONCEPT[prac], 'practice', { rating, seen });
+      return { title: PRAC_LABEL[prac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PRAC_NOTE[prac] };
+    }
     const frm = themes.find(isFormTheme);
     if (frm) {
       const items = formItems(frm, n, concept && bankCovers(concept, frm) ? concept : FORM_CONCEPT[frm], 'practice', { seen });
@@ -392,6 +422,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (adv) { for (const it of advItems(adv, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const psac = themes.find(isPsacDrill);
       if (psac) { for (const it of psacItems(psac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
+      const prac = themes.find(isPracDrill);
+      if (prac) { for (const it of pracItems(prac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const frm = themes.find(isFormTheme);
       if (frm) { for (const it of formItems(frm, 2, d.concept, 'review', { seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const evl = themes.find(isEvalTheme);
@@ -560,6 +592,9 @@ function DrillSession() {
         {item.kind === 'tempt' && <TemptItem pos={item.tempt!} {...common} />}
         {item.kind === 'psacq' && <PsacItem pos={item.psacq!} {...common} />}
         {item.kind === 'shut' && <ShutItem pos={item.shut!} {...common} />}
+        {item.kind === 'crit' && <CritItem pos={item.crit!} {...common} />}
+        {item.kind === 'cash' && <CashItem pos={item.cash!} {...common} />}
+        {item.kind === 'asks' && <AsksItem pos={item.asks!} {...common} />}
         {item.kind === 'pawnmove' && <PawnMoveItem pos={item.pawn!} {...common} />}
       </div>
     </div>
@@ -582,6 +617,7 @@ function Hub() {
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
   const sacrifices = PSAC_DRILLS.filter((t) => psacPoolSize(t) >= 8).map((t) => ({ t, concept: PSAC_CONCEPT[t], m: conceptMastery(PSAC_CONCEPT[t], s.evidence) }));
+  const practical = PRAC_DRILLS.filter((t) => pracPoolSize(t) >= 8).map((t) => ({ t, concept: PRAC_CONCEPT[t], m: conceptMastery(PRAC_CONCEPT[t], s.evidence) }));
   const advTactics = ADV_DRILLS.filter((t) => advPoolSize(t) >= 8).map((t) => ({ t, concept: ADV_CONCEPT[t], m: conceptMastery(ADV_CONCEPT[t], s.evidence) }));
   const formations = FORM_THEMES.filter((t) => formPoolSize(t) >= 8).map((t) => ({ t, concept: FORM_CONCEPT[t], m: conceptMastery(FORM_CONCEPT[t], s.evidence) }));
   const attempts = s.evidence.filter((e) => e.source === 'practice' || e.source === 'review' || e.source === 'calc');
@@ -757,8 +793,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {practical.length > 0 && (<>
+        <h2>Practical decisions</h2>
+        <p className="muted">The drills of the practical decision-making module of the 1600–1800 stage. They are about choosing: between two moves of the same value, between taking and waiting, between thinking long and moving on. In each of them the engine’s count decides the answer, and the reasons are for you to find in the lines it shows.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="prac-themes">
+          {practical.map(({ t, concept, m }) => (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{PRAC_LABEL[t]}</h3>
+              <p>{PRAC_BLURB[t]}</p>
+              <p className="tiny muted">{pracPoolSize(t)} {t === 'prac-cash' || t === 'prac-critical' || t === 'prac-asks' || t === 'prac-problems' ? 'decisions' : 'positions'}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ))}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions, {TEMPTS.length} does-it-work decisions, {PSACS.length} positional sacrifices to find, {PSACQ.length} sound-or-not decisions and {SHUT.length} positions with a shut-in piece, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions, {TEMPTS.length} does-it-work decisions, {PSACS.length} positional sacrifices to find, {PSACQ.length} sound-or-not decisions, {SHUT.length} positions with a shut-in piece, {CRIT.length} one-move-or-several decisions, {HOLD.length} careful moves when ahead, {CASH.length} take-or-build decisions, {ASKS.length} pairs of equal moves and {UNBAL.length} positions with unlike material, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>
