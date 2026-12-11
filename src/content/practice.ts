@@ -6,6 +6,7 @@ import { endgameOfTheme } from './endgames';
 import data from './data/practice.generated.json';
 import imported from './data/practice.imported.json';
 import master from './data/master.generated.json';
+import expert from './data/expert.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -42,8 +43,14 @@ export interface Puzzle {
    *   within 0.15 of a pawn of it, and at most three moves are within 0.3 of a pawn of the best (see
    *   scripts/add-master-practice.ts); `game` says which game and where, `alt` is the best other move and `gap` how far
    *   behind the move played it is (a little below zero when the engine puts it first).
+   * expert: a position of the expert calculation and defence drills (see scripts/add-expert-practice.ts); `sub` says
+   *   which kind, `alt` is the move the solution is compared with (the other order, the other capture, the exchange
+   *   or the move that avoids it), `altScore` the mover's score after it, and `gap` the difference.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert';
+  /** expert only */
+  sub?: 'order' | 'retake' | 'tension-keep' | 'tension-release' | 'swap-keep' | 'swap-make';
+  altScore?: number; origin?: string;
   /** master only: the id of the game in the published scores, and the number of half-moves played before the position */
   game?: { id: string; ply: number };
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
@@ -199,6 +206,8 @@ export interface MasterGame { id: string; white: string; black: string; event: s
 const masterRaw = master as unknown as { note: string; games: MasterGame[]; items: Puzzle[] };
 export const MASTER: Puzzle[] = masterRaw.items;
 export const MASTER_GAME: Record<string, MasterGame> = Object.fromEntries(masterRaw.games.map((g) => [g.id, g]));
+/** positions of the expert calculation and defence drills (stage 5, module 2) */
+export const EXPERT: Puzzle[] = (expert as unknown as { note: string; items: Puzzle[] }).items;
 export const POSITIONAL_THEMES = ['open-file', 'outpost', 'weak-pawn', 'passed-pawn', 'pawn-lever', 'bishop-activity', 'seventh-rank', 'space', 'worst-piece'];
 export const POSITIONAL_LABEL: Record<string, string> = {
   'open-file': 'Rooks and open files', outpost: 'Outposts', 'weak-pawn': 'Pressure on a weak pawn', 'passed-pawn': 'Passed pawns',
@@ -497,9 +506,52 @@ export function masterWhere(p: Puzzle): string {
   return `${g.white} against ${g.black}, ${g.event.replace(/\s*\(.*\)$/, '')}, before ${p.game.ply % 2 === 0 ? 'White' : 'Black'}’s ${ORDINAL(Math.floor(p.game.ply / 2) + 1)} move`;
 }
 
+// ---- expert calculation and defence (stage 5, module 2) ----
+/**
+ * The five drills of the expert calculation and defence module, one for each lesson. Four are built by
+ * scripts/add-expert-practice.ts. The fifth, "lost anyway", is a view of the defending positions the bank already
+ * has: those in which the defender is at least RESOURCE_DEFICIT points of material behind, one move holds, and the
+ * engine has him no worse than RESOURCE_FLOOR after it.
+ */
+export const EXPERT_DRILLS = ['expert-order', 'expert-resource', 'expert-retake', 'expert-tension', 'expert-swap'] as const;
+export type ExpertDrill = (typeof EXPERT_DRILLS)[number];
+export const isExpertDrill = (t: string): t is ExpertDrill => (EXPERT_DRILLS as readonly string[]).includes(t);
+export const RESOURCE_DEFICIT = 2;
+export const RESOURCE_FLOOR = -60;
+const PIECE_VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+/** points of material the side to move is ahead (negative: behind) */
+export const moverBalance = (fen: string) => { let w = 0, b = 0; for (const ch of fen.split(' ')[0]) { const l = ch.toLowerCase(); if (PIECE_VALUE[l]) { if (ch === l) b += PIECE_VALUE[l]; else w += PIECE_VALUE[l]; } } return fen.split(' ')[1] === 'w' ? w - b : b - w; };
+const RESOURCE: Puzzle[] = [...DEFEND, ...DEFENCE].filter((p) => moverBalance(p.fen) <= -RESOURCE_DEFICIT && (p.score ?? 0) >= RESOURCE_FLOOR);
+export const EXPERT_LABEL: Record<ExpertDrill, string> = {
+  'expert-order': 'The same two moves: which order?', 'expert-resource': 'Lost anyway: find the resource', 'expert-retake': 'Which piece takes?',
+  'expert-tension': 'Keep the tension or release it?', 'expert-swap': 'A small advantage: exchange or not?',
+};
+export const EXPERT_BLURB: Record<ExpertDrill, string> = {
+  'expert-order': 'A combination of two moves, and both of them can be played at once. One order wins. The other, by the engine’s count, leaves almost nothing. Play the line in the right order.',
+  'expert-resource': 'You are two points of material or more behind, and every move but one loses. Find the move that holds. Count checks, not material.',
+  'expert-retake': 'One enemy piece or pawn, and two of yours can take it. The material is the same either way, and the engine rates the two captures at least 0.8 of a pawn apart. Name the difference, then take.',
+  'expert-tension': 'A pawn of yours and one of his attack each other. In most of these positions the engine leaves them alone and an exchange costs 0.7 of a pawn or more. In the rest the exchange is the move. Judge the recapture.',
+  'expert-swap': 'Material is level, you are a little better, and an exchange of pieces is on offer. In most of these positions it gives the advantage away. In the rest it is the move that keeps it.',
+};
+export const expertPool = (t: ExpertDrill): Puzzle[] => (t === 'expert-resource' ? RESOURCE : EXPERT.filter((p) => p.themes.includes(t)));
+export const expertPoolSize = (t: ExpertDrill) => expertPool(t).length;
+/** the two answers of a drill that has two: [the usual one, the rarer one] */
+export const expertSides = (t: ExpertDrill): [Puzzle[], Puzzle[]] | null => {
+  if (t !== 'expert-tension' && t !== 'expert-swap') return null;
+  const pool = expertPool(t);
+  return [pool.filter((p) => p.sub === 'tension-keep' || p.sub === 'swap-keep'), pool.filter((p) => p.sub === 'tension-release' || p.sub === 'swap-make')];
+};
+/** Positions for one expert drill. Where the drill has two answers they come in turn as far as the bank allows, so that "leave it" is not a safe guess. */
+export function pickExpert(t: ExpertDrill, o: { n: number; rating?: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  const sides = expertSides(t);
+  if (sides) return balanced(sides[0].filter((p) => !o.exclude?.has(p.id)), sides[1].filter((p) => !o.exclude?.has(p.id)), o.n, o.seen, rand);
+  return pickPuzzles({ n: o.n, pool: expertPool(t), rating: Math.max(o.rating ?? 1800, 1800), seen: o.seen, exclude: o.exclude, rand });
+}
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
-  ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
+  ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
   [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
@@ -568,7 +620,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

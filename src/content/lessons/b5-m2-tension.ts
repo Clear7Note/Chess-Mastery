@@ -183,5 +183,6 @@ export default defineLesson({
     'Keep it while your pieces are better.',
     'Release when the recapture hurts him.',
   ],
+  practice: { themes: ['expert-tension'], count: 6, note: 'Positions with a pawn of each side attacking the other. The two answers come in turn as far as the bank allows: leave the pawns alone, or exchange them now. The bank holds many more of the first kind. Not explained by hand: after your answer you see the line after the exchange and the line without it.' },
   related: ['b4-m2-transformations', 'b4-m5-critical', 'b5-m2-unclear'],
 });

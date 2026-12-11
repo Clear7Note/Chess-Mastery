@@ -189,5 +189,6 @@ export default defineLesson({
     'Make him take; you take back.',
     'Exchange where the recapture hurts.',
   ],
+  practice: { themes: ['expert-swap'], count: 6, note: 'Positions with level material in which you are a little better and an exchange of equal pieces is on offer. The two answers come in turn as far as the bank allows: avoid it, or make it. Not explained by hand: after your answer you see the line after the exchange and the line without it.' },
   related: ['b2-m3-trades', 'b4-m5-maintain', 'b5-m2-tension'],
 });

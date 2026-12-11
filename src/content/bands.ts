@@ -3,7 +3,8 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 4 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 5 is partly written: its first module (expert strategy) has lessons, and the rest is an outline.
+ * Band 5 is partly written: its first two modules (expert strategy; expert calculation and defence) have lessons,
+ * and the third is an outline.
  * Bands 6 and 7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked
  * "outlined" until their lessons are written.
  */

@@ -27,6 +27,25 @@ const ADV_WHY: Record<string, { head: string; text: string }> = {
   'defend-deep': { head: 'Two only-moves:', text: 'nothing was to be won. One move held, and after the best reply one move held again.' },
 };
 
+type ExpertSub = NonNullable<Puzzle['sub']>;
+const EXPERT_HEAD: Record<ExpertSub, string> = {
+  order: 'The same two moves, the other order:', retake: 'Two captures on one square:', 'tension-keep': 'The tension was better kept:', 'tension-release': 'This was the moment to release the tension:',
+  'swap-keep': 'The exchange was better avoided:', 'swap-make': 'This was the exchange to make:',
+};
+const EXPERT_OTHER: Record<ExpertSub, string> = {
+  order: 'After the other move first,', retake: 'After the other capture,', 'tension-keep': 'After the best exchange of pawns,', 'tension-release': 'After the best move that leaves the pawns alone,',
+  'swap-keep': 'After the best exchange of pieces,', 'swap-make': 'After the best move that avoids the exchange,',
+};
+const EXPERT_FOOT: Record<ExpertSub, string> = {
+  order: 'The right order is the engine’s first choice and worth 2.5 pawns or more; the other order leaves 0.8 or less.',
+  retake: 'The engine’s first choice is one of two captures on the same square; the other is 0.8 to 3.5 pawns worse, with the same material after either and for the four moves that follow.',
+  'tension-keep': 'A pawn of each side attacks the other. The engine’s first choice is neither a capture nor a check, and every exchange of pawns is 0.7 of a pawn or more worse without losing material.',
+  'tension-release': 'A pawn of each side attacks the other. The engine’s first choice is the pawn capture, the opponent takes back, and every move that leaves the pawns alone is 0.7 of a pawn or more worse.',
+  'swap-keep': 'Material is level and the mover is 0.5 to 1.9 pawns better. The engine’s first choice is neither a capture nor a check, and every exchange of equal pieces is 0.7 of a pawn or more worse without losing material.',
+  'swap-make': 'Material is level and the mover is 0.5 to 1.9 pawns better. The engine’s first choice is an exchange of equal pieces, the opponent takes back, and the best other move is 0.7 of a pawn or more worse.',
+};
+const expertScore = (cp: number) => (Math.abs(cp) >= 1400 ? (cp > 0 ? 'winning by force' : 'losing by force') : Math.abs(cp) < 30 ? 'level' : `${cp > 0 ? 'better' : 'worse'} by about ${(Math.abs(cp) / 100).toFixed(1)}`);
+
 export interface ItemResult { ok: boolean; firstTry: boolean; hints: number; ms: number }
 
 const sideName = (fen: string) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White');
@@ -144,6 +163,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const hold = puzzle.kind === 'hold';
   const unbal = puzzle.kind === 'unbal';
   const master = puzzle.kind === 'master';
+  const expert = puzzle.kind === 'expert';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -175,6 +195,13 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     `You are ahead in material and need nothing more. Ask what ${solver === 'w' ? 'Black' : 'White'} would do if it were his move: his one active idea is the thing to stop.`,
     `The move is quiet, neither a capture nor a check, and it is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : expert ? [
+    puzzle.sub === 'order' ? 'The idea has two moves, and both are legal now. Try each order, and in each find the one move the opponent gets in between. The forcing move goes where he would otherwise have a choice.'
+      : puzzle.sub === 'retake' ? 'Two of your pieces can take on the same square. Everything else is the same in both lines, so list only what differs: the line that opens, the square that loses its guard, the piece that leaves its post, the exchange that follows.'
+        : puzzle.sub === 'tension-keep' || puzzle.sub === 'tension-release' ? 'An exchange of pawns is two moves, yours and his. What would his recapture do for him? And if he took, what would your recapture do for you?'
+          : 'Name what your advantage is made of. Is the piece you could exchange part of his problem or part of your advantage, and what would the recapture change?',
+    `The move is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**${/x/.test(solutionSan[0] ?? '') ? ', and it is a capture' : /\+/.test(solutionSan[0] ?? '') ? ', and it gives check' : ', and it is neither a capture nor a check'}.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : master ? [
     `This is a position from a real game, and the move is not a recapture and does not save an attacked piece. Ask the questions of the lesson: what does ${solver === 'w' ? 'Black' : 'White'} want to do next, which of your pieces is doing least, and which pawn move would change the position?`,
     `The move is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**${/x/.test(solutionSan[0] ?? '') ? ', and it is a capture' : /\+/.test(solutionSan[0] ?? '') ? ', and it gives check' : ', and it is neither a capture nor a check'}.`,
@@ -204,8 +231,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
     if (!(hold && done && puzzle.threat)) return null;
@@ -275,6 +302,13 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 100) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Extra material wins only if the other side gets nothing for it.
                   </p>
                 )}
+                {expert && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="expert-why" data-kind={puzzle.sub}>
+                    <b>{EXPERT_HEAD[puzzle.sub ?? 'retake']}</b> After <span className="san">{solutionSan[0]}</span> the engine has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.score ?? 0)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {' '}{EXPERT_OTHER[puzzle.sub ?? 'retake']} <span className="san">{altLine.sans[0]}</span>, it has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.altScore ?? 0)}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.
+                    {' '}The lines are the engine’s, and why one is better is not explained here: compare them and say it in your own words.
+                  </p>
+                )}
                 {master && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="master-why">
                     <b>The move played in the game:</b> <span className="san">{solutionSan[0]}</span>, in {masterWhere(puzzle).replace(/, before .*$/, '')}. After it the engine has {solver === 'w' ? 'White' : 'Black'} {Math.abs(puzzle.score ?? 0) < 30 ? 'level' : `${(puzzle.score ?? 0) > 0 ? 'better' : 'worse'} by about ${(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)}`}{momentumLine && momentumLine.length > 1 ? <>, and its line runs {formatLine(puzzle.fen, momentumLine)}</> : null}.
@@ -319,6 +353,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0, overflowWrap: 'anywhere' }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : expert
+              ? `${puzzle.sub === 'order' ? 'A combination from the practice bank whose second move could also be played first.' : 'Position from a game the engine played against itself.'} ${EXPERT_FOOT[puzzle.sub ?? 'retake']} Found by a program with Stockfish at depth 16. Not hand-explained.`
             : master
               ? `Position from a published game: ${masterWhere(puzzle)}. Stockfish at depth 18 rates the move played as its first choice or within 0.15 of a pawn of it, and at most three moves in the position are within 0.3 of a pawn of the best. The move is not a recapture and does not move a piece out of attack. Not hand-explained.${puzzle.game && MASTER_GAME[puzzle.game.id] ? ` Score of the game: ${MASTER_GAME[puzzle.game.id].source}` : ''}`
             : hold

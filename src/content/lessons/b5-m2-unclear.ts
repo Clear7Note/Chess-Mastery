@@ -209,5 +209,6 @@ export default defineLesson({
     'Ask which piece it matters to.',
     'A threat is worth one move.',
   ],
+  practice: { themes: ['expert-retake'], count: 6, note: 'Positions in which two of your pieces can take on the same square. The material is the same either way and the engine rates the captures at least 0.8 of a pawn apart. The positions are not explained by hand: after your answer you see both lines, and naming the difference is your part.' },
   related: ['b4-m5-unclear', 'b2-m3-trades', 'b5-m2-order'],
 });

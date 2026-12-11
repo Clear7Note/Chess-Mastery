@@ -21,6 +21,7 @@ import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
+import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
 import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
@@ -238,6 +239,27 @@ const MASTER_CONCEPT: Record<MasterDrill, string> = {
   'master-second-front': 'strategy.second-front', 'master-concessions': 'strategy.concessions', 'master-closed': 'strategy.closed-manoeuvring', 'master-long-attack': 'strategy.long-attack', 'master-moves': 'strategy.stages',
 };
 const MASTER_NOTE = 'Every position is from a published game. The engine rates the move played as its first choice or within 0.15 of a pawn of it, and at most three moves in the position are within 0.3 of a pawn of the best. The move is never a plain recapture and never just moves a piece out of attack. Another move that the engine rates as good as the best also counts. Why the move is good is not explained by hand: after your answer you see the engine’s line and its best other move. Which games are grouped under which idea is the author’s choice.';
+const EXPERT_CONCEPT: Record<ExpertDrill, string> = {
+  'expert-order': 'calc.move-order', 'expert-resource': 'defence.resource', 'expert-retake': 'evaluation.difference', 'expert-tension': 'practical.tension', 'expert-swap': 'practical.small-edge',
+};
+const EXPERT_PROMPT: Record<ExpertDrill, string> = {
+  'expert-order': 'A combination of two moves, and both can be played at once. Only one order works. Play the line.',
+  'expert-resource': 'You are well behind in material and every move but one loses. Find the move that holds.',
+  'expert-retake': 'One enemy piece or pawn can be taken by two of yours. The material is the same either way. Find the better capture, or a move as good.',
+  'expert-tension': 'A pawn of yours and one of his attack each other. Take, push past, or leave it? Find the best move, or one as good.',
+  'expert-swap': 'Material is level and you are a little better. An exchange of pieces is on offer. Make it, or find something better.',
+};
+const EXPERT_NOTE: Record<ExpertDrill, string> = {
+  'expert-order': 'Every position is a combination from the bank whose second move could also be played first. At depth 16 the engine rates the right order at 2.5 pawns or more and the other order at 0.8 or less.',
+  'expert-resource': 'Every position is from a game the engine played against itself. The defender is at least two points of material behind, one move holds, and the engine has him no worse than 0.6 of a pawn down after it. These are the bank’s defending positions, chosen by the material count.',
+  'expert-retake': 'Every position is from a game the engine played against itself. At depth 16 the engine’s first choice is one of two captures on the same square, the other is 0.8 to 3.5 pawns worse, and the material is the same after either and does not change in the next four moves. The reason is not explained by hand: after your answer you see both lines.',
+  'expert-tension': 'Every position is from a game the engine played against itself. Where the answer is to keep the tension, every exchange of pawns is 0.7 of a pawn or more worse at depth 16 without losing material. Where the answer is to release it, the opponent takes back and every move that leaves the pawns alone is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds many more of the first.',
+  'expert-swap': 'Every position is from a game the engine played against itself, with material level and the mover 0.5 to 1.9 pawns better at depth 16. Where the answer is to avoid the exchange, every exchange of equal pieces is 0.7 of a pawn or more worse without losing material. Where the answer is to exchange, the opponent takes back and the best other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds more of the first.',
+};
+/** the items of one expert calculation and defence drill */
+function expertItems(theme: ExpertDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickExpert(theme, { n, rating: o.rating, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: Math.max(p.rating, 1800), puzzle: p, prompt: EXPERT_PROMPT[theme] }));
+}
 /** the items of one master-games drill */
 function masterItems(theme: MasterDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickPuzzles({ n, pool: masterPool(theme), rating: Math.max(o.rating, 1800), seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
@@ -375,6 +397,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const items = pracItems(prac, n, concept && bankCovers(concept, prac) ? concept : PRAC_CONCEPT[prac], 'practice', { rating, seen });
       return { title: PRAC_LABEL[prac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PRAC_NOTE[prac] };
     }
+    const xpt = themes.find(isExpertDrill);
+    if (xpt) {
+      const items = expertItems(xpt, n, concept && bankCovers(concept, xpt) ? concept : EXPERT_CONCEPT[xpt], 'practice', { rating, seen });
+      return { title: EXPERT_LABEL[xpt], items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${EXPERT_NOTE[xpt]}` };
+    }
     const mas = themes.find(isMasterDrill);
     if (mas) {
       const items = masterItems(mas, n, concept && bankCovers(concept, mas) ? concept : MASTER_CONCEPT[mas], 'practice', { rating, seen });
@@ -441,6 +468,8 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       if (psac) { for (const it of psacItems(psac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const prac = themes.find(isPracDrill);
       if (prac) { for (const it of pracItems(prac, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
+      const xpt = themes.find(isExpertDrill);
+      if (xpt) { for (const it of expertItems(xpt, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const mas = themes.find(isMasterDrill);
       if (mas) { for (const it of masterItems(mas, 2, d.concept, 'review', { rating, seen, exclude: used })) { used.add(it.puzzle?.id ?? it.key); items.push({ ...it, key: `${d.concept}-${it.key}` }); } continue; }
       const frm = themes.find(isFormTheme);
@@ -658,6 +687,7 @@ function Hub() {
   const defend = DEFEND_DRILLS.filter((t) => defendPoolSize(t) >= 8).map((t) => ({ t, concept: DEFEND_CONCEPT[t], m: conceptMastery(DEFEND_CONCEPT[t], s.evidence) }));
   const evaluation = EVAL_THEMES.filter((t) => evalPoolSize(t) >= 8).map((t) => ({ t, concept: EVAL_CONCEPT[t], m: conceptMastery(EVAL_CONCEPT[t], s.evidence) }));
   const sacrifices = PSAC_DRILLS.filter((t) => psacPoolSize(t) >= 8).map((t) => ({ t, concept: PSAC_CONCEPT[t], m: conceptMastery(PSAC_CONCEPT[t], s.evidence) }));
+  const experts = EXPERT_DRILLS.filter((t) => expertPoolSize(t) >= 8).map((t) => ({ t, concept: EXPERT_CONCEPT[t], m: conceptMastery(EXPERT_CONCEPT[t], s.evidence) }));
   const masters = MASTER_DRILLS.filter((t) => masterPoolSize(t) >= 8).map((t) => ({ t, concept: MASTER_CONCEPT[t], m: conceptMastery(MASTER_CONCEPT[t], s.evidence) }));
   const practical = PRAC_DRILLS.filter((t) => pracPoolSize(t) >= 8).map((t) => ({ t, concept: PRAC_CONCEPT[t], m: conceptMastery(PRAC_CONCEPT[t], s.evidence) }));
   const advTactics = ADV_DRILLS.filter((t) => advPoolSize(t) >= 8).map((t) => ({ t, concept: ADV_CONCEPT[t], m: conceptMastery(ADV_CONCEPT[t], s.evidence) }));
@@ -863,8 +893,22 @@ function Hub() {
           ))}
         </div>
       </>)}
+      {experts.length > 0 && (<>
+        <h2>Expert calculation and defence</h2>
+        <p className="muted">The drills of the second module of the 1800–2000 stage, one for each lesson. Each compares two moves that look alike: the same two moves in two orders, two captures on one square, an exchange made or avoided. The engine says which is better and by how much. It does not say why, and nobody has explained these positions by hand: you see both lines after your answer, and the lesson gives the questions to ask.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="expert-themes">
+          {experts.map(({ t, concept, m }) => { const sides = expertSides(t); return (
+            <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
+              <h3>{EXPERT_LABEL[t]}</h3>
+              <p>{EXPERT_BLURB[t]}</p>
+              <p className="tiny muted">{expertPoolSize(t)} positions{sides ? ` · ${sides[0].length} to leave alone, ${sides[1].length} to exchange` : ''}</p>
+              <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
+            </Link>
+          ); })}
+        </div>
+      </>)}
       <div className="note">
-        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions, {TEMPTS.length} does-it-work decisions, {PSACS.length} positional sacrifices to find, {PSACQ.length} sound-or-not decisions, {SHUT.length} positions with a shut-in piece, {CRIT.length} one-move-or-several decisions, {HOLD.length} careful moves when ahead, {CASH.length} take-or-build decisions, {ASKS.length} pairs of equal moves and {UNBAL.length} positions with unlike material, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}.
+        <b>About these positions.</b> {PRACTICE_META.note} The bank holds {PUZZLES.length} tactical, {POSITIONAL.length} positional and {QUIET.length} quiet positions, {TRADES.length} exchange decisions, {PAWN_MOVES.length} pawn-move decisions, {DEFENCE.length} only-move defences, {JUDGE.length} judged positions, {BREAKS.length} pawn-break decisions, {DEFEND.length} defending positions, {TAKES.length} accept-or-decline decisions, {ATTACK.length} attacking positions, {SACS.length} sacrifice decisions, {COMPS.length} compensation judgements, {MOMENTUM.length} positions where one move keeps the advantage, {PLANS.length} plan moves sorted by pawn structure, {FBREAKS.length} more pawn-break decisions, {CENTRES.length} centre positions, {ADV.length} advanced tactical positions, {TEMPTS.length} does-it-work decisions, {PSACS.length} positional sacrifices to find, {PSACQ.length} sound-or-not decisions, {SHUT.length} positions with a shut-in piece, {CRIT.length} one-move-or-several decisions, {HOLD.length} careful moves when ahead, {CASH.length} take-or-build decisions, {ASKS.length} pairs of equal moves and {UNBAL.length} positions with unlike material, generated {new Date(PRACTICE_META.generatedAt).toLocaleDateString()} with {PRACTICE_META.engine}. The expert drills add {EXPERT.length} positions found in that bank by a later search.
         Hand-explained examples live in the <Link to="/lessons">lessons</Link>; {LESSONS.length} are available now.
       </div>
     </div>

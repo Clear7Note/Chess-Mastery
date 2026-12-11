@@ -192,5 +192,6 @@ export default defineLesson({
     'Put the check where he has a choice.',
     'Say the line backwards.',
   ],
+  practice: { themes: ['expert-order'], count: 6, note: 'Combinations from the practice bank whose second move could also be played first. The engine rates the right order at 2.5 pawns or more and the other order at 0.8 or less. Play both moves. The positions are not explained by hand: after your answer you see what the other order leads to.' },
   related: ['b4-m3-best-defence', 'b4-m3-between', 'b3-m1-one-more'],
 });

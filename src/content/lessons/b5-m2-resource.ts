@@ -199,5 +199,6 @@ export default defineLesson({
     'Cover his escape square first.',
     'Calculate to the last check.',
   ],
+  practice: { themes: ['expert-resource'], count: 6, note: 'Defending positions from the practice bank in which you are at least two points of material behind and one move holds. Not every one is a perpetual check: some are held by a counterattack, a block or a king move. The lesson’s question is the same in all of them: when the sensible moves lose, what is left?' },
   related: ['b3-m4-escape', 'b4-m6-fortress', 'b4-m5-complicate'],
 });

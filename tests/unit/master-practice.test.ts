@@ -104,7 +104,7 @@ describe('the expert strategy module (stage 5, module 1)', () => {
     expect(lessons.map((l) => l.id)).toEqual(mod.chapters.map((c) => c.lessonId));
     expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(BANDS.find((b) => b.id === 5)!.status).toBe('partial');
-    for (const m of MODULES.filter((x) => x.band === 5 && x.id !== 'b5-m1')) expect(m.chapters.every((c) => !c.lessonId), m.id).toBe(true);
+    for (const m of MODULES.filter((x) => x.band === 5 && x.id !== 'b5-m1' && x.id !== 'b5-m2')) expect(m.chapters.every((c) => !c.lessonId), m.id).toBe(true);
     expect(lessons[0].prerequisites).toEqual(['b4-m6-transition']);
     for (let i = 1; i < lessons.length; i++) expect(lessons[i].prerequisites, lessons[i].id).toEqual([lessons[i - 1].id]);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);

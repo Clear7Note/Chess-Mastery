@@ -1542,7 +1542,8 @@ async function run() {
     assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
     const links = await band.locator('a[href*="#/lesson/b5-m1-"]').count();
     assert(links === 8, `expected 8 lesson links in the first module of band 5, found ${links}`);
-    assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 8, 'the modules of band 5 that are only outlined must not link to lessons');
+    assert((await band.locator('a[href*="#/lesson/b5-m2-"]').count()) === 5, 'the second module of band 5 has five lessons');
+    assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 13, 'the module of band 5 that is only outlined must not link to lessons');
     assert(!(await page.locator('[data-testid=band-6] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
     for (const [id, title] of MASTER_LESSONS) {
@@ -1605,6 +1606,70 @@ async function run() {
       await noOverflow(page, `master drill ${themes}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-master-games-mobile.png') });
+  });
+
+  interface ExpertEntry { id: string; fen: string; solution: string[]; sub: string; themes: string[] }
+  const expertBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'expert.generated.json'), 'utf8')) as { items: ExpertEntry[] }).items;
+  const EXPERT_LESSONS = [['b5-m2-order', 'the order of the moves', 'expert-order', 'calc.move-order'], ['b5-m2-resource', 'lost anyway', 'expert-resource', 'defence.resource'],
+    ['b5-m2-unclear', 'judge the difference', 'expert-retake', 'evaluation.difference'], ['b5-m2-tension', 'keep the tension or release it', 'expert-tension', 'practical.tension'],
+    ['b5-m2-small-edge', 'the exchange that keeps it', 'expert-swap', 'practical.small-edge']] as const;
+
+  await test('fifth stage, second module: the five expert calculation lessons open, and the practice page lists a drill for each', desktop, true, async (page) => {
+    for (const [id, title] of EXPERT_LESSONS) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-expert-calculation-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=expert-themes]').scrollIntoViewIfNeeded();
+    const tiles = page.locator('[data-testid=expert-themes] a[href*="themes=expert-"]');
+    assert((await tiles.count()) === 5, `the practice page should list the five expert drills, found ${await tiles.count()}`);
+    const bank = expertBank();
+    const keep = bank.filter((p) => p.sub === 'tension-keep').length, release = bank.filter((p) => p.sub === 'tension-release').length;
+    const text = (await page.locator('[data-testid=theme-expert-tension]').textContent()) ?? '';
+    assert(new RegExp(`${keep + release} positions · ${keep} to leave alone, ${release} to exchange`).test(text), `the tile should say how many positions of each kind the drill has; got: ${text.slice(0, 260)}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-expert-drills-desktop.png') });
+  });
+
+  await test('expert practice: two captures on one square, and the answer gives both lines with the engine’s count', desktop, true, async (page) => {
+    const bank = expertBank();
+    await page.goto(`${BASE}/#/practice/drill?themes=expert-retake&concept=evaluation.difference&n=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry && entry.sub === 'retake', `position ${id} is not in the which-piece-takes set`);
+    const before = (await page.locator('[data-testid=puzzle]').textContent()) ?? '';
+    assert(/One enemy piece or pawn can be taken by two of yours/.test(before), `the question should say what the position is about; got: ${before.slice(0, 200)}`);
+    assert(/Position from a game the engine played against itself/.test(before) && /Not hand-explained/.test(before), 'the position should say where it comes from and that nobody explained it by hand');
+    assert(/the other is 0\.8 to 3\.5 pawns worse/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the drill should say how the positions were chosen');
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=expert-why]');
+    const text = (await page.locator('[data-testid=expert-why]').textContent()) ?? '';
+    assert(/^Two captures on one square: After \S+ the engine has (White|Black) (level|(better|worse) by about \d\.\d)/.test(text), `the answer should give the engine’s count after the capture; got: ${text.slice(0, 260)}`);
+    assert(/After the other capture, \S+, it has (White|Black) (level|(better|worse) by about \d\.\d)/.test(text), `the answer should give the other capture and its count; got: ${text.slice(0, 400)}`);
+    assert(/why one is better is not explained here/.test(text), 'the answer should say that the reason is not explained');
+    await page.screenshot({ path: join(SHOTS, 'practice-expert-retake-desktop.png') });
+  });
+
+  await test('expert practice: every lesson of the module leads to a set that opens, on a phone too', phone, true, async (page) => {
+    const bank = expertBank();
+    const defending = JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { defend: { id: string }[]; defence: { id: string }[] };
+    for (const [id, , theme, concept] of EXPERT_LESSONS) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${theme}&concept=${concept}&n=6`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      const pid = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      if (theme === 'expert-resource') assert([...defending.defend, ...defending.defence].some((p) => p.id === pid), `${id}: ${pid} is not a defending position of the bank`);
+      else assert(bank.some((p) => p.id === pid && p.themes[0] === theme), `${id}: ${pid} is not a position of ${theme}`);
+      const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(!/Only \d+ verified positions/.test(note), `${theme}: the set should be full`);
+      if (theme === 'expert-tension' || theme === 'expert-swap') assert(/The two kinds come in turn as far as the bank allows/.test(note), `${theme}: the drill should say that both answers occur`);
+      await noOverflow(page, `expert drill ${theme}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-expert-drills-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
