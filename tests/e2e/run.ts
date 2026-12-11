@@ -1628,7 +1628,7 @@ async function run() {
     const bank = expertBank();
     const keep = bank.filter((p) => p.sub === 'tension-keep').length, release = bank.filter((p) => p.sub === 'tension-release').length;
     const text = (await page.locator('[data-testid=theme-expert-tension]').textContent()) ?? '';
-    assert(new RegExp(`${keep + release} positions · ${keep} to leave alone, ${release} to exchange`).test(text), `the tile should say how many positions of each kind the drill has; got: ${text.slice(0, 260)}`);
+    assert(new RegExp(`${keep + release} positions · ${keep} without an exchange, ${release} with one`).test(text), `the tile should say how many positions of each kind the drill has; got: ${text.slice(0, 260)}`);
     await page.screenshot({ path: join(SHOTS, 'practice-expert-drills-desktop.png') });
   });
 

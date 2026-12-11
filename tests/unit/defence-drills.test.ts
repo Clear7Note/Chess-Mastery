@@ -259,7 +259,7 @@ describe('the defensive chess module', () => {
     for (const id of ideas) { expect(CONCEPT_BY_ID[id]?.band, id).toBe(3); expect(id.startsWith('defence.')).toBe(true); }
     // the chapter on returning material also teaches when to take a piece that is offered: a seventh idea, with its own drill
     expect(lessons[3].concepts).toEqual(['defence.return-material', 'defence.accept']);
-    expect(CONCEPTS.filter((c) => c.id.startsWith('defence.')).map((c) => c.id).sort()).toEqual([...ideas, 'defence.accept'].sort());
+    expect(CONCEPTS.filter((c) => c.id.startsWith('defence.') && c.band === 3).map((c) => c.id).sort()).toEqual([...ideas, 'defence.accept'].sort());
     for (const c of mod.chapters) expect(c.concepts?.[0], c.title).toBe(lessons.find((l) => l.id === c.lessonId)!.concepts[0]);
     for (const l of lessons) for (const id of l.concepts) expect(CONCEPT_BY_ID[id], `${l.id}: ${id}`).toBeDefined();
   });

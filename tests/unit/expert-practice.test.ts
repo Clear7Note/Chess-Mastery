@@ -113,6 +113,12 @@ describe('the expert calculation and defence module (stage 5, module 2)', () => 
     }
     expect(drills).toEqual([...EXPERT_DRILLS]);
   });
+  it('the counts the lessons give for keeping against exchanging are the counts of the practice set', () => {
+    const [tk, tr] = expertSides('expert-tension')!; const [sk, sm] = expertSides('expert-swap')!;
+    expect(JSON.stringify(lessons[3])).toContain(`(${tk.length} against ${tr.length})`);
+    expect(tk.length / tr.length).toBeGreaterThan(7);
+    expect(JSON.stringify(lessons[4])).toContain(`of the ${sk.length + sm.length} positions of this kind in the practice set of this lesson, ${sk.length} favour avoiding the exchange and ${sm.length} favour making it`);
+  });
   it('every lesson says where its positions come from', () => {
     for (const l of lessons) expect(JSON.stringify(l), l.id).toMatch(/From a game the engine played against itself/);
     expect(JSON.stringify(lessons[0])).toMatch(/constructed position/i);

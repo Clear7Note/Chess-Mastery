@@ -530,7 +530,7 @@ export const EXPERT_BLURB: Record<ExpertDrill, string> = {
   'expert-order': 'A combination of two moves, and both of them can be played at once. One order wins. The other, by the engine’s count, leaves almost nothing. Play the line in the right order.',
   'expert-resource': 'You are two points of material or more behind, and every move but one loses. Find the move that holds. Count checks, not material.',
   'expert-retake': 'One enemy piece or pawn, and two of yours can take it. The material is the same either way, and the engine rates the two captures at least 0.8 of a pawn apart. Name the difference, then take.',
-  'expert-tension': 'A pawn of yours and one of his attack each other. In most of these positions the engine leaves them alone and an exchange costs 0.7 of a pawn or more. In the rest the exchange is the move. Judge the recapture.',
+  'expert-tension': 'A pawn of yours and one of his attack each other. In most of these positions the engine does not exchange them: it keeps the tension or pushes past, and an exchange costs 0.7 of a pawn or more. In the rest the exchange is the move. Judge the recapture.',
   'expert-swap': 'Material is level, you are a little better, and an exchange of pieces is on offer. In most of these positions it gives the advantage away. In the rest it is the move that keeps it.',
 };
 export const expertPool = (t: ExpertDrill): Puzzle[] => (t === 'expert-resource' ? RESOURCE : EXPERT.filter((p) => p.themes.includes(t)));

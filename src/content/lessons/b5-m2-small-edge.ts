@@ -172,7 +172,7 @@ export default defineLesson({
         'Picture the position after the exchange and name your advantage in it.',
       ],
       exceptions: [
-        'In four of these five positions the right move was to avoid the exchange. That reflects what was found: of forty positions of this kind in the first set of engine games searched, thirty favoured avoiding the exchange and ten favoured making it.',
+        'In four of these five positions the right move was to avoid the exchange. That reflects what was found: of the 73 positions of this kind in the practice set of this lesson, 65 favour avoiding the exchange and 8 favour making it.',
         'With a large advantage in material the rule turns round, and exchanging pieces is the simplest way to win. This lesson is about advantages too small for that.',
       ],
     },

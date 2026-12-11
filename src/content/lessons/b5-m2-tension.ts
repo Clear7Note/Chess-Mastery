@@ -166,7 +166,7 @@ export default defineLesson({
         'Release when the recapture damages him, when the tension cannot be held, or when the open line is yours at once.',
       ],
       exceptions: [
-        'In four of these five positions the right move was not to take. That reflects what was found: in the engine games searched for this lesson, positions where keeping the tension was clearly right outnumbered those where releasing it was clearly right by about seven to one (115 against 16).',
+        'In four of these five positions the right move was not to take. That reflects what was found: in the engine games searched for the practice set of this lesson, positions where it was clearly right not to exchange the pawns (to keep the tension or to push past) outnumbered those where exchanging them was clearly right by more than seven to one (82 against 11).',
         'The positions were chosen because the engine rates the right choice at least a pawn above the wrong one. Often the difference is small, and then the case for keeping the tension is only that it keeps the choice.',
       ],
     },
@@ -183,6 +183,6 @@ export default defineLesson({
     'Keep it while your pieces are better.',
     'Release when the recapture hurts him.',
   ],
-  practice: { themes: ['expert-tension'], count: 6, note: 'Positions with a pawn of each side attacking the other. The two answers come in turn as far as the bank allows: leave the pawns alone, or exchange them now. The bank holds many more of the first kind. Not explained by hand: after your answer you see the line after the exchange and the line without it.' },
+  practice: { themes: ['expert-tension'], count: 6, note: 'Positions with a pawn of each side attacking the other. The two answers come in turn as far as the bank allows: do not exchange the pawns (keep the tension or push past), or exchange them now. The bank holds many more of the first kind. Not explained by hand: after your answer you see the line after the exchange and the line without it.' },
   related: ['b4-m2-transformations', 'b4-m5-critical', 'b5-m2-unclear'],
 });

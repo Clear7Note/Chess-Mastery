@@ -253,7 +253,7 @@ const EXPERT_NOTE: Record<ExpertDrill, string> = {
   'expert-order': 'Every position is a combination from the bank whose second move could also be played first. At depth 16 the engine rates the right order at 2.5 pawns or more and the other order at 0.8 or less.',
   'expert-resource': 'Every position is from a game the engine played against itself. The defender is at least two points of material behind, one move holds, and the engine has him no worse than 0.6 of a pawn down after it. These are the bank’s defending positions, chosen by the material count.',
   'expert-retake': 'Every position is from a game the engine played against itself. At depth 16 the engine’s first choice is one of two captures on the same square, the other is 0.8 to 3.5 pawns worse, and the material is the same after either and does not change in the next four moves. The reason is not explained by hand: after your answer you see both lines.',
-  'expert-tension': 'Every position is from a game the engine played against itself. Where the answer is to keep the tension, every exchange of pawns is 0.7 of a pawn or more worse at depth 16 without losing material. Where the answer is to release it, the opponent takes back and every move that leaves the pawns alone is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds many more of the first.',
+  'expert-tension': 'Every position is from a game the engine played against itself. Where the answer is not to exchange (keep the tension, or push past), every exchange of pawns is 0.7 of a pawn or more worse at depth 16 without losing material. Where the answer is to exchange, the opponent takes back and every other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds many more of the first.',
   'expert-swap': 'Every position is from a game the engine played against itself, with material level and the mover 0.5 to 1.9 pawns better at depth 16. Where the answer is to avoid the exchange, every exchange of equal pieces is 0.7 of a pawn or more worse without losing material. Where the answer is to exchange, the opponent takes back and the best other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds more of the first.',
 };
 /** the items of one expert calculation and defence drill */
@@ -901,7 +901,7 @@ function Hub() {
             <Link key={t} to={`/practice/drill?themes=${t}&concept=${concept}&n=8`} className="tile" data-testid={`theme-${t}`}>
               <h3>{EXPERT_LABEL[t]}</h3>
               <p>{EXPERT_BLURB[t]}</p>
-              <p className="tiny muted">{expertPoolSize(t)} positions{sides ? ` · ${sides[0].length} to leave alone, ${sides[1].length} to exchange` : ''}</p>
+              <p className="tiny muted">{expertPoolSize(t)} positions{sides ? ` · ${sides[0].length} without an exchange, ${sides[1].length} with one` : ''}</p>
               <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
             </Link>
           ); })}

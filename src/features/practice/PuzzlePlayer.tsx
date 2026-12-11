@@ -29,18 +29,18 @@ const ADV_WHY: Record<string, { head: string; text: string }> = {
 
 type ExpertSub = NonNullable<Puzzle['sub']>;
 const EXPERT_HEAD: Record<ExpertSub, string> = {
-  order: 'The same two moves, the other order:', retake: 'Two captures on one square:', 'tension-keep': 'The tension was better kept:', 'tension-release': 'This was the moment to release the tension:',
+  order: 'The same two moves, the other order:', retake: 'Two captures on one square:', 'tension-keep': 'Better not to exchange the pawns:', 'tension-release': 'This was the moment to exchange the pawns:',
   'swap-keep': 'The exchange was better avoided:', 'swap-make': 'This was the exchange to make:',
 };
 const EXPERT_OTHER: Record<ExpertSub, string> = {
-  order: 'After the other move first,', retake: 'After the other capture,', 'tension-keep': 'After the best exchange of pawns,', 'tension-release': 'After the best move that leaves the pawns alone,',
+  order: 'After the other move first,', retake: 'After the other capture,', 'tension-keep': 'After the best exchange of pawns,', 'tension-release': 'After the best move that does not exchange them,',
   'swap-keep': 'After the best exchange of pieces,', 'swap-make': 'After the best move that avoids the exchange,',
 };
 const EXPERT_FOOT: Record<ExpertSub, string> = {
   order: 'The right order is the engine’s first choice and worth 2.5 pawns or more; the other order leaves 0.8 or less.',
   retake: 'The engine’s first choice is one of two captures on the same square; the other is 0.8 to 3.5 pawns worse, with the same material after either and for the four moves that follow.',
   'tension-keep': 'A pawn of each side attacks the other. The engine’s first choice is neither a capture nor a check, and every exchange of pawns is 0.7 of a pawn or more worse without losing material.',
-  'tension-release': 'A pawn of each side attacks the other. The engine’s first choice is the pawn capture, the opponent takes back, and every move that leaves the pawns alone is 0.7 of a pawn or more worse.',
+  'tension-release': 'A pawn of each side attacks the other. The engine’s first choice is the pawn capture, the opponent takes back, and every move that does not exchange them is 0.7 of a pawn or more worse.',
   'swap-keep': 'Material is level and the mover is 0.5 to 1.9 pawns better. The engine’s first choice is neither a capture nor a check, and every exchange of equal pieces is 0.7 of a pawn or more worse without losing material.',
   'swap-make': 'Material is level and the mover is 0.5 to 1.9 pawns better. The engine’s first choice is an exchange of equal pieces, the opponent takes back, and the best other move is 0.7 of a pawn or more worse.',
 };

@@ -15,7 +15,7 @@
  *   tension  "keep the tension or release it?": a pawn of the mover and an enemy pawn attack each other. KEEP: the
  *            first choice is neither a capture nor a check, and every exchange of pawns (three at most) is 0.7 to 3
  *            pawns worse without losing material. RELEASE: the first choice is the pawn capture, the opponent takes
- *            back, and the best move that leaves the pawns alone is at least 0.7 worse.
+ *            back, and the best move that is not such a capture is at least 0.7 worse.
  *   swap     "an exchange with a small advantage": material is level, the mover is 0.5 to 1.9 pawns better, and a
  *            piece can be exchanged for one of the same value. KEEP: the first choice is neither a capture nor a
  *            check, and every such exchange (three at most) is at least 0.7 worse without losing material. SWAP: the
