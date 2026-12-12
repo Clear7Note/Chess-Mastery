@@ -69,11 +69,21 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b7-m1-compare', 'kramnik-anand-2008-5', 1, 4],
   ['b7-m1-compare', 'kramnik-anand-2008-5', 6, 8],
   ['b7-m1-compare', 'kramnik-anand-2008-5', 10, 17],
+  ['b7-m2-investigate', 'kramnik-leko-2004-8', 1, 2],
+  ['b7-m2-investigate', 'kramnik-leko-2004-8', 4, 17],
+  // step 4 is a constructed position (the kings and pawns with every piece taken off), so it is not in the game
+  ['b7-m2-innovation', 'kasparov-kramnik-2000-1', 1, 3],
+  ['b7-m2-innovation', 'kasparov-kramnik-2000-1', 5, 17],
+  // steps 9 and 15 ask for the move the loser should have played, and step 12 is a line the account gives, so they leave the game
+  ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 1, 8],
+  ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 10, 11],
+  ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 13, 14],
+  ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 16, 25],
 ];
 
 describe('published game scores', () => {
   it('are legal from the first move to the last, and each names its source', () => {
-    expect(GAMES).toHaveLength(28);
+    expect(GAMES).toHaveLength(31);
     for (const g of GAMES) {
       const c = new Chess(); for (const m of sanList(g.moves)) c.move(m); // an illegal move throws
       expect(g.source, g.id).toMatch(/^https:\/\//);

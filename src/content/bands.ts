@@ -3,8 +3,9 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 6 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 7 is partly written: its first module ("Evaluation at the margin") has its three lessons, and the other two
- * modules are outlines (prerequisites, objectives, competencies and chapter titles) until their lessons are written.
+ * Band 7 is partly written: its first two modules ("Evaluation at the margin" and "Working with the engine") have
+ * their three lessons each, and the third is an outline (prerequisites, objectives, competencies and chapter titles)
+ * until its lessons are written.
  */
 export const BANDS: BandDef[] = [
   {
@@ -341,6 +342,10 @@ export const MODULES: ModuleDef[] = [
     ch('Microscopic advantages', 'An edge too small to win by itself, kept for fifty moves until the defender made one inexact move. Carlsen against Karjakin, New York 2016.', 'b7-m1-edge', ['evaluation.small-edge']),
     ch('Model-game comparison', 'Games three and five of one world championship match, from one position: what changed, who changed it, and where each game was decided.', 'b7-m1-compare', ['analysis.compare-games']),
   ]),
-  m('b7-m2', 7, 2, 'Working with the engine', 'Investigate with the engine rather than obey it.', outline(['Engine-assisted investigation', 'Strategic innovation', 'Rare endgame structures'])),
+  m('b7-m2', 7, 2, 'Working with the engine', 'Investigate with the engine rather than obey it.', [
+    ch('Engine-assisted investigation', 'A number is the answer to a question. One world championship game, searched at a ladder of depths: where a short search and a long one disagree, and at which move the answer changed.', 'b7-m2-investigate', ['analysis.engine']),
+    ch('Strategic innovation', 'A new judgement of an old position. The Berlin ending of the 2000 world championship match: what its pawns are worth alone, what the position is worth, and which pieces make up the difference.', 'b7-m2-innovation', ['strategy.innovation']),
+    ch('Rare endgame structures', 'A queen against two rooks, from the first game of the 2004 world championship match: what is attacked twice and guarded once, where the checks and forks are, and where the engine and the published account disagree.', 'b7-m2-rare-endings', ['endgame.rare-balance']),
+  ]),
   m('b7-m3', 7, 3, 'Coaching yourself', 'Preparation, self-knowledge and a routine you can keep.', outline(['Theoretical and practical preparation', 'Opponent-specific preparation', 'Personal biases', 'Tournament psychology', 'Structured self-coaching'])),
 ];

@@ -151,6 +151,7 @@ export function LessonPlayer({ lesson, preview = false }: { lesson: Lesson; prev
               {!analysis && <p className="muted" style={{ margin: '6px 0 0' }}>Analysing…</p>}
               {analysis && analysis.lines.map((l) => <p key={l.multipv} style={{ margin: '6px 0 0' }}><span className="eval-pill">{formatScore(l)}</span> {formatLine(boardFen, uciLineToSan(boardFen, l.pv.slice(0, 6)))}</p>)}
               {analysis?.lines[0] && <p className="muted" style={{ margin: '6px 0 0' }}>{describeScore(analysis.lines[0])} (depth {analysis.depth}). An evaluation is an estimate, not a verdict — small differences between moves rarely matter.</p>}
+              <p style={{ margin: '6px 0 0' }}><Link to={`/analysis?fen=${encodeURIComponent(boardFen)}`} data-testid="lesson-to-analysis">Open this position on the analysis board</Link> <span className="muted">to search deeper and try moves of your own.</span></p>
             </div>
           )}
           <div style={{ marginTop: 10, width: '100%' }}><Legend /></div>

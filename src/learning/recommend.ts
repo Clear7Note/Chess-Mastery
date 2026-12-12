@@ -114,6 +114,8 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'planning.prevent-plan': ['prevent-plan'], 'imbalance.wings': ['psac-pawn'], 'sacrifice.strategic-exchange': ['psac-exchange'],
   // stage 7 evaluation at the margin: two new drills; the comparison lesson practises on the turning-move drill of stage 6
   'evaluation.unrecovered': ['kept-comp'], 'evaluation.small-edge': ['small-edge'], 'analysis.compare-games': ['turning-point'],
+  // stage 7 working with the engine: one new drill; the other two lessons practise on the small-edge drill of the first module and the stage-6 drill on standing worse
+  'analysis.engine': ['short-search'], 'strategy.innovation': ['small-edge'], 'endgame.rare-balance': ['worse-resist'],
   'analysis.model-game': ['turning-point'], 'opening.repertoire': ['transposition'], 'practical.inferior': ['worse-resist'], 'analysis.self': ['turning-point'],
   'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],

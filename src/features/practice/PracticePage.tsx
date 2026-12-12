@@ -21,7 +21,7 @@ import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { TransposeItem, TurnItem } from './analysisItems';
-import { COMP_KEPT_BLURB, COMP_KEPT_LABEL, COMP_KEPT_SET, COMP_KEPT_THEME, EDGE_BLURB, EDGE_LABEL, EDGE_SET, EDGE_THEME, pickCompKept, pickEdge } from '../../content/practice';
+import { COMP_KEPT_BLURB, COMP_KEPT_LABEL, COMP_KEPT_SET, COMP_KEPT_THEME, EDGE_BLURB, EDGE_LABEL, EDGE_SET, EDGE_THEME, SHORT_BLURB, SHORT_LABEL, SHORT_SET, SHORT_THEME, pickCompKept, pickEdge, pickShort } from '../../content/practice';
 import { RESIST_BLURB, RESIST_LABEL, RESIST_SET, RESIST_THEME, TRANSPOSE_BLURB, TRANSPOSE_LABEL, TRANSPOSE_SET, TRANSPOSE_THEME, TURN_BLURB, TURN_LABEL, TURN_SET, TURN_THEME, WORSE_TRADES, pickResist, pickTranspose, pickTurn, pickWorseTrades, type TransposeQuestion, type TurnStretch } from '../../content/practice';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
@@ -315,6 +315,12 @@ function compKeptItems(n: number, concept: string, source: EvidenceSource, o: { 
   return pickCompKept({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
     prompt: `You are ${materialWords(p.deficit ?? 1)} behind and have been for several moves. With the right move the engine has ${(p.score ?? 0) >= 15 ? `you better by about ${((p.score ?? 0) / 100).toFixed(1)} pawns all the same` : (p.score ?? 0) <= -15 ? `you worse by only about ${(Math.abs(p.score ?? 0) / 100).toFixed(1)}` : 'the game level'}. Do not look for a way to win the material back: there is none in its line. One quiet move keeps the compensation. Find it.` }));
 }
+const SHORT_NOTE = 'Every position is from a new game the engine played against itself. A search to depth 8 has one first choice, and the drill tells you which. Searches to depths 18 and 20 have another: it is a pawn or more ahead of their second choice and leaves you between a pawn worse and ten pawns better. The short search’s move, played and then searched to depth 18, leaves you a pawn and a half or more worse than that. Every search started with an empty memory. After your answer you see the reply to the short search’s move and the first choice of a search at each depth from 6 to 20. Why the short search’s move fails is for you to name: the program does not say. Ratings are given by rule, not measured.';
+/** positions of the drill of the second module of the 2200–2400+ stage */
+function shortItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickShort({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `A search to depth 8 plays ${uciLineToSan(p.fen, [p.short ?? ''])[0] ?? 'another move'} here. Searches to depths 18 and 20 do not: by their count that move costs ${((p.cost ?? 150) / 100).toFixed(1)} pawns. Find the move the long search plays, and work out what is wrong with the short search’s move.` }));
+}
 const materialWords = (d: number) => (d === 1 ? 'a pawn' : d === 2 ? 'two points of material (the exchange, or two pawns)' : `${d} points of material`);
 /** positions with a running clock, half routine and half critical */
 function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
@@ -481,6 +487,10 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(EDGE_THEME)) {
       const items = edgeItems(n, concept && bankCovers(concept, EDGE_THEME) ? concept : 'evaluation.small-edge', 'practice', { seen });
       return { title: EDGE_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${EDGE_NOTE}` };
+    }
+    if (themes.includes(SHORT_THEME)) {
+      const items = shortItems(n, concept && bankCovers(concept, SHORT_THEME) ? concept : 'analysis.engine', 'practice', { seen });
+      return { title: SHORT_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${SHORT_NOTE}` };
     }
     if (themes.includes(COMP_KEPT_THEME)) {
       const items = compKeptItems(n, concept && bankCovers(concept, COMP_KEPT_THEME) ? concept : 'evaluation.unrecovered', 'practice', { seen });
@@ -1108,9 +1118,9 @@ function Hub() {
           </Link>}
         </div>
       </>)}
-      {(EDGE_SET.length >= 8 || COMP_KEPT_SET.length >= 8) && (<>
+      {(EDGE_SET.length >= 8 || COMP_KEPT_SET.length >= 8 || SHORT_SET.length >= 8) && (<>
         <h2>Master-level refinement</h2>
-        <p className="muted">The drills of the 2200–2400+ stage, of which the first module is written: evaluation at the margin. The positions are from new games the engine played against itself and have not been used in an earlier stage.</p>
+        <p className="muted">The drills of the 2200–2400+ stage, of which the first two modules are written: evaluation at the margin, and working with the engine. The positions are from new games the engine played against itself and have not been used in an earlier stage.</p>
         <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="elite-themes">
           {COMP_KEPT_SET.length >= 8 && <Link to={`/practice/drill?themes=${COMP_KEPT_THEME}&concept=evaluation.unrecovered&n=8`} className="tile" data-testid="theme-kept-comp">
             <h3>{COMP_KEPT_LABEL}</h3>
@@ -1123,6 +1133,12 @@ function Hub() {
             <p>{EDGE_BLURB}</p>
             <p className="tiny muted">{EDGE_SET.length} positions</p>
             {(() => { const m = conceptMastery('evaluation.small-edge', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {SHORT_SET.length >= 8 && <Link to={`/practice/drill?themes=${SHORT_THEME}&concept=analysis.engine&n=8`} className="tile" data-testid="theme-short-search">
+            <h3>{SHORT_LABEL}</h3>
+            <p>{SHORT_BLURB}</p>
+            <p className="tiny muted">{SHORT_SET.length} positions · the long search’s move is its first choice from depth 10 in {SHORT_SET.filter((p) => p.from === 10).length}, from depth 12 or later in {SHORT_SET.filter((p) => (p.from ?? 0) >= 12).length}</p>
+            {(() => { const m = conceptMastery('analysis.engine', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>}
         </div>
       </>)}

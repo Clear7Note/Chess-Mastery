@@ -196,6 +196,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const margin = puzzle.kind === 'margin';
   const edge = margin && puzzle.themes[0] === 'small-edge';
   const kept = margin && puzzle.themes[0] === 'kept-comp';
+  /** the drill of the second module of the 2200–2400+ stage: the move a short search plays is wrong */
+  const shortK = puzzle.kind === 'short';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -203,7 +205,11 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
     quiet: 'The saving move is **quiet**: neither a check nor a capture. It defends, blocks or moves the piece in danger.',
   };
-  const hintTexts = edge ? [
+  const hintTexts = shortK ? [
+    `Play the short search’s move in your head and look for ${solver === 'w' ? 'Black' : 'White'}’s most forcing replies: checks, captures, and threats that have to be answered. A search to depth 8 looks only a few moves ahead on each side, so what it missed lies a little further on than that.`,
+    `The long search’s move is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : edge ? [
     `Nothing is to be won here, and nothing is threatened that loses at once. Ask what ${solver === 'w' ? 'Black' : 'White'} would like to do with a free move to make the game level: an exchange, a pawn move that frees a piece, a square for the king. The move you want keeps that from working, or improves your worst piece first.`,
     `The move is **quiet**: it neither takes nor checks. It is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
@@ -291,8 +297,16 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock || deep || first || prevent || margin) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert || deep || first || prevent || margin) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock || deep || first || prevent || margin || shortK) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert || deep || first || prevent || margin || shortK) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  // the short-search drill: the short search's move with the reply to it, and the first choice at each depth
+  const shortWhy = useMemo(() => {
+    if (!(shortK && done && puzzle.short && puzzle.ladder)) return null;
+    const san = (u: string) => uciLineToSan(puzzle.fen, [u])[0] ?? u;
+    const runs: { from: number; to: number; move: string }[] = [];
+    for (const l of puzzle.ladder) { const last = runs[runs.length - 1]; if (last && last.move === l.move) last.to = l.depth; else runs.push({ from: l.depth, to: l.depth, move: l.move }); }
+    return { sans: uciLineToSan(puzzle.fen, [puzzle.short, ...(puzzle.shortLine ?? [])]), runs: runs.map((r) => ({ ...r, san: san(r.move) })) };
+  }, [shortK, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
     if (!(hold && done && puzzle.threat)) return null;
@@ -442,6 +456,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                   </p>
                 )}
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
+                {shortK && shortWhy && (
+                  <p className="small" style={{ margin: 0 }} data-testid="short-why" data-from={puzzle.from}>
+                    <b>What the short search missed:</b> a search to depth 8 plays <span className="san">{shortWhy.sans[0]}</span>. Play it and search the position after it to depth 18, and the engine has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.shortScore ?? 0)}{shortWhy.sans.length > 1 ? <>: {formatLine(puzzle.fen, shortWhy.sans)}</> : null}.
+                    {' '}After <span className="san">{solutionSan[0]}</span> it has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.score ?? 0)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {' '}<span data-testid="short-ladder">First choice of a search from this position, with an empty memory each time: {shortWhy.runs.map((r, i) => <span key={r.from}>{i ? ' · ' : ''}{r.from === r.to ? `depth ${r.from}` : r.to === 20 ? `depth ${r.from} and deeper` : `depths ${r.from} to ${r.to}`}: <span className="san">{r.san}</span></span>)}.</span>
+                    {' '}Why the short search’s move fails is not explained here: play through the reply to it and name what the search had not yet seen.
+                  </p>
+                )}
                 {edge && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="margin-why" data-kind="small-edge">
                     <b>What the move keeps:</b> after it the engine has {solver === 'w' ? 'White' : 'Black'} better by about {((puzzle.score ?? 0) / 100).toFixed(1)} pawns, with material level{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. At the end of that line material is still level.
@@ -500,6 +522,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               ? 'Position from a game the engine played against itself, started from an opening that reaches this structure. Stockfish searches at depth 12 and depth 16 agree on one move and rate every other move at least half a pawn worse; the move wins no material and does not answer a threat. The plans quoted are textbook generalities, and the engine’s reason for its move is not hand-explained.'
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : shortK
+              ? 'Position from a new game the engine played against itself. A search to depth 8 has one first choice; searches to depths 18 and 20 have another, a pawn or more ahead of their second choice, and the short search’s move is a pawn and a half or more worse when the position after it is searched to depth 18. Every search started with an empty memory. The rating is given by rule and was not measured on players. Found by a program. Not hand-explained.'
               : edge
               ? 'Position from a game the engine played against itself. No queens; each side has a rook or two minor pieces at least; material level by the usual count here and at the end of the engine’s line. Stockfish searches at depths 16 and 18 agree on one move, which neither takes nor checks; after it the mover is between 0.3 and 1.5 pawns better, and every other move is 0.4 of a pawn or more worse and leaves 0.5 or less. Not hand-reviewed.'
               : kept

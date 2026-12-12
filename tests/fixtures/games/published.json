@@ -223,5 +223,29 @@
   "event": "World Championship match, New York 2016, game 10 (the source prints castling with zeros; it is written here with the letter O)",
   "source": "https://en.wikipedia.org/wiki/World_Chess_Championship_2016",
   "moves": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. Bg5 h6 7. Bh4 Be7 8. O-O d6 9. Nbd2 Nh5 10. Bxe7 Qxe7 11. Nc4 Nf4 12. Ne3 Qf6 13. g3 Nh3+ 14. Kh1 Ne7 15. Bc4 c6 16. Bb3 Ng6 17. Qe2 a5 18. a4 Be6 19. Bxe6 fxe6 20. Nd2 d5 21. Qh5 Ng5 22. h4 Nf3 23. Nxf3 Qxf3+ 24. Qxf3 Rxf3 25. Kg2 Rf7 26. Rfe1 h5 27. Nf1 Kf8 28. Nd2 Ke7 29. Re2 Kd6 30. Nf3 Raf8 31. Ng5 Re7 32. Rae1 Rfe8 33. Nf3 Nh8 34. d4 exd4 35. Nxd4 g6 36. Re3 Nf7 37. e5+ Kd7 38. Rf3 Nh6 39. Rf6 Rg7 40. b4 axb4 41. cxb4 Ng8 42. Rf3 Nh6 43. a5 Nf5 44. Nb3 Kc7 45. Nc5 Kb8 46. Rb1 Ka7 47. Rd3 Rc7 48. Ra3 Nd4 49. Rd1 Nf5 50. Kh3 Nh6 51. f3 Rf7 52. Rd4 Nf5 53. Rd2 Rh7 54. Rb3 Ree7 55. Rdd3 Rh8 56. Rb1 Rhh7 57. b5 cxb5 58. Rxb5 d4 59. Rb6 Rc7 60. Nxe6 Rc3 61. Nf4 Rhc7 62. Nd5 Rxd3 63. Nxc7 Kb8 64. Nb5 Kc8 65. Rxg6 Rxf3 66. Kg2 Rb3 67. Nd6+ Nxd6 68. Rxd6 Re3 69. e6 Kc7 70. Rxd4 Rxe6 71. Rd5 Rh6 72. Kf3 Kb8 73. Kf4 Ka7 74. Kg5 Rh8 75. Kf6"
+ },
+ {
+  "id": "kramnik-leko-2004-8",
+  "white": "Vladimir Kramnik",
+  "black": "Peter Leko",
+  "event": "World Championship match, Brissago 2004, game 8 (the source gives moves 1 to 16 inside its opening note and prints castling with zeros; it is written here with the letter O)",
+  "source": "https://en.chessbase.com/post/game-8-leko-wins-to-take-the-lead",
+  "moves": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5 9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 c6 12. d4 Bd6 13. Re1 Qh4 14. g3 Qh3 15. Re4 g5 16. Qf1 Qh5 17. Nd2 Bf5 18. f3 Nf6 19. Re1 Rae8 20. Rxe8 Rxe8 21. a4 Qg6 22. axb5 Bd3 23. Qf2 Re2 24. Qxe2 Bxe2 25. bxa6 Qd3 26. Kf2 Bxf3 27. Nxf3 Ne4+ 28. Ke1 Nxc3 29. bxc3 Qxc3+ 30. Kf2 Qxa1 31. a7 h6 32. h4 g4"
+ },
+ {
+  "id": "kasparov-kramnik-2000-1",
+  "white": "Garry Kasparov",
+  "black": "Vladimir Kramnik",
+  "event": "World Championship match, London 2000, game 1",
+  "source": "https://lichess.org/study/embed/wNq0M15o/NbSPjPFy",
+  "moves": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Nf5 8. Qxd8+ Kxd8 9. Nc3 Bd7 10. b3 h6 11. Bb2 Kc8 12. h3 b6 13. Rad1 Ne7 14. Ne2 Ng6 15. Ne1 h5 16. Nd3 c5 17. c4 a5 18. a4 h4 19. Nc3 Be6 20. Nd5 Kb7 21. Ne3 Rh5 22. Bc3 Re8 23. Rd2 Kc8 24. f4 Ne7 25. Nf2 Nf5"
+ },
+ {
+  "id": "leko-kramnik-2004-1",
+  "white": "Peter Leko",
+  "black": "Vladimir Kramnik",
+  "event": "World Championship match, Brissago 2004, game 1 (the ChessBase report of 25 September 2004 gives the same moves, and writes moves 62 and 63 of Black as R1f2+ and R2f3+)",
+  "source": "https://lichess.org/study/embed/u6Lr8u2g/wzqUEbtB",
+  "moves": "1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Nc6 7. O-O Be7 8. c4 Nb4 9. Be2 O-O 10. Nc3 Bf5 11. a3 Nxc3 12. bxc3 Nc6 13. Re1 Re8 14. cxd5 Qxd5 15. Bf4 Rac8 16. h3 Be4 17. Be3 Na5 18. c4 Nxc4 19. Bxc4 Qxc4 20. Nd2 Qd5 21. Nxe4 Qxe4 22. Bg5 Qxe1+ 23. Qxe1 Bxg5 24. Qa5 Bf6 25. Qxa7 c5 26. Qxb7 Bxd4 27. Ra2 c4 28. Re2 Red8 29. a4 c3 30. Qe4 Bb6 31. Qc2 g6 32. Qb3 Rd6 33. Rc2 Ba5 34. g4 Rd2 35. Kg2 Rcd8 36. Rxc3 Bxc3 37. Qxc3 R2d5 38. Qc6 Ra5 39. Kg3 Rda8 40. h4 R5a6 41. Qc1 Ra5 42. Qh6 Rxa4 43. h5 R4a5 44. Qf4 g5 45. Qf6 h6 46. f3 R5a6 47. Qc3 Ra4 48. Qc6 R8a6 49. Qe8+ Kg7 50. Qb5 R4a5 51. Qb4 Rd5 52. Qb3 Rad6 53. Qc4 Rd3 54. Kf2 Ra3 55. Qc5 Ra2+ 56. Kg3 Rf6 57. Qb4 Raa6 58. Kg2 Rf4 59. Qb2+ Raf6 60. Qe5 Rxf3 61. Qa1 Rf1 62. Qc3 Rf2+ 63. Kg3 Rf3+ 64. Qxf3 Rxf3+ 65. Kxf3 Kf6"
  }
 ]

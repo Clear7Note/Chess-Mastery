@@ -15,6 +15,7 @@ import { Icon, PageHead, Progress, Seg, fmtDate } from '../../ui/kit';
 import { CoachDock } from '../coach/CoachDock';
 import { ImportGames } from './ImportGames';
 import { TAG_ADVICE, TAG_CONCEPT, TAG_LABEL, reviewGame, type Moment, type Review } from './review';
+import { DEPTHS, LADDER_FROM, ladderRuns, type LadderRow } from './ladder';
 
 const SAMPLE = `[Event "Paris Opera"]\n[White "Paul Morphy"]\n[Black "Duke Karl / Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
 const QUALITY_CHIP: Record<string, string> = { inaccuracy: 'key', mistake: 'danger', blunder: 'danger' };
@@ -71,7 +72,21 @@ export function AnalysisPage() {
   const path = useMemo(() => (tree ? pathTo(tree, at) : []), [tree, at]);
   const main = useMemo(() => (tree ? [tree.nodes[tree.root], ...mainline(tree, tree.root)] : []), [tree]);
   const onMain = main.findIndex((n) => n.id === at);
-  const { analysis, busy, status } = useAnalysis(node?.fen ?? null, { enabled: engineOn && !!node && !guided, depth: 16, multipv: 3 });
+  const [depth, setDepth] = useState<number>(DEPTHS[1]);
+  const { analysis, busy, status } = useAnalysis(node?.fen ?? null, { enabled: engineOn && !!node && !guided, depth, multipv: 3 });
+  // the engine's first choice at each depth of the search of this position, kept as the search goes deeper
+  const [ladder, setLadder] = useState<{ fen: string; rows: Record<number, LadderRow> }>({ fen: '', rows: {} });
+  useEffect(() => {
+    const first = analysis?.lines.find((l) => l.multipv === 1);
+    if (!analysis || !first || first.depth < LADDER_FROM || !first.pv[0]) return;
+    setLadder((prev) => {
+      const rows = prev.fen === analysis.fen ? prev.rows : {};
+      const old = rows[first.depth];
+      if (prev.fen === analysis.fen && old && old.uci === first.pv[0] && old.cp === first.cp && old.mate === first.mate) return prev;
+      return { fen: analysis.fen, rows: { ...rows, [first.depth]: { uci: first.pv[0], cp: first.cp, mate: first.mate } } };
+    });
+  }, [analysis]);
+  const runs = node && ladder.fen === node.fen ? ladderRuns(ladder.rows) : [];
   const go = (id: number) => { if (tree?.nodes[id]) setAt(id); };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -241,7 +256,18 @@ export function AnalysisPage() {
                   {lines[0] && <p className="small" style={{ margin: '6px 0' }}>{describeScore(lines[0])}.</p>}
                   {lines.map((l) => <p key={l.multipv} className="small" style={{ margin: '2px 0' }}><span className="eval-pill">{formatScore(l)}</span> {formatLine(node!.fen, uciLineToSan(node!.fen, l.pv.slice(0, 7)))}</p>)}
                   {momentHere && <div className="note danger small" style={{ marginTop: 8 }}><b>{momentHere.played}</b> was {momentHere.quality === 'inaccuracy' ? 'an inaccuracy' : `a ${momentHere.quality}`} ({TAG_LABEL[momentHere.tags[0]]}). Better was {formatLine(momentHere.fen, momentHere.bestLine.slice(0, 4))}.</div>}
-                  <p className="tiny faint" style={{ marginBottom: 0 }}>Evaluations are from White's side, in pawns. They are estimates from a limited search, not exact truths.</p>
+                  <div className="row" style={{ gap: 6, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }} data-testid="engine-depths">
+                    <span className="tiny muted">Search to depth</span>
+                    {DEPTHS.map((d) => <button key={d} className={`btn sm${d === depth ? ' primary' : ''}`} aria-pressed={d === depth} onClick={() => setDepth(d)} data-testid={`engine-depth-${d}`}>{d}</button>)}
+                  </div>
+                  {runs.length > 0 && (
+                    <div className="small" style={{ marginTop: 8 }} data-testid="depth-ladder" data-changes={runs.length - 1}>
+                      <b>First choice as the search went deeper:</b>{' '}
+                      {runs.map((r, i) => <span key={r.from}>{i ? ' · ' : ''}depth {r.from === r.to ? r.from : `${r.from} to ${r.to}`}: <span className="san">{uciLineToSan(node!.fen, [r.uci])[0]}</span> <span className="muted">({formatScore({ cp: r.cp, mate: r.mate })})</span></span>)}.
+                      {runs.length > 1 && <span> The first choice changed {runs.length - 1 === 1 ? 'once' : `${runs.length - 1} times`}. In a position like this a number from a short search is not settled: go deeper, or play the line out and search at its end.</span>}
+                    </div>
+                  )}
+                  <p className="tiny faint" style={{ marginBottom: 0 }}>Evaluations are from White's side, in pawns. They are estimates from a limited search, not exact truths. Depth 24 can take a minute or more in your browser. The engine remembers what it has searched, so a second look at a position can show the deep answer at once.</p>
                 </div>
               )}
               {main.length > 1 && (
