@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12T00:29:41.761Z",
+ "generatedAt": "2026-12-12T02:09:14.297Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -812,6 +812,16 @@
    "errors": 0,
    "warnings": 0,
    "checks": 16
+  },
+  "b6-m1-deep": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 25
+  },
+  "b6-m1-first": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 10
   }
  },
  "other": {

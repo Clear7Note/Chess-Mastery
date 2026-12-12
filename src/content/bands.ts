@@ -3,8 +3,9 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 5 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Bands 6 and 7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked
- * "outlined" until their lessons are written.
+ * Band 6 is partly written: its first module (calculation at depth) has lessons, and the other two are outlines.
+ * Band 7 is defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
+ * until its lessons are written.
  */
 export const BANDS: BandDef[] = [
   {
@@ -78,7 +79,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Explains decisions, not just moves', 'Prevents counterplay before it starts'],
   },
   {
-    id: 6, range: '2000 → 2200', from: 2000, to: 2200, title: 'Advanced competitive mastery', status: 'outlined',
+    id: 6, range: '2000 → 2200', from: 2000, to: 2200, title: 'Advanced competitive mastery', status: 'partial',
     tagline: 'Deep, accurate calculation; provoking weaknesses; repertoire construction and tournament self-analysis.',
     prerequisites: ['Band 5 competencies'],
     objectives: ['Calculate deeply and prioritise candidates', 'Handle complex imbalances and non-obvious breaks', 'Build an opening repertoire', 'Play objectively inferior but practically difficult positions'],
@@ -321,6 +322,11 @@ export const MODULES: ModuleDef[] = [
     ch('Time management and decision quality', 'Forty decisions and one clock. Half a minute for a routine move, the time for the few that cannot be taken back, a reserve, and two questions for when it has gone anyway.', 'b5-m3-clock', ['practical.clock']),
   ]),
 
-  m('b6-m1', 6, 1, 'Competitive mastery', 'Depth, accuracy and practical judgement.', outline(['Deep calculation and candidate prioritisation', 'Complex imbalances and non-obvious breaks', 'Strategic exchange sacrifices and transformations', 'Move-order subtleties', 'Provoking weaknesses; preventing plans', 'Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
+  m('b6-m1', 6, 1, 'Calculation at depth', 'Longer lines, and the order of quiet moves.', [
+    ch('Deep calculation and candidate prioritisation', 'Lines of five half-moves in which nothing is won before the end. An order for the candidates, the reply you would least like at each of his turns, and a rule for where a line may stop.', 'b6-m1-deep', ['calc.deep']),
+    ch('Move-order subtleties', 'Two quiet moves that belong to one plan. Which is played first is decided by what the opponent can do in between.', 'b6-m1-first', ['planning.move-order']),
+  ]),
+  m('b6-m2', 6, 2, 'Imbalance and transformation', 'Unequal material, breaks that are not obvious, and weaknesses made to order.', outline(['Complex imbalances and non-obvious breaks', 'Strategic exchange sacrifices and transformations', 'Provoking weaknesses; preventing plans'])),
+  m('b6-m3', 6, 3, 'Analysis and preparation', 'Model games, a repertoire, and playing worse positions well.', outline(['Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
   m('b7-m1', 7, 1, 'Master refinement', 'An analytical partnership.', outline(['Theoretical and practical preparation', 'Strategic innovation', 'Compensation without recovery', 'Rare endgame structures', 'Engine-assisted investigation', 'Microscopic advantages', 'Model-game comparison', 'Personal biases', 'Opponent-specific preparation', 'Tournament psychology', 'Structured self-coaching'])),
 ];

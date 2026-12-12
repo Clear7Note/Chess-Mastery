@@ -23,6 +23,8 @@ import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
 import { CLOCK, CLOCK_BLURB, CLOCK_BUDGET, CLOCK_LABEL, CLOCK_THEME, pickClock } from '../../content/practice';
+import { uciLineToSan } from '../../chess/core';
+import { DEEP_BLURB, DEEP_LABEL, DEEP_SET, DEEP_THEME, FIRST_BLURB, FIRST_LABEL, FIRST_SET, FIRST_THEME, pickDeep, pickFirst } from '../../content/practice';
 import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
@@ -257,6 +259,21 @@ const EXPERT_NOTE: Record<ExpertDrill, string> = {
   'expert-tension': 'Every position is from a game the engine played against itself. Where the answer is not to exchange (keep the tension, or push past), every exchange of pawns is 0.7 of a pawn or more worse at depth 16 without losing material. Where the answer is to exchange, the opponent takes back and every other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds many more of the first.',
   'expert-swap': 'Every position is from a game the engine played against itself, with material level and the mover 0.5 to 1.9 pawns better at depth 16. Where the answer is to avoid the exchange, every exchange of equal pieces is 0.7 of a pawn or more worse without losing material. Where the answer is to exchange, the opponent takes back and the best other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds more of the first.',
 };
+const DEEP_NOTE = 'Every position is from a new game the engine played against itself. One move stands out at depths 18 and 20, you have one right move at each turn for three moves or more, and you are not ahead in material before your third move. The opponent’s replies are the engine’s. Ratings are given by rule, not measured.';
+/** positions of the deep calculation drill */
+function deepItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickDeep({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `Whatever this line wins, it wins at your third move or later. Calculate the line to its end, ${Math.ceil(p.solution.length / 2)} moves of yours, before you touch a piece. Then play it.` }));
+}
+const FIRST_NOTE = 'Every position is from a new game the engine played against itself. Both moves named in the question are quiet, and the engine plays both: the one it plays first is the answer, and the other, played at once, is 0.7 of a pawn or more worse. Ratings are given by rule, not measured.';
+/** positions of the "which move first?" drill; the question names the two moves in alphabetical order, so that the order of naming says nothing */
+function firstItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickFirst({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => {
+    const two = [uciLineToSan(p.fen, [p.solution[0]])[0], uciLineToSan(p.fen, [p.alt!])[0]].sort();
+    return { key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+      prompt: `Two moves belong to the plan here: ${two[0]} and ${two[1]}. In one order they work together. Play the one that has to come first.` };
+  });
+}
 /** positions with a running clock, half routine and half critical */
 function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickClock({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: 1850, puzzle: p, prompt: 'A clock is running. Decide first what this position deserves, then play your move.' }));
@@ -406,6 +423,14 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const c = concept && bankCovers(concept, CLOCK_THEME) ? concept : 'practical.clock';
       const items = clockItems(n, c, 'practice', { seen });
       return { title: CLOCK_LABEL, items, note: `Every position is from a game the engine played against itself, and each was used in the fourth-stage drill “One move, or several?”. There you named the kind. Here you play a move, and the clock stops when you make it. A routine position should take about ${CLOCK_BUDGET.routine} seconds or less, and a critical one at least ${CLOCK_BUDGET.critical}: these are rules of thumb for a slow game, not measurements.` };
+    }
+    if (themes.includes(FIRST_THEME)) {
+      const items = firstItems(n, concept && bankCovers(concept, FIRST_THEME) ? concept : 'planning.move-order', 'practice', { seen });
+      return { title: FIRST_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${FIRST_NOTE}` };
+    }
+    if (themes.includes(DEEP_THEME)) {
+      const items = deepItems(n, concept && bankCovers(concept, DEEP_THEME) ? concept : 'calc.deep', 'practice', { seen });
+      return { title: DEEP_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${DEEP_NOTE}` };
     }
     const xpt = themes.find(isExpertDrill);
     if (xpt) {
@@ -957,6 +982,24 @@ function Hub() {
             <p className="tiny muted">{CLOCK.length} positions · {CLOCK.filter((p) => p.flat).length} routine, {CLOCK.filter((p) => !p.flat).length} critical</p>
             {(() => { const m = conceptMastery('practical.clock', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>
+        </div>
+      </>)}
+      {DEEP_SET.length >= 8 && (<>
+        <h2>Competitive mastery</h2>
+        <p className="muted">The drills of the first module of the 2000–2200 stage, calculation at depth. Every position is from a new game the engine played against itself and has not been used in an earlier stage. The rest of that stage is not written yet.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="mastery-themes">
+          <Link to={`/practice/drill?themes=${DEEP_THEME}&concept=calc.deep&n=6`} className="tile" data-testid="theme-deep">
+            <h3>{DEEP_LABEL}</h3>
+            <p>{DEEP_BLURB}</p>
+            <p className="tiny muted">{DEEP_SET.length} positions · {DEEP_SET.filter((p) => p.quiet).length} begin with a quiet move, {DEEP_SET.filter((p) => p.sacrifice).length} give up material first</p>
+            {(() => { const m = conceptMastery('calc.deep', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>
+          {FIRST_SET.length >= 8 && <Link to={`/practice/drill?themes=${FIRST_THEME}&concept=planning.move-order&n=8`} className="tile" data-testid="theme-first-move">
+            <h3>{FIRST_LABEL}</h3>
+            <p>{FIRST_BLURB}</p>
+            <p className="tiny muted">{FIRST_SET.length} positions</p>
+            {(() => { const m = conceptMastery('planning.move-order', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
         </div>
       </>)}
       <div className="note">

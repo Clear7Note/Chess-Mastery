@@ -109,7 +109,7 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'strategy.stages': ['master-stages'], 'strategy.restraint': ['master-restraint'], 'strategy.initiative-material': ['master-initiative'], 'strategy.domination': ['master-domination'],
   'strategy.second-front': ['master-second-front'], 'strategy.concessions': ['master-concessions'], 'strategy.closed-manoeuvring': ['master-closed'], 'strategy.long-attack': ['master-long-attack'],
   // stage 5 expert calculation and defence: two moves in two orders, a resource when well behind, two captures on one square, a pawn tension, and an exchange with a small advantage (see the expert drills in content/practice.ts)
-  'calc.move-order': ['expert-order'], 'defence.resource': ['expert-resource'], 'evaluation.difference': ['expert-retake'], 'practical.tension': ['expert-tension'], 'practical.small-edge': ['expert-swap'], 'practical.clock': ['clock'],
+  'calc.move-order': ['expert-order'], 'defence.resource': ['expert-resource'], 'evaluation.difference': ['expert-retake'], 'practical.tension': ['expert-tension'], 'practical.small-edge': ['expert-swap'], 'practical.clock': ['clock'], 'calc.deep': ['deep'], 'planning.move-order': ['first-move'],
   'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],
   'calc.quiet-move': ['adv-quiet'], 'calc.intermediate': ['adv-between'], 'calc.counter-combination': ['adv-refute'], 'calc.long-sacrifice': ['adv-sacrifice'], 'calc.defensive': ['adv-defend'], 'calc.best-defence': ['does-it-work'],
@@ -133,6 +133,8 @@ export function bankCovers(concept: string, theme?: string | string[]): boolean 
 
 /** the stage the learner is working in: that of the next lesson, or the last written stage once everything is finished */
 export const currentStageId = (s: S): number => nextLesson(s)?.band ?? ([...BANDS].reverse().find((b) => b.status !== 'outlined')?.id ?? 1);
+/** the stage whose check to offer: the learner's own, or the last one below it that is written in full, because a partly written stage has no check */
+export const stageCheckId = (s: S): number => Math.max(1, ...BANDS.filter((b) => b.status === 'available' && b.id <= currentStageId(s)).map((b) => b.id));
 
 export function recommendations(s: S, now = Date.now()): Recommendation[] {
   const out: Recommendation[] = [];

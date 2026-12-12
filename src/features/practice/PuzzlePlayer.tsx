@@ -181,6 +181,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const master = puzzle.kind === 'master';
   const expert = puzzle.kind === 'expert';
   const clock = puzzle.kind === 'clock';
+  const deep = puzzle.kind === 'deep';
+  const first = puzzle.kind === 'first';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -215,6 +217,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   ] : clock ? [
     'Before any move, decide what kind of position this is. Is anything attacked? Is there a capture or a pawn move that changes the structure? Is either king exposed? If the answer is no three times, it is probably routine.',
     puzzle.flat ? 'Several moves here are of the same value. Choose one by asking which improves your worst piece, and play it.' : 'One move here is clearly better than every other, and it is quiet: neither a capture nor a check. Ask what the opponent is about to do.',
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : first ? [
+    'Both moves are good ideas, so the question is only what the opponent does in between. For each order, play your first move in your head and look for his most annoying reply: a move that stops your second move, or one that makes it worse.',
+    'A common reason: one of the two moves can be prevented and the other cannot. Play the one that can be prevented while it is still possible. Another: one move takes away the reply that would spoil the other.',
+    `The piece that moves first stands on **${fromSq}** (marked on the board).`,
+  ] : deep ? [
+    'You are not ahead in material before your third move, so do not look for what the first move takes. List the forcing moves: checks, captures, and threats that must be answered. For each, find the reply you would least like to see, and go on from there.',
+    `The first move is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**${puzzle.quiet ? ', and it is neither a capture nor a check' : /x/.test(solutionSan[0] ?? '') ? ', and it is a capture' : ', and it gives check'}${puzzle.sacrifice ? '. After your second move you are behind in material' : ''}. The line has ${Math.ceil(puzzle.solution.length / 2)} moves of yours, with one right move at each turn.`,
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : expert ? [
     puzzle.sub === 'order' ? 'The idea has two moves, and both are legal now. Try each order, and in each find the one move the opponent gets in between. The forcing move goes where he would otherwise have a choice.'
@@ -252,8 +262,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock || deep || first) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert || deep || first) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
     if (!(hold && done && puzzle.threat)) return null;
@@ -328,6 +338,22 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 100) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Extra material wins only if the other side gets nothing for it.
                   </p>
                 )}
+                {first && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="first-why">
+                    <b>The two orders:</b> after <span className="san">{solutionSan[0]}</span> the engine has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.score ?? 0)}, and the other move follows in its line{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {' '}After <span className="san">{altLine.sans[0]}</span> first, it has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.altScore ?? 0)}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.
+                    {' '}Why the order matters is not explained here: compare the opponent’s reply in the two lines.
+                  </p>
+                )}
+                {deep && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="deep-why">
+                    <b>The whole line:</b> after <span className="san">{solutionSan[0]}</span> the engine has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.score ?? 0)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
+                    {' '}Its second choice, <span className="san">{altLine.sans[0]}</span>, leaves {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.altScore ?? 0)}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}.
+                    {' '}{puzzle.sacrifice ? 'You were behind in material after your second move, and not' : 'You were not'} ahead in material before your third move.
+                    {puzzle.missed?.includes(10) ? ' The engine itself, stopped early in its search (at its depth 10), chose another first move here.' : ''}
+                    {' '}Why the line works is not explained here: play through it and name what each move does.
+                  </p>
+                )}
                 {clock && spent !== null && (() => {
                   const s = Math.round(spent / 1000); const right = attempts === 0 && status === 'solved';
                   return puzzle.flat ? (
@@ -395,6 +421,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
             : clock
               ? `Position from a game the engine played against itself, taken from the fourth-stage drill “One move, or several?”. ${puzzle.flat ? 'At depth 16 the four best moves are within 0.25 of a pawn of each other, and every move within 0.3 of the first counts as right.' : 'Stockfish searches at depths 12, 14 and 18 agree on a quiet move and rate every other move at least 1.1 pawns worse.'} The times the drill compares yours with, ${CLOCK_BUDGET.routine} seconds for a routine position and ${CLOCK_BUDGET.critical} for a critical one, are rules of thumb for a slow game, not measurements.`
+            : first
+              ? 'Position from a new game the engine played against itself. At depths 16 and 18 the engine’s first choice is a quiet move, and its line continues with a second quiet move that could also be played at once. Played at once, that second move is between 0.7 and 3 pawns worse. The rating is given by rule and was not measured on players. Found by a program. Not hand-explained.'
+            : deep
+              ? 'Position from a new game the engine played against itself. At depths 18 and 20 one move is worth 1.5 pawns or more and the next is at least 1.5 pawns behind it. After the engine’s best reply each time, the mover again has a single good move, for three moves or more, and the mover is not ahead in material before the third. The rating is given by rule and was not measured on players. Found by a program. Not hand-explained.'
             : expert
               ? `${puzzle.sub === 'order' ? 'A combination from the practice bank whose second move could also be played first.' : 'Position from a game the engine played against itself.'} ${EXPERT_FOOT[puzzle.sub ?? 'retake']} Found by a program with Stockfish at depth 16. Not hand-explained.`
             : master

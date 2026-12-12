@@ -27,7 +27,6 @@ describe('the preparation and technique module (stage 5, module 3)', () => {
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
     for (const m of MODULES.filter((x) => x.band === 5)) expect(m.chapters.every((c) => !!c.lessonId), m.id).toBe(true);
     expect(BANDS.find((b) => b.id === 5)!.status).toBe('available');
-    expect(BANDS.find((b) => b.id === 6)!.status).toBe('outlined');
     expect(LESSONS.filter((l) => l.band === 5)).toHaveLength(17);
   });
   it('every idea of the module is of the fifth stage and has practice that counts towards it', () => {

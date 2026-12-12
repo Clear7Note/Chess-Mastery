@@ -4,7 +4,7 @@ import { CONCEPTS } from '../../content/concepts';
 import { LESSONS } from '../../content/index';
 import { CATEGORIES } from '../../content/schema';
 import { LEVEL_LABEL, calibration, skillUncertainty, type MasteryLevel } from '../../learning/mastery';
-import { categorySummary, currentStageId, masteryMap } from '../../learning/recommend';
+import { categorySummary, masteryMap, stageCheckId } from '../../learning/recommend';
 import { dayKey, useLearner } from '../../learning/store';
 import { Columns, HBars, LineChart } from '../../ui/charts';
 import { PageHead, fmtDate, fmtDur, pct } from '../../ui/kit';
@@ -112,7 +112,7 @@ export function ProgressPage() {
               {cats.filter((c) => c.est !== null).map((c) => <tr key={c.id}><td>{c.name}</td><td><b>{c.est}</b> <span className="muted small">± {skillUncertainty({ est: c.est!, n: c.n })}</span></td><td>{c.n}</td></tr>)}
               {!cats.some((c) => c.est !== null) && <tr><td colSpan={3} className="muted">No estimates yet.</td></tr>}
             </tbody></table>
-            <div className="row" style={{ marginTop: 10 }}><Link className="btn" to={`/practice/drill?mode=assessment&stage=${currentStageId(s)}`}>Take a stage check</Link></div></div>
+            <div className="row" style={{ marginTop: 10 }}><Link className="btn" to={`/practice/drill?mode=assessment&stage=${stageCheckId(s)}`} data-testid="progress-stage-check">Take a stage check</Link></div></div>
         </div>
       )}
     </div>

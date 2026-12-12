@@ -7,6 +7,7 @@ import data from './data/practice.generated.json';
 import imported from './data/practice.imported.json';
 import master from './data/master.generated.json';
 import expert from './data/expert.generated.json';
+import deep from './data/deep.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -46,8 +47,15 @@ export interface Puzzle {
    * expert: a position of the expert calculation and defence drills (see scripts/add-expert-practice.ts); `sub` says
    *   which kind, `alt` is the move the solution is compared with (the other order, the other capture, the exchange
    *   or the move that avoids it), `altScore` the mover's score after it, and `gap` the difference.
+   * first: a position of the "which move first?" drill of the 2000–2200 stage: the solution and `alt` are two quiet moves
+   *   of the engine's line, `alt` being the mover's next move in it, and `alt` played at once is `gap` worse.
+   * deep: a position of the deep calculation drill of the 2000–2200 stage (see scripts/add-deep-practice.ts): one move
+   *   stands out at depths 18 and 20, the mover has one good move at each turn for three moves or more, and no material
+   *   is won before the third. `alt` is the second choice, `missed` the depths at which a short search chose another move.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock' | 'deep' | 'first';
+  /** deep only */
+  missed?: number[]; quiet?: boolean; sacrifice?: boolean;
   /** expert only */
   sub?: 'order' | 'retake' | 'tension-keep' | 'tension-release' | 'swap-keep' | 'swap-make';
   altScore?: number; origin?: string;
@@ -551,6 +559,30 @@ export function pickExpert(t: ExpertDrill, o: { n: number; rating?: number; seen
   return pickPuzzles({ n: o.n, pool: expertPool(t), rating: Math.max(o.rating ?? 1800, 1800), seen: o.seen, exclude: o.exclude, rand });
 }
 
+// ---- deep calculation (stage 6, module 1) ----
+/**
+ * Positions found by scripts/add-deep-practice.ts in new games the engine played against itself. In each, one move
+ * stands out, the mover has a single good move at each of his turns for three moves or more, and nothing is won
+ * before the third move: the line has to be seen to its end before the first move makes sense.
+ */
+export const DEEP_SET: Puzzle[] = (deep as unknown as { note: string; items: Puzzle[] }).items;
+/** two quiet moves of one plan, where the order matters (same script, same games) */
+export const FIRST_SET: Puzzle[] = (deep as unknown as { first: Puzzle[] }).first;
+export const FIRST_THEME = 'first-move';
+export const FIRST_LABEL = 'Which move first?';
+export const FIRST_BLURB = 'Two quiet moves, and the engine wants to play both. You are told which two. Played in one order they work together, and in the other the first of them is 0.7 of a pawn or more worse. Find what the opponent can do in between.';
+/** Positions for the "which move first?" drill, the ones not yet seen first. */
+export function pickFirst(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: FIRST_SET, rating: 2050, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+export const DEEP_THEME = 'deep';
+export const DEEP_LABEL = 'See it to the end';
+export const DEEP_BLURB = 'One move wins, and for three moves or more there is one right move at every turn. You are not ahead in material before your third move, so the first move makes sense only if you have seen the last. Calculate the whole line, then play it.';
+/** Positions for the deep calculation drill, the ones not yet seen first. */
+export function pickDeep(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: DEEP_SET, rating: 2100, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+
 // ---- preparation and technique: where the clock goes ----
 /**
  * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
@@ -579,7 +611,7 @@ export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated quee
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [CLOCK_THEME]: CLOCK_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
@@ -646,7 +678,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

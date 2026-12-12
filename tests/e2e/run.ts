@@ -177,7 +177,7 @@ async function run() {
     const crit = await check.locator('li').count();
     assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
     assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
-    const outline = page.locator('[data-testid=band-6]');
+    const outline = page.locator('[data-testid=band-7]');
     assert(!(await outline.locator('a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
@@ -1550,7 +1550,7 @@ async function run() {
     assert((await band.locator('a[href*="#/lesson/b5-m2-"]').count()) === 5, 'the second module of band 5 has five lessons');
     assert((await band.locator('a[href*="#/lesson/b5-m3-"]').count()) === 4, 'the third module of band 5 has four lessons');
     assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 17, 'band 5 has seventeen lessons');
-    assert(!(await page.locator('[data-testid=band-6] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
+    assert(!(await page.locator('[data-testid=band-7] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
     for (const [id, title] of MASTER_LESSONS) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -1762,6 +1762,110 @@ async function run() {
     assert(/of 20/.test(text), `the stage-5 check should have twenty questions; page says: ${text.slice(0, 160)}`);
     assert(/Endgame Academy/.test(text) && /two with a clock running/.test(text), 'the note should say what is asked and where the endgames are checked');
     await page.screenshot({ path: join(SHOTS, 'stage-check-5-desktop.png') });
+  });
+
+  // ---- stage 6, module 1: calculation at depth ----
+  interface DeepEntry { id: string; fen: string; solution: string[]; alt: string; line: string[]; quiet?: boolean; sacrifice?: boolean }
+  const deepBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'deep.generated.json'), 'utf8')) as { items: DeepEntry[]; first: DeepEntry[] };
+
+  await test('sixth stage: partly written; the two lessons of its first module open from the path, and the practice page lists both drills with their counts', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-6]');
+    await band.scrollIntoViewIfNeeded();
+    assert(/Partly written · 1 of 3 modules/i.test((await band.textContent()) ?? ''), 'band 6 should be marked partly written, one module of three');
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
+    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band has no stage check yet');
+    assert((await band.locator('a[href*="#/lesson/b6-m1-"]').count()) === 2, 'the first module of band 6 has two lessons');
+    assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 2, 'the modules of band 6 that are only outlined must not link to lessons');
+    await page.screenshot({ path: join(SHOTS, 'path-stage-6-desktop.png') });
+    for (const [id, title] of [['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-move-order-desktop.png') });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=mastery-themes]').scrollIntoViewIfNeeded();
+    const bank = deepBank();
+    const deep = (await page.locator('[data-testid=theme-deep]').textContent()) ?? '';
+    assert(new RegExp(`${bank.items.length} positions · ${bank.items.filter((p) => p.quiet).length} begin with a quiet move, ${bank.items.filter((p) => p.sacrifice).length} give up material first`).test(deep), `the tile should give the size of the deep set; got: ${deep.slice(0, 300)}`);
+    const first = (await page.locator('[data-testid=theme-first-move]').textContent()) ?? '';
+    assert(new RegExp(`${bank.first.length} positions`).test(first), `the tile should give the size of the which-first set; got: ${first.slice(0, 300)}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-mastery-drills-desktop.png') });
+  });
+
+  await test('deep calculation drill: the stored line is played to its end, and the answer gives the line, the second choice and both scores', desktop, true, async (page) => {
+    const bank = deepBank().items;
+    let entry: DeepEntry | undefined;
+    for (let tries = 0; tries < 6; tries++) {
+      await page.goto(`${BASE}/#/practice/drill?themes=deep&concept=calc.deep&n=6`, { waitUntil: 'networkidle' });
+      if (tries) await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      entry = bank.find((p) => p.id === id);
+      assert(entry, `position ${id} is not in the deep set`);
+      if (entry.solution.every((u) => u.length === 4)) break; // a promotion needs a dialog; take another position
+    }
+    assert(entry && entry.solution.every((u) => u.length === 4), 'no position without a promotion came up in six tries');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Whatever this line wins, it wins at your third move or later\. Calculate the line to its end, \d moves of yours/.test(text), `the question should say how long the line is; got: ${text.slice(0, 300)}`);
+    assert(/Ratings are given by rule, not measured/.test(text), 'the drill should say that its ratings were not measured');
+    assert(/Position from a new game the engine played against itself/.test(text) && /Not hand-explained/.test(text), 'the position should say where it comes from');
+    await waitFen(page, entry.fen);
+    const c = new Chess(entry.fen);
+    for (let i = 0; i < entry.solution.length; i += 2) {
+      const u = entry.solution[i];
+      await move(page, u.slice(0, 2), u.slice(2, 4));
+      c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      const reply = entry.solution[i + 1];
+      if (!reply || c.isCheckmate()) break;
+      c.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] });
+      await waitFen(page, c.fen());
+    }
+    await page.waitForSelector('[data-testid=deep-why]');
+    const why = (await page.locator('[data-testid=deep-why]').textContent()) ?? '';
+    assert(/^The whole line: after \S+ the engine has (White|Black) (winning by force|better by about \d+\.\d)/.test(why), `the answer should give the engine’s count; got: ${why.slice(0, 260)}`);
+    assert(/Its second choice, \S+, leaves (White|Black) (level|losing by force|(better|worse) by about \d+\.\d)/.test(why), `the answer should give the second choice; got: ${why.slice(0, 400)}`);
+    assert(/ahead in material before your third move/.test(why) && /not explained here/.test(why), 'the answer should say what the rule of the set was and that the reason is not explained');
+    await page.screenshot({ path: join(SHOTS, 'practice-deep-desktop.png') });
+  });
+
+  await test('which move first: the question names the two moves in alphabetical order, and the answer gives both orders', desktop, true, async (page) => {
+    const bank = deepBank().first;
+    await page.goto(`${BASE}/#/practice/drill?themes=first-move&concept=planning.move-order&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry, `position ${id} is not in the which-first set`);
+    const c = new Chess(entry.fen);
+    const san = (u: string) => c.moves({ verbose: true }).find((m) => m.from + m.to + (m.promotion ?? '') === u)!.san;
+    const two = [san(entry.solution[0]), san(entry.alt)].sort();
+    const prompt = (await page.locator('[data-testid=prompt]').textContent()) ?? '';
+    assert(prompt.includes(`Two moves belong to the plan here: ${two[0]} and ${two[1]}.`), `the question should name both moves in alphabetical order; got: ${prompt}`);
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=first-why]');
+    const why = (await page.locator('[data-testid=first-why]').textContent()) ?? '';
+    assert(why.startsWith(`The two orders: after ${san(entry.solution[0])} the engine has`), `the answer should start with the right order; got: ${why.slice(0, 200)}`);
+    assert(why.includes(`After ${san(entry.alt)} first, it has`), `the answer should give the other order; got: ${why.slice(0, 400)}`);
+    assert(/Why the order matters is not explained here/.test(why), 'the answer should say that the reason is not explained');
+    await page.screenshot({ path: join(SHOTS, 'practice-which-first-desktop.png') });
+  });
+
+  await test('the two drills of the sixth stage on a phone: both open with full rounds, and nothing overflows', phone, true, async (page) => {
+    for (const [theme, concept, n] of [['deep', 'calc.deep', 6], ['first-move', 'planning.move-order', 8]] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${theme}&concept=${concept}&n=${n}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=puzzle]');
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(!/Only \d+ verified positions/.test(note), `${theme}: the set should be full`);
+      assert(new RegExp(`of ${n}`).test(note), `${theme}: the round should have ${n} positions`);
+      await noOverflow(page, `stage 6 drill ${theme}`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'practice-mastery-drills-mobile.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {

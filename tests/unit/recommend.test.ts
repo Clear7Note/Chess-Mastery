@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../../src/content';
 import { CONCEPTS } from '../../src/content/concepts';
 import { PAWN_MOVES, POSITIONAL, PUZZLES, QUIET, THEME_COUNTS, TRADES, UNEVEN_MATERIAL } from '../../src/content/practice';
-import { CONCEPT_THEMES, bankCovers, bandProgress, currentStageId, nextLesson, recommendations } from '../../src/learning/recommend';
+import { CONCEPT_THEMES, bankCovers, bandProgress, currentStageId, stageCheckId, nextLesson, recommendations } from '../../src/learning/recommend';
 import { conceptMastery, type Evidence } from '../../src/learning/mastery';
 
 const done = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, { done: true, step: 0 }])) as never;
@@ -47,7 +47,8 @@ describe('which practice positions count as evidence for an idea', () => {
       quiet: QUIET.length, 'worst-piece': POSITIONAL.filter((p) => p.themes.includes('worst-piece')).length, 'tactic-or-not': Math.min(PUZZLES.length, QUIET.length),
       'trade-decision': TRADES.length, 'trade-uneven': TRADES.filter((t) => Math.abs(t.diff) >= UNEVEN_MATERIAL).length, 'pawn-move-check': PAWN_MOVES.length,
     };
-    const planning = CONCEPTS.filter((c) => c.id.startsWith('planning.'));
+    // the planning ideas of the second stage; stage six has one of its own (the order of two moves), tested with its module
+    const planning = CONCEPTS.filter((c) => c.id.startsWith('planning.') && c.band === 2);
     expect(planning.length).toBe(6);
     for (const c of planning) {
       const themes = CONCEPT_THEMES[c.id];
@@ -168,7 +169,12 @@ describe('endgame lessons of stage 2 are followed by playing their positions out
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 2).map((l) => l.id)) }))).toBe(3);
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 3).map((l) => l.id)) }))).toBe(4);
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 4).map((l) => l.id)) }))).toBe(5);
+    expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 5).map((l) => l.id)) }))).toBe(6);
     // with every written lesson finished, the learner stays in the last stage that has lessons
-    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(5);
+    expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(6);
+    // the sixth stage is partly written and has no check, so the check offered is the fifth stage's
+    expect(stageCheckId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(5);
+    expect(stageCheckId(base({}))).toBe(1);
+    expect(stageCheckId(base({ lessons: done(LESSONS.filter((l) => l.band <= 2).map((l) => l.id)) }))).toBe(3);
   });
 });
