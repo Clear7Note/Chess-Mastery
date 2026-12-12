@@ -9,7 +9,7 @@ import { describeDefence, METHOD_NAME } from '../../chess/defence';
 import { describeAttackMove } from '../../chess/attack';
 import { formationLead, formationSquares, planOfMover } from '../../chess/formations';
 import { deficitText, unlikeText } from '../../chess/materialText';
-import { MASTER_GAME, conceptOf, mainTheme, masterWhere, themeLabel, type Puzzle } from '../../content/practice';
+import { CLOCK_BUDGET, MASTER_GAME, conceptOf, mainTheme, masterWhere, themeLabel, type Puzzle } from '../../content/practice';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
 import { formatScore, scoreFor } from '../../engine/uci';
@@ -73,6 +73,9 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const [saved, setSaved] = useState(false);
   const ex = useExplorer();
   const t0 = useRef(Date.now());
+  // clock drill: seconds shown while solving, and the time of the first move
+  const [secs, setSecs] = useState(0);
+  const [spent, setSpent] = useState<number | null>(null);
   const reported = useRef(false);
   const ticket = useRef(0);
   const solver = puzzle.fen.split(' ')[1] === 'b' ? 'b' : 'w';
@@ -99,6 +102,12 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   };
   const finishSolved = (title: string, text: string, type: 'ok' | 'alt' = 'ok') => { setStatus('solved'); setFb({ type, title, text }); report(true); };
 
+  useEffect(() => {
+    if (puzzle.kind !== 'clock' || status !== 'solving' || spent !== null) return;
+    const t = setInterval(() => setSecs(Math.floor((Date.now() - t0.current) / 1000)), 500);
+    return () => clearInterval(t);
+  }, [puzzle, status, spent]);
+
   const apply = (from: string, uci: string): string => {
     const c = new Chess(from);
     const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -115,6 +124,13 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const uci = uciOf(m);
     const expected = puzzle.solution[idx];
     const sameMove = uci === expected || (uci.slice(0, 4) === expected.slice(0, 4) && !expected[4]);
+    if (puzzle.kind === 'clock' && spent === null) setSpent(Date.now() - t0.current);
+    // a routine position of the clock drill: every move the bank rates with the first choice is right
+    if (puzzle.kind === 'clock' && puzzle.flat && !sameMove && puzzle.okMoves?.includes(uci)) {
+      apply(fen, uci);
+      finishSolved(`${m.san}: one of several`, `The engine rates this move with its first choice, ${solutionSan[0]}. Either was right.`, 'alt');
+      return;
+    }
     if (sameMove || c.isCheckmate()) {
       const after = apply(fen, uci);
       const done = idx + 1 >= puzzle.solution.length || c.isCheckmate();
@@ -164,6 +180,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const unbal = puzzle.kind === 'unbal';
   const master = puzzle.kind === 'master';
   const expert = puzzle.kind === 'expert';
+  const clock = puzzle.kind === 'clock';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -194,6 +211,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   ] : hold ? [
     `You are ahead in material and need nothing more. Ask what ${solver === 'w' ? 'Black' : 'White'} would do if it were his move: his one active idea is the thing to stop.`,
     `The move is quiet, neither a capture nor a check, and it is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : clock ? [
+    'Before any move, decide what kind of position this is. Is anything attacked? Is there a capture or a pawn move that changes the structure? Is either king exposed? If the answer is no three times, it is probably routine.',
+    puzzle.flat ? 'Several moves here are of the same value. Choose one by asking which improves your worst piece, and play it.' : 'One move here is clearly better than every other, and it is quiet: neither a capture nor a check. Ask what the opponent is about to do.',
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
   ] : expert ? [
     puzzle.sub === 'order' ? 'The idea has two moves, and both are legal now. Try each order, and in each find the one move the opponent gets in between. The forcing move goes where he would otherwise have a choice.'
@@ -231,7 +252,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
   const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
@@ -267,6 +288,11 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
             <div className="prompt" data-testid="prompt">
               {status === 'intro' ? 'Watch the last move…' : prompt ? `${leadSan ? `Your opponent just played ${leadSan}. ` : ''}${prompt}` : (puzzle.pre ? `Your opponent just played ${leadSan ?? 'a move'}. What changed, and how do you take advantage?` : defence ? `Find the one move that holds for ${sideName(puzzle.fen)}.` : puzzle.kind === 'positional' ? `Find the best move for ${sideName(puzzle.fen)}. It is a quiet move, not a capture and not a check: look for the move that improves your position most.` : `Find the strongest move for ${sideName(puzzle.fen)}.`)}
             </div>
+            {clock && status !== 'intro' && (
+              <p className="small" style={{ margin: '0 0 8px' }} data-testid="clock-timer" data-running={spent === null ? 'yes' : 'no'}>
+                <b>Clock:</b> {spent === null ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : `stopped at ${Math.round(spent / 1000)} seconds, when you made your first move`}
+              </p>
+            )}
             {fb && (
               <div className={`feedback ${fb.type} fade-in`} role="status" data-testid="feedback">
                 <b className="tag">{fb.title}</b><Rich text={fb.text} />
@@ -302,6 +328,20 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                     {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1400 ? 'far worse' : `about ${((puzzle.gap ?? 100) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Extra material wins only if the other side gets nothing for it.
                   </p>
                 )}
+                {clock && spent !== null && (() => {
+                  const s = Math.round(spent / 1000); const right = attempts === 0 && status === 'solved';
+                  return puzzle.flat ? (
+                    <p className="small" style={{ margin: 0 }} data-testid="clock-why" data-kind="routine">
+                      <b>A routine position.</b> The engine’s first choice and {Math.max(0, (puzzle.okMoves?.length ?? 1) - 1)} other moves are within {((puzzle.spread ?? 0) / 100).toFixed(1)} of a pawn of each other. Your first move came after {s} second{s === 1 ? '' : 's'}.
+                      {' '}{!right ? 'It was not one of them, so the time is not the lesson here: even in a routine position the move has to pass the blunder check.' : s <= CLOCK_BUDGET.routine ? 'That is the right order of time for a decision like this.' : `Nothing you could have found in that time was worth more than a fraction of a pawn. In a game, a decision like this gets about ${CLOCK_BUDGET.routine} seconds and one question: which move improves my worst piece?`}
+                    </p>
+                  ) : (
+                    <p className="small" style={{ margin: 0 }} data-testid="clock-why" data-kind="critical">
+                      <b>A critical position.</b> One quiet move is {(puzzle.gap ?? 0) >= 1400 ? 'far better' : `about ${((puzzle.gap ?? 110) / 100).toFixed(1)} pawns better`} than every other{altLine ? <>; the second choice was <span className="san">{altLine.sans[0]}</span></> : null}. Your first move came after {s} second{s === 1 ? '' : 's'}.
+                      {' '}{right ? (s < CLOCK_BUDGET.critical ? 'It was the right one. If you recognised the position, good. If it was the first move you saw, look longer next time: this is the kind of position that punishes a guess.' : 'It was the right one, and this was a position that deserved the time.') : (s < CLOCK_BUDGET.critical ? 'It was not the right one, and it came quickly. This is the kind of position the clock is for.' : 'It was not the right one. The time was spent in the right place; look at the line to see what the search missed.')}
+                    </p>
+                  );
+                })()}
                 {expert && altLine && (
                   <p className="small" style={{ margin: 0 }} data-testid="expert-why" data-kind={puzzle.sub}>
                     <b>{EXPERT_HEAD[puzzle.sub ?? 'retake']}</b> After <span className="san">{solutionSan[0]}</span> the engine has {solver === 'w' ? 'White' : 'Black'} {expertScore(puzzle.score ?? 0)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}.
@@ -353,6 +393,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
         <p className="tiny faint" style={{ margin: 0, overflowWrap: 'anywhere' }}>
           {puzzle.source === 'lichess'
             ? `Position from a real game, imported from the Lichess puzzle database (CC0). The solution comes from that database and was replayed with the rules on import. Lichess puzzle rating ${puzzle.rating}.`
+            : clock
+              ? `Position from a game the engine played against itself, taken from the fourth-stage drill “One move, or several?”. ${puzzle.flat ? 'At depth 16 the four best moves are within 0.25 of a pawn of each other, and every move within 0.3 of the first counts as right.' : 'Stockfish searches at depths 12, 14 and 18 agree on a quiet move and rate every other move at least 1.1 pawns worse.'} The times the drill compares yours with, ${CLOCK_BUDGET.routine} seconds for a routine position and ${CLOCK_BUDGET.critical} for a critical one, are rules of thumb for a slow game, not measurements.`
             : expert
               ? `${puzzle.sub === 'order' ? 'A combination from the practice bank whose second move could also be played first.' : 'Position from a game the engine played against itself.'} ${EXPERT_FOOT[puzzle.sub ?? 'retake']} Found by a program with Stockfish at depth 16. Not hand-explained.`
             : master

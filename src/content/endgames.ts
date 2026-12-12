@@ -18,8 +18,8 @@ export interface EndgameStart { fen: string; you?: 'w' | 'b'; goal?: EndgameGoal
 export interface EndgameExercise {
   id: string; title: string; concept: string; summary: string; you: 'w' | 'b';
   goal: EndgameGoal; maxMoves: number; difficulty: number;
-  /** 1 = first stage (1000 to 1200), 2 = second stage, 3 = third stage (1400 to 1600), 4 = fourth stage (1600 to 1800) */
-  band?: 1 | 2 | 3 | 4;
+  /** 1 = first stage (1000 to 1200), 2 = second stage, 3 = third stage (1400 to 1600), 4 = fourth stage (1600 to 1800), 5 = fifth stage (1800 to 2000) */
+  band?: 1 | 2 | 3 | 4 | 5;
   fens?: string[]; random?: 'kqk' | 'krk';
   /** starting positions with their own side or goal (used when one idea has both a winning and a drawing side) */
   starts?: EndgameStart[];
@@ -252,6 +252,30 @@ export const ENDGAME_EXERCISES: EndgameExercise[] = [
     ],
     tips: ['The defender’s rook attacks: the pawn, or the king with checks. It does not guard.', 'Rook’s pawn on the seventh: your rook behind it, your king on g7 or h7 only.', 'Rook’s pawn on the sixth: your rook to the side of it. When the king defends the pawn, check along the rank. When the pawn advances, go behind it.', 'From the front the rook needs distance. Check the king when it stands beside its pawn, and attack the pawn when the king steps past it.', 'Three against four: keep the pawn on h5, answer a pawn advance by exchanging, and keep the rook behind the pawns or on the second rank.'],
     debrief: 'In every one of these the rook that attacked did better than the rook that guarded. The named positions are ways of being active against one particular pawn.' },
+  { id: 'rook-v-pawn', band: 5, title: 'Rook against pawn: one move decides', concept: 'endgame.rook-v-pawn', you: 'w', goal: 'win', maxMoves: 26, difficulty: 1850,
+    summary: 'Six positions with a rook against a pawn. In three you have the rook and one move wins. In three you have the pawn and one move draws.',
+    starts: [
+      { fen: '7K/8/2k5/1p6/6R1/8/8/8 w - - 0 1', gain: 1, note: 'Your king is on h8, as far from the pawn as it can be. The black king is still on its third rank. Keep it there, and bring your king back while it waits.' },
+      { fen: '8/8/2R5/8/5p2/6k1/K7/8 w - - 0 1', gain: 1, note: 'The black king is next to its pawn and your king is one move too slow. Take that move from the black king before your rook goes behind the pawn.' },
+      { fen: '4K3/8/8/3pk3/8/1R6/8/8 w - - 0 1', gain: 1, note: 'The black king stands in front of yours and covers three squares. Go round it, on the side of the pawn.' },
+      { fen: '8/1K6/8/4k1p1/1R6/8/8/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 14, note: 'You have the pawn. The rook is on the fourth rank and the white king is coming from b7. Your king has to keep moving forward, and it has to choose the right side of its pawn.' },
+      { fen: '8/8/1k2K3/8/8/1p6/7R/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 14, note: 'Your king has three roads down to the pawn, all of the same length. Take the one that stands in the white king’s way.' },
+      { fen: '8/8/8/5k2/7p/K7/6R1/8 b - - 0 1', you: 'b', goal: 'draw', maxMoves: 14, note: 'The white king is far away and the pawn would like to run. Ask what the rook does to a pawn that runs alone.' },
+    ],
+    tips: ['With the rook: if the enemy king is still on its third rank, look for a rook move to the rank in front of it.', 'With the rook: a check before the rook goes behind the pawn can cost the other king a move. Do not check on a square the pawn attacks.', 'With the rook: when the enemy king stands in your king’s way, go round on the side of the pawn.', 'With the pawn: the king goes first. A pawn that advances alone is attacked from the side, then from behind, and taken.', 'With the pawn: of two roads of the same length, take the one nearer to the enemy king.', 'With the pawn on the seventh and your king beside it, the rook has to be given for it. That is the draw you are playing for.'],
+    debrief: 'Each of these was decided on the first move. The rook won by keeping a king away or by taking a move from it, and the pawn drew when its king walked in front of it on the right side.' },
+  { id: 'rook-v-minor', band: 5, title: 'Rook against bishop, rook against knight', concept: 'endgame.rook-v-minor', you: 'b', goal: 'draw', maxMoves: 14, difficulty: 1900,
+    summary: 'Six positions without pawns. In four you have the bishop or the knight and must hold. In two you have the rook and a knight can be won.',
+    starts: [
+      { fen: '6bk/8/6K1/8/8/8/1R6/8 b - - 0 1', note: 'You have a light-squared bishop in the dark corner, which is the safe one. There is one threat in it: a check on the h-file while the bishop stands on g8. Deal with that first, and bring the bishop back to g8 whenever the rook checks on the back rank.' },
+      { fen: 'k1b5/8/8/K7/8/8/8/7R b - - 0 1', note: 'Your bishop is light-squared and your king is in a light corner. This corner cannot be held. The white king needs one more move to shut you in.' },
+      { fen: '6k1/7n/6K1/2R5/8/8/8/8 b - - 0 1', note: 'Your knight is on the edge and the rook threatens a check on the back rank. Find the square where the knight stands beside its king, and keep the two together afterwards.' },
+      { fen: '8/8/8/5K1k/8/6R1/5n2/8 b - - 0 1', note: 'Your king and knight are two squares apart, and the knight is the only thing that guards h3. Bring them together with a move that gains time.' },
+      { fen: '8/8/8/8/4R3/6k1/8/3n2K1 w - - 0 1', you: 'w', goal: 'win', maxMoves: 24, note: 'You have the rook, and the knight on d1 has left its king. Attack it from a square that also guards its way back.' },
+      { fen: 'nk6/4K3/8/4R3/8/8/8/8 w - - 0 1', you: 'w', goal: 'win', maxMoves: 30, note: 'The knight is in the corner and has two squares. Take one away with the king, without letting the knight give check, and use the rook on the file of the other.' },
+    ],
+    tips: ['Bishop: the safe corners are the two whose corner square the bishop cannot stand on.', 'In the safe corner, block a check on the back rank with the bishop next to the king. When the rook leaves the back rank, take the bishop off that square so that the king has it.', 'In the wrong corner, leave. Walk the king towards the middle of the board.', 'Knight: next to the king. On the edge, the knight belongs on the square beside the king that closes the back rank.', 'With the rook against a knight: attack it from a square that takes its best square away, and look for a check that also attacks it.', 'A draw here means holding the position for the number of moves shown. You do not have to do anything except stay out of the losing positions.'],
+    debrief: 'None of these was held by a clever move. They were held by knowing which corner, and by keeping the knight next to the king. The two wins came from a knight that was where it should not have been.' },
   { id: 'bishop-pair', band: 4, title: 'The two bishops: finish Flohr’s ending', concept: 'endgame.bishop-pair', you: 'w', goal: 'win', maxMoves: 45, difficulty: 1750,
     summary: 'Two positions from the end of Flohr–Botvinnik, 1933. Keep both bishops, attack on the wing the knights have left, and watch for forks.',
     starts: [

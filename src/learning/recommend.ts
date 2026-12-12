@@ -87,7 +87,7 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   // stage 3 endgames: each lesson is practised by playing its positions out against the engine
   'endgame.lucena': ['endgame-drill:lucena'], 'endgame.philidor': ['endgame-drill:philidor'], 'endgame.rook-initiative': ['endgame-drill:rook-initiative'], 'endgame.knight-bishop': ['endgame-drill:knight-bishop'],
   'endgame.opposite-bishops': ['endgame-drill:opposite-bishops'], 'endgame.pawn-races': ['endgame-drill:pawn-races'], 'endgame.triangulation': ['endgame-drill:triangulation'], 'endgame.conversion': ['endgame-drill:conversion'],
-  'endgame.rook-defences': ['endgame-drill:rook-defences'], 'endgame.bishop-pair': ['endgame-drill:bishop-pair'], 'endgame.knight-routes': ['endgame-drill:knight-routes'], 'endgame.majorities': ['endgame-drill:majorities'], 'endgame.fortress': ['endgame-drill:fortress'], 'endgame.transition': ['endgame-drill:transitions'],
+  'endgame.rook-defences': ['endgame-drill:rook-defences'], 'endgame.rook-v-pawn': ['endgame-drill:rook-v-pawn'], 'endgame.rook-v-minor': ['endgame-drill:rook-v-minor'], 'endgame.bishop-pair': ['endgame-drill:bishop-pair'], 'endgame.knight-routes': ['endgame-drill:knight-routes'], 'endgame.majorities': ['endgame-drill:majorities'], 'endgame.fortress': ['endgame-drill:fortress'], 'endgame.transition': ['endgame-drill:transitions'],
   // stage 3 calculation: each idea has a drill of its own, which chooses positions by the shape of the solution (see pickCalc in content/practice.ts)
   'calc.candidates': ['candidates'], 'calc.tree': ['calc-deep'], 'calc.forcing': ['forcing-line'], 'calc.evaluate': ['evaluate'], 'calc.one-more': ['poisoned-capture'],
   'calc.deep-visualise': ['visualise'], 'calc.defence': ['defence'], 'calc.intuition': ['tactic-or-not'], 'calc.elimination': ['blunder-deep'],
@@ -109,11 +109,11 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'strategy.stages': ['master-stages'], 'strategy.restraint': ['master-restraint'], 'strategy.initiative-material': ['master-initiative'], 'strategy.domination': ['master-domination'],
   'strategy.second-front': ['master-second-front'], 'strategy.concessions': ['master-concessions'], 'strategy.closed-manoeuvring': ['master-closed'], 'strategy.long-attack': ['master-long-attack'],
   // stage 5 expert calculation and defence: two moves in two orders, a resource when well behind, two captures on one square, a pawn tension, and an exchange with a small advantage (see the expert drills in content/practice.ts)
-  'calc.move-order': ['expert-order'], 'defence.resource': ['expert-resource'], 'evaluation.difference': ['expert-retake'], 'practical.tension': ['expert-tension'], 'practical.small-edge': ['expert-swap'],
+  'calc.move-order': ['expert-order'], 'defence.resource': ['expert-resource'], 'evaluation.difference': ['expert-retake'], 'practical.tension': ['expert-tension'], 'practical.small-edge': ['expert-swap'], 'practical.clock': ['clock'],
   'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],
   'calc.quiet-move': ['adv-quiet'], 'calc.intermediate': ['adv-between'], 'calc.counter-combination': ['adv-refute'], 'calc.long-sacrifice': ['adv-sacrifice'], 'calc.defensive': ['adv-defend'], 'calc.best-defence': ['does-it-work'],
-  'structure.carlsbad': ['plan-carlsbad'], 'structure.maroczy': ['plan-maroczy'], 'structure.iqp-play': ['plan-iqp'], 'structure.hanging-play': ['plan-hanging'], 'structure.french-chain': ['plan-french'],
+  'structure.carlsbad': ['plan-carlsbad'], 'structure.maroczy': ['plan-maroczy'], 'structure.iqp-play': ['plan-iqp'], 'opening.preparation': ['plan-iqp'], 'structure.hanging-play': ['plan-hanging'], 'structure.french-chain': ['plan-french'],
   'structure.sicilian': ['plan-sicilian'], 'structure.kid-chain': ['plan-kid'], 'structure.stonewall': ['plan-stonewall'], 'structure.centre-type': ['centre-type'], 'structure.transformation': ['break-timing'],
 };
 /**

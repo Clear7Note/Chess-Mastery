@@ -1532,18 +1532,24 @@ async function run() {
     ['b5-m1-second-front', 'The second weakness, made to order', 'master-second-front', 'strategy.second-front'], ['b5-m1-concessions', 'Structural concessions', 'master-concessions', 'strategy.concessions'],
     ['b5-m1-closed', 'Manoeuvring in closed positions', 'master-closed', 'strategy.closed-manoeuvring'], ['b5-m1-long-attack', 'The long attack', 'master-long-attack', 'strategy.long-attack']] as const;
 
-  await test('fifth stage: partly written, the eight expert strategy lessons open from the path, and the practice page lists the master-game drills', desktop, true, async (page) => {
+  await test('fifth stage: fully written with its own stage check, the eight expert strategy lessons open from the path, and the practice page lists the master-game drills', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-5]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written/i.test((await band.textContent()) ?? ''), 'band 5 should be marked partly written');
+    assert(/Available/i.test((await band.textContent()) ?? '') && !/Partly written/i.test((await band.textContent()) ?? ''), 'band 5 should be marked available, not partly written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
+    assert(!(await band.locator('[data-testid=partial-note]').count()), 'a fully written band must not carry the partly-written note');
+    const check = band.locator('[data-testid=stage-check]');
+    await check.waitFor();
+    assert(/stage=5/.test((await check.locator('[data-testid=stage-check-link-5]').getAttribute('href')) ?? ''), 'the stage check of band 5 must open the set for that stage');
+    const crit = await check.locator('li').count();
+    assert(crit === 5, `band 5 should list five criteria (four general and the endgame positions), found ${crit}`);
     const links = await band.locator('a[href*="#/lesson/b5-m1-"]').count();
     assert(links === 8, `expected 8 lesson links in the first module of band 5, found ${links}`);
     assert((await band.locator('a[href*="#/lesson/b5-m2-"]').count()) === 5, 'the second module of band 5 has five lessons');
-    assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 13, 'the module of band 5 that is only outlined must not link to lessons');
+    assert((await band.locator('a[href*="#/lesson/b5-m3-"]').count()) === 4, 'the third module of band 5 has four lessons');
+    assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 17, 'band 5 has seventeen lessons');
     assert(!(await page.locator('[data-testid=band-6] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
     for (const [id, title] of MASTER_LESSONS) {
@@ -1670,6 +1676,92 @@ async function run() {
       await noOverflow(page, `expert drill ${theme}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-expert-drills-mobile.png') });
+  });
+
+  // ---- stage 5, module 3: preparation and technique ----
+  await test('fifth stage, third module: the four lessons open, the Endgame Academy has a fifth stage with two exercises, and a rook-against-pawn position opens', desktop, true, async (page) => {
+    for (const [id, title] of [['b5-m3-preparation', 'start from the middlegame'], ['b5-m3-rook-pawn', 'Rook against pawn'], ['b5-m3-rook-minor', 'Rook against bishop, rook against knight'], ['b5-m3-clock', 'where the clock goes']] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-clock-desktop.png') });
+    await page.goto(`${BASE}/#/endgames`, { waitUntil: 'networkidle' });
+    const s5 = page.locator('[data-testid=endgame-stage-5]');
+    const ex = await s5.locator('a[href*="#/endgames/train/"]').count();
+    const ls = await s5.locator('a[href*="#/lesson/b5-m3-"]').count();
+    assert(ex === 2 && ls === 2, `stage 5 should list 2 exercises and the 2 endgame lessons of its module, found ${ex} and ${ls}`);
+    assert(!(await s5.locator('[data-testid=endgame-lesson-b5-m3-clock]').count()) && !(await s5.locator('[data-testid=endgame-lesson-b5-m3-preparation]').count()), 'the lessons on preparation and the clock are not endgame lessons');
+    assert(/Five stages are covered/.test((await page.locator('[data-testid=endgames]').textContent()) ?? ''), 'the scope note should count five stages');
+    await s5.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'endgames-stage5-desktop.png') });
+    await page.goto(`${BASE}/#/practice/drill?themes=endgame-drill:rook-v-pawn&concept=endgame.rook-v-pawn&n=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/endgames\/train\/rook-v-pawn/.test(page.url()), `a stage-5 endgame idea should be practised in the Endgame Academy, got ${page.url()}`);
+    assert(/Position 1 of 6/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'the rook-against-pawn set should open on the first of its six positions');
+    await page.goto(`${BASE}/#/endgames/train/rook-v-minor`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=endgame-trainer] [data-testid=board]');
+    assert(/Position 1 of 6/.test((await page.locator('[data-testid=endgame-position]').textContent()) ?? ''), 'the rook-against-minor-piece set should open on the first of its six positions');
+    await page.screenshot({ path: join(SHOTS, 'endgame-rook-v-minor-desktop.png') });
+  });
+
+  await test('clock drill: eight positions with a clock running, four of each kind; the clock stops at the first move and the round ends with the two averages', desktop, true, async (page) => {
+    const bank = JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')).crit as { id: string; fen: string; one: boolean; best: string; good?: { move: string }[] }[];
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    const tile = (await page.locator('[data-testid=theme-clock]').textContent()) ?? '';
+    assert(/108 positions · 54 routine, 54 critical/.test(tile), `the tile should give the size of the set and its two halves; got: ${tile.slice(0, 200)}`);
+    await page.goto(`${BASE}/#/practice/drill?themes=clock&concept=practical.clock&n=8`, { waitUntil: 'networkidle' });
+    assert(/rules of thumb for a slow game, not measurements/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the drill should say that its times are rules of thumb');
+    let routine = 0, alternative = false;
+    for (let i = 0; i < 8; i++) {
+      await page.waitForSelector('[data-testid=puzzle]');
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      const entry = bank.find((p) => `ck-${p.id}` === id);
+      assert(entry, `position ${id} is not in the set`);
+      await waitFen(page, entry.fen);
+      await page.waitForSelector('[data-testid=clock-timer][data-running=yes]');
+      assert(!(await page.locator('[data-testid=clock-why]').count()), 'the kind of position must not be given away before the move');
+      // in the first routine position, a move other than the engine's first choice is played: it counts too
+      const other = !entry.one && !alternative ? entry.good?.find((g) => g.move !== entry.best)?.move : undefined;
+      const u = other ?? entry.best;
+      if (other) alternative = true;
+      if (!entry.one) routine++;
+      await move(page, u.slice(0, 2), u.slice(2, 4));
+      await page.waitForSelector('[data-testid=clock-why]');
+      assert((await page.locator('[data-testid=clock-timer]').getAttribute('data-running')) === 'no', 'the clock should stop at the first move');
+      assert((await page.locator('[data-testid=clock-why]').getAttribute('data-kind')) === (entry.one ? 'critical' : 'routine'), `position ${id}: the answer should say which kind it was`);
+      const why = (await page.locator('[data-testid=clock-why]').textContent()) ?? '';
+      assert(/Your first move came after \d+ seconds?\./.test(why), `the answer should give the time of the first move; got: ${why.slice(0, 240)}`);
+      if (other) {
+        assert(/one of several/.test((await page.locator('[data-testid=feedback]').textContent()) ?? ''), 'another of the equal moves should be accepted in a routine position');
+        await page.screenshot({ path: join(SHOTS, 'practice-clock-routine-desktop.png') });
+      } else if (entry.one && i > 0) await page.screenshot({ path: join(SHOTS, 'practice-clock-critical-desktop.png') });
+      await page.locator('[data-testid=next-item]').click();
+    }
+    assert(routine === 4, `four of the eight positions should be routine, found ${routine}`);
+    assert(alternative, 'one routine position should have been answered with another of its equal moves');
+    await page.waitForSelector('[data-testid=clock-summary]');
+    const sum = (await page.locator('[data-testid=clock-summary]').textContent()) ?? '';
+    assert(/Routine positions: \d+ seconds each on average\. Critical positions: \d+ seconds each on average\./.test(sum), `the summary should give both averages; got: ${sum.slice(0, 240)}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-clock-summary-desktop.png') });
+  });
+
+  await test('clock drill on a phone: the lesson’s practice link opens it, and nothing overflows', phone, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=clock&concept=practical.clock&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    await page.waitForSelector('[data-testid=clock-timer][data-running=yes]');
+    await noOverflow(page, 'clock drill');
+    await page.screenshot({ path: join(SHOTS, 'practice-clock-mobile.png') });
+  });
+
+  await test('stage check for 1800 to 2000: twenty questions from that stage, recorded against it', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=5`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 1800 to 2000/.test(text), 'the stage-5 check should be titled as such');
+    assert(/of 20/.test(text), `the stage-5 check should have twenty questions; page says: ${text.slice(0, 160)}`);
+    assert(/Endgame Academy/.test(text) && /two with a clock running/.test(text), 'the note should say what is asked and where the endgames are checked');
+    await page.screenshot({ path: join(SHOTS, 'stage-check-5-desktop.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
@@ -1970,7 +2062,7 @@ async function run() {
     const ls = await s3.locator('a[href*="#/lesson/b3-m5-"]').count();
     assert(ex === 8 && ls === 8, `stage 3 should list 8 exercises and 8 lessons, found ${ex} and ${ls}`);
     assert(/Both sides/.test((await s3.locator('[data-testid=endgame-philidor]').textContent()) ?? ''), 'the Philidor exercise is played from both sides');
-    assert(/Four stages are covered/.test((await page.locator('.page').textContent()) ?? ''), 'the scope note should describe four stages');
+    assert(/Five stages are covered/.test((await page.locator('.page').textContent()) ?? ''), 'the scope note should describe five stages');
     await s3.scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(SHOTS, 'endgames-stage3-desktop.png') });
     await page.goto(`${BASE}/#/endgames/train/lucena`, { waitUntil: 'networkidle' });

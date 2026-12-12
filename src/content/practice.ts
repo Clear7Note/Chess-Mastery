@@ -47,10 +47,12 @@ export interface Puzzle {
    *   which kind, `alt` is the move the solution is compared with (the other order, the other capture, the exchange
    *   or the move that avoids it), `altScore` the mover's score after it, and `gap` the difference.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock';
   /** expert only */
   sub?: 'order' | 'retake' | 'tension-keep' | 'tension-release' | 'swap-keep' | 'swap-make';
   altScore?: number; origin?: string;
+  /** clock: a routine position (several moves of the same value), the moves that count as right in it, and how far the last of them is behind the first */
+  flat?: boolean; okMoves?: string[]; spread?: number;
   /** master only: the id of the game in the published scores, and the number of half-moves played before the position */
   game?: { id: string; ply: number };
   /** what the solution looks like, stored by scripts/add-calc-tags.ts (see calcshape.ts) */
@@ -549,11 +551,35 @@ export function pickExpert(t: ExpertDrill, o: { n: number; rating?: number; seen
   return pickPuzzles({ n: o.n, pool: expertPool(t), rating: Math.max(o.rating ?? 1800, 1800), seen: o.seen, exclude: o.exclude, rand });
 }
 
+// ---- preparation and technique: where the clock goes ----
+/**
+ * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
+ * move with a clock running and is told afterwards which kind of position it was and how long the move took. In a routine
+ * position every move within 0.3 of a pawn of the engine's first choice counts as right. The two times are rules of thumb
+ * for a slow game, not measurements: at most CLOCK_BUDGET.routine seconds on a routine position, and at least
+ * CLOCK_BUDGET.critical seconds on one where a single move is clearly best.
+ */
+export const CLOCK_THEME = 'clock';
+export const CLOCK_LABEL = 'Where the clock goes';
+export const CLOCK_BLURB = 'Play a move with a clock running. Half the positions are routine, with several moves of the same value, and in half one quiet move is clearly best. You are not told which. Afterwards you see what kind it was and how long you took.';
+export const CLOCK_BUDGET = { routine: 30, critical: 20 };
+export const CLOCK: Puzzle[] = CRIT.map((c): Puzzle => ({
+  id: `ck-${c.id}`, fen: c.fen, solution: [c.best], themes: [CLOCK_THEME], rating: 1850, plies: 1, source: 'generated', kind: 'clock',
+  flat: !c.one, line: c.line, score: c.score,
+  ...(c.one ? { alt: c.second, altLine: c.secondLine, gap: c.gap } : { okMoves: (c.good ?? []).map((g) => g.move), spread: (c.good ?? []).length ? c.score - Math.min(...(c.good ?? []).map((g) => g.score)) : 0 }),
+}));
+/** Positions for the clock drill, routine and critical in turn. */
+export function pickClock(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  const rand = o.rand ?? Math.random;
+  const pool = CLOCK.filter((p) => !o.exclude?.has(p.id));
+  return balanced(pool.filter((p) => p.flat), pool.filter((p) => !p.flat), o.n, o.seen, rand);
+}
+
 export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated queen’s pawn', hanging: 'hanging pawns', majority: 'pawn majority', carlsbad: 'Carlsbad structure', 'colour-complex': 'weak colour complex' };
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
@@ -620,7 +646,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

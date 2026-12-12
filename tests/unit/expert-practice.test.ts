@@ -87,8 +87,7 @@ describe('the expert calculation and defence module (stage 5, module 2)', () => 
     expect(mod.chapters).toHaveLength(5);
     expect(lessons.map((l) => l.id)).toEqual(mod.chapters.map((c) => c.lessonId));
     expect(lessons.map((l) => l.order)).toEqual([1, 2, 3, 4, 5]);
-    expect(BANDS.find((b) => b.id === 5)!.status).toBe('partial');
-    expect(MODULES.find((m) => m.id === 'b5-m3')!.chapters.every((c) => !c.lessonId)).toBe(true);
+    expect(BANDS.find((b) => b.id === 5)!.status).toBe('available');
     expect(lessons[0].prerequisites).toEqual(['b5-m1-long-attack']);
     for (let i = 1; i < lessons.length; i++) expect(lessons[i].prerequisites, lessons[i].id).toEqual([lessons[i - 1].id]);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);

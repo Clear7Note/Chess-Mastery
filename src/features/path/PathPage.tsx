@@ -31,7 +31,7 @@ function StageCheck({ band }: { band: number }) {
     const lines = OPENINGS.filter((o) => o.kind === 'opening' && s.evidence.some((e) => e.ok && e.itemId?.startsWith(`open-${o.id}-`))).length;
     crit.push({ ok: lines >= 3, text: `At least three opening lines played from memory in the Opening Academy (${lines} so far)` });
   }
-  if (band === 2 || band === 3 || band === 4) {
+  if (band >= 2 && band <= 5) {
     const ends = ENDGAME_EXERCISES.filter((e) => e.band === band).map((e) => endgameSolved(e, s.evidence));
     const solved = ends.reduce((a, x) => a + x.solved, 0), of = ends.reduce((a, x) => a + x.of, 0);
     crit.push({ ok: of > 0 && solved / of >= 0.8, text: `At least 80% of this stage’s endgame positions solved against the engine (${solved}/${of})` });

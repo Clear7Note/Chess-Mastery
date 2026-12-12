@@ -89,6 +89,7 @@ export const CONCEPTS: Concept[] = [
   c('opening.sicilian', 'The Sicilian Defence', 'openings', 'An unbalanced exchange of a wing pawn for a centre pawn: what each side gets from it.', 2),
   c('opening.london', 'The London System', 'openings', 'A set-up played against almost anything: the bishop outside the pawns, the triangle, and the b2 pawn.', 2),
   c('opening.kings-indian', "King's Indian set-ups", 'openings', 'Letting the opponent build a centre and then striking at it; where each side plays once the centre is closed.', 2),
+  c('opening.preparation', 'Preparing an opening from its middlegame', 'openings', 'Choosing the structure first: the openings that reach it, the six-entry card of what both sides want there, and the moves at which the structure is decided.', 5),
   c('endgame.kp-technique', 'King-and-pawn technique', 'endgames', 'Mined squares, shouldering, the king that does two jobs, and the rook-pawn exceptions.', 2),
   c('endgame.passed-pawns', 'Outside and protected passed pawns', 'endgames', 'A far-away passed pawn as a decoy; a protected one as an anchor.', 2),
   c('endgame.breakthrough', 'Pawn breakthrough', 'endgames', 'Giving up pawns to force one of them through.', 2),
@@ -138,6 +139,8 @@ export const CONCEPTS: Concept[] = [
   c('endgame.majorities', 'Majorities in the endgame', 'endgames', 'Freeing a majority and holding one back: the free pawn leads, one pawn can hold two, a doubled pawn can cancel a majority, and the majority far from the kings is the better one.', 4),
   c('endgame.fortress', 'Fortresses and perpetual check', 'endgames', 'Saving a worse ending by stopping all progress: the check that never ends, the piece that cannot be taken because of stalemate, the rook and pawn that hold off a queen, and the right corner for a bishop against a rook.', 4),
   c('endgame.transition', 'Transitions into the ending', 'endgames', 'Choosing which ending to play: what an extra pawn is worth with each kind of piece, the exchange that wins and the one that draws, and counting a pawn ending before entering it.', 4),
+  c('endgame.rook-v-pawn', 'Rook against pawn', 'endgames', 'The race that ends many rook endings: cutting the king off along a rank, crossing in time, the shoulder, the check that gains a move, and the pawn’s last resources of stalemate and a knight.', 5),
+  c('endgame.rook-v-minor', 'Rook against bishop or knight', 'endgames', 'The pawnless endings of rook against a minor piece: the safe and the wrong corner for a bishop, the knight that stays beside its king, and the knight that can be won because it has left.', 5),
   // Band 5, module 1 — expert strategy
   c('strategy.stages', 'A plan in stages', 'planning', 'A better position with nothing to attack: stop the freeing exchange, hold the opponent’s pieces on one wing, open the other, and exchange the one defender. Each stage has one aim and makes the next possible.', 5),
   c('strategy.restraint', 'Prevention as a plan', 'planning', 'When your advantage will keep and the opponent’s chance will not: find the pawn break he needs, make it impossible, close the other wing, and attack with the pieces that did the preventing.', 5),
@@ -152,6 +155,7 @@ export const CONCEPTS: Concept[] = [
   c('defence.resource', 'Resources in a lost position', 'defense', 'When every quiet move loses, material stops counting and checks start: taking stock of the opponent’s king, spending a piece to open it, and covering the square it would escape to.', 5),
   c('evaluation.difference', 'Judging the difference', 'evaluation', 'Choosing between two moves that lead to nearly the same position by naming the one thing in which they differ: the line that opens, the square that loses its guard, the piece that leaves its post, the exchange that follows.', 5),
   c('practical.tension', 'Keeping and releasing the tension', 'decisions', 'Two pawns that can take each other: judging the exchange by the recapture, keeping the tension while it favours you, pushing past when the pawn gains something, and releasing when the recapture hurts the opponent or the tension cannot be held.', 5),
+  c('practical.clock', 'Time and decision quality', 'decisions', 'Spending the clock where the moves differ: half a minute for a routine choice, real time for the few decisions that cannot be taken back, a reserve for the end, and a short routine for when the time has gone.', 5),
   c('practical.small-edge', 'Exchanges with a small advantage', 'decisions', 'A small advantage is made of a few named things, and an exchange can remove one of them: not exchanging the opponent’s worst piece, not mending his pawns, making him give up the open file, and exchanging only where his recapture costs him.', 5),
   // Band 3, module 1 — calculation
   c('calc.candidates', 'Candidate moves', 'calculation', 'Listing the moves worth calculating before calculating any of them: checks, captures, threats, then quiet moves.', 3),

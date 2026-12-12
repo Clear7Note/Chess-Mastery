@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-11T23:02:31.807Z",
+ "generatedAt": "2026-12-12T00:29:41.761Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -792,6 +792,26 @@
    "errors": 0,
    "warnings": 0,
    "checks": 16
+  },
+  "b5-m3-preparation": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 20
+  },
+  "b5-m3-rook-pawn": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 44
+  },
+  "b5-m3-rook-minor": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 32
+  },
+  "b5-m3-clock": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 16
   }
  },
  "other": {
@@ -984,6 +1004,16 @@
    "errors": 0,
    "warnings": 0,
    "checks": 10
+  },
+  "endgame:rook-v-pawn": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
+  },
+  "endgame:rook-v-minor": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 12
   },
   "endgame:bishop-pair": {
    "errors": 0,

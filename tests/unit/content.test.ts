@@ -98,7 +98,7 @@ describe('curriculum structure', () => {
     expect(end.chapters).toHaveLength(8);
     expect(LESSONS.filter((l) => l.module === 'b3-m5').map((l) => l.id)).toEqual(end.chapters.map((c) => c.lessonId));
     expect(BANDS.find((b) => b.id === 3)!.status).toBe('available');
-    expect(BANDS.find((b) => b.id === 5)!.status).toBe('partial');
+    expect(BANDS.find((b) => b.id === 5)!.status).toBe('available');
     expect(LESSONS.filter((l) => l.band === 3)).toHaveLength(40);
     // each chapter of the endgame module follows the one before it, and the first follows the end of the defence module
     const order = LESSONS.filter((l) => l.module === 'b3-m5').sort((a, b) => a.order - b.order);
@@ -301,7 +301,7 @@ describe('engine validation report', () => {
       const r = report.other[`endgame:${ex.id}`];
       expect(r, `endgame:${ex.id} is missing from validation.json: run npm run validate:content`).toBeDefined();
       expect(r.errors, `endgame:${ex.id} has validation errors`).toBe(0);
-      if (ex.band === 2 || ex.band === 3 || ex.band === 4) expect(r.checks, ex.id).toBe(2 * startsOf(ex).length); // the starting evaluation and the play-out of every position
+      if (ex.band && ex.band >= 2) expect(r.checks, ex.id).toBe(2 * startsOf(ex).length); // the starting evaluation and the play-out of every position
     }
   });
 });

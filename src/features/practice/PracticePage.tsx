@@ -22,6 +22,7 @@ import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
+import { CLOCK, CLOCK_BLURB, CLOCK_BUDGET, CLOCK_LABEL, CLOCK_THEME, pickClock } from '../../content/practice';
 import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
@@ -256,6 +257,10 @@ const EXPERT_NOTE: Record<ExpertDrill, string> = {
   'expert-tension': 'Every position is from a game the engine played against itself. Where the answer is not to exchange (keep the tension, or push past), every exchange of pawns is 0.7 of a pawn or more worse at depth 16 without losing material. Where the answer is to exchange, the opponent takes back and every other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds many more of the first.',
   'expert-swap': 'Every position is from a game the engine played against itself, with material level and the mover 0.5 to 1.9 pawns better at depth 16. Where the answer is to avoid the exchange, every exchange of equal pieces is 0.7 of a pawn or more worse without losing material. Where the answer is to exchange, the opponent takes back and the best other move is 0.7 or more worse. The two kinds come in turn as far as the bank allows; it holds more of the first.',
 };
+/** positions with a running clock, half routine and half critical */
+function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickClock({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: 1850, puzzle: p, prompt: 'A clock is running. Decide first what this position deserves, then play your move.' }));
+}
 /** the items of one expert calculation and defence drill */
 function expertItems(theme: ExpertDrill, n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickExpert(theme, { n, rating: o.rating, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: Math.max(p.rating, 1800), puzzle: p, prompt: EXPERT_PROMPT[theme] }));
@@ -396,6 +401,11 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (prac) {
       const items = pracItems(prac, n, concept && bankCovers(concept, prac) ? concept : PRAC_CONCEPT[prac], 'practice', { rating, seen });
       return { title: PRAC_LABEL[prac], items, note: items.length < n ? `Only ${items.length} verified positions exist for this drill so far.` : PRAC_NOTE[prac] };
+    }
+    if (themes.includes(CLOCK_THEME)) {
+      const c = concept && bankCovers(concept, CLOCK_THEME) ? concept : 'practical.clock';
+      const items = clockItems(n, c, 'practice', { seen });
+      return { title: CLOCK_LABEL, items, note: `Every position is from a game the engine played against itself, and each was used in the fourth-stage drill “One move, or several?”. There you named the kind. Here you play a move, and the clock stops when you make it. A routine position should take about ${CLOCK_BUDGET.routine} seconds or less, and a critical one at least ${CLOCK_BUDGET.critical}: these are rules of thumb for a slow game, not measurements.` };
     }
     const xpt = themes.find(isExpertDrill);
     if (xpt) {
@@ -553,6 +563,22 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     return { title: 'Stage check: 1600 to 1800', items,
       note: 'Twenty questions, four from each of evaluation, pawn structures, advanced tactics, positional sacrifices and practical decisions. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
   }
+  if (mode === 'assessment' && q.get('stage') === '5') {
+    // Stage 5: one question on each idea of expert strategy, eight on calculation and defence, four on preparation and the clock.
+    // Endgames are tested where they are played out.
+    const used = new Set<string>();
+    const A = (xs: Item[]): Item[] => xs.map((i) => { used.add(i.puzzle?.id ?? i.key); return { ...i, source: 'assessment', stage: 5, showTheme: false }; });
+    const o = { rating, seen, exclude: used };
+    const xp = (t: ExpertDrill, k: number) => A(expertItems(t, k, EXPERT_CONCEPT[t], 'assessment', o));
+    const items: Item[] = [
+      ...MASTER_DRILLS.filter((t) => t !== 'master-moves').flatMap((t) => A(masterItems(t, 1, MASTER_CONCEPT[t], 'assessment', o))),
+      ...xp('expert-order', 2), ...xp('expert-resource', 2), ...xp('expert-retake', 1), ...xp('expert-tension', 2), ...xp('expert-swap', 1),
+      ...A(formItems('plan-iqp', 2, 'opening.preparation', 'assessment', o)),
+      ...A(clockItems(2, 'practical.clock', 'assessment', o)),
+    ];
+    return { title: 'Stage check: 1800 to 2000', items,
+      note: 'Twenty questions: one on each of the eight ideas of expert strategy, from the published games; eight on calculation and defence; two on the plans of the isolated-pawn middlegame of the preparation lesson; and two with a clock running. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
+  }
   if (mode === 'assessment') {
     const a = pickPuzzles({ n: 8, rating, seen }); const used = new Set(a.map((p) => p.id));
     const b = pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used }); b.forEach((p) => used.add(p.id));
@@ -619,6 +645,20 @@ function DrillSession() {
           <div className="card kpi"><b>{unaided}</b><span>unaided on the first attempt</span></div>
           <div className="card kpi"><b>{Math.max(1, Math.round((Date.now() - startRef.current) / 60000))} min</b><span>time spent</span></div>
         </div>
+        {session.items.some((i) => i.puzzle?.kind === 'clock') && (() => {
+          const avg = (flat: boolean) => { const ms = session.items.map((i, k) => (i.puzzle?.kind === 'clock' && !!i.puzzle.flat === flat && results[k] ? results[k]!.ms : null)).filter((x): x is number => x !== null); return ms.length ? Math.round(ms.reduce((a, b) => a + b, 0) / ms.length / 1000) : null; };
+          const routine = avg(true), critical = avg(false);
+          return (
+            <div className="card" style={{ marginBottom: 16 }} data-testid="clock-summary">
+              <h3>Where your clock went</h3>
+              <p className="small" style={{ margin: 0 }}>
+                Routine positions: {routine === null ? 'none in this round' : `${routine} seconds each on average`}. Critical positions: {critical === null ? 'none in this round' : `${critical} seconds each on average`}.
+                {' '}{routine !== null && critical !== null ? (critical > routine ? 'You spent more on the positions where one move decided, which is the right way round.' : 'You spent as much or more on the positions where several moves were equal. The aim is the other way round.') : ''}
+                {' '}These times run until the position was solved, so a wrong first move makes them longer.
+              </p>
+            </div>
+          );
+        })()}
         <div className="card">
           <h3>What this tells us</h3>
           <p className="muted small">Mastery is judged from unaided answers on unfamiliar positions, repeated after a delay. A single good session moves the estimate, but cannot confirm retention.</p>
@@ -905,6 +945,18 @@ function Hub() {
               <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>
             </Link>
           ); })}
+        </div>
+      </>)}
+      {CLOCK.length >= 8 && (<>
+        <h2>Preparation and technique</h2>
+        <p className="muted">The third module of the 1800–2000 stage. Its two endgame drills, rook against pawn and rook against a minor piece, are played against the engine in the <Link to="/endgames">Endgame Academy</Link>. The drill here is about time.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="technique-themes">
+          <Link to={`/practice/drill?themes=${CLOCK_THEME}&concept=practical.clock&n=8`} className="tile" data-testid="theme-clock">
+            <h3>{CLOCK_LABEL}</h3>
+            <p>{CLOCK_BLURB}</p>
+            <p className="tiny muted">{CLOCK.length} positions · {CLOCK.filter((p) => p.flat).length} routine, {CLOCK.filter((p) => !p.flat).length} critical</p>
+            {(() => { const m = conceptMastery('practical.clock', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>
         </div>
       </>)}
       <div className="note">

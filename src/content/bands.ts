@@ -2,9 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Bands 1 to 4 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 5 is partly written: its first two modules (expert strategy; expert calculation and defence) have lessons,
- * and the third is an outline.
+ * Bands 1 to 5 are fully authored: every chapter has a lesson, and each band ends in a stage check.
  * Bands 6 and 7 are defined (prerequisites, objectives, competencies, module and chapter outlines) and marked
  * "outlined" until their lessons are written.
  */
@@ -66,7 +64,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Understands the plans of the main structures', 'Judges compensation sensibly', 'Converts sustained pressure'],
   },
   {
-    id: 5, range: '1800 → 2000', from: 1800, to: 2000, title: 'Expert-level thinking', status: 'partial',
+    id: 5, range: '1800 → 2000', from: 1800, to: 2000, title: 'Expert-level thinking', status: 'available',
     tagline: 'Multi-stage plans, deep prophylaxis, the two-weaknesses principle and technical endgame mastery.',
     prerequisites: ['Band 4 competencies'],
     objectives: ['Plan across several stages', 'Think prophylactically by default', 'Weigh initiative against material', 'Convert small advantages with technique', 'Explain complex strategic decisions in words'],
@@ -316,7 +314,12 @@ export const MODULES: ModuleDef[] = [
     ch('Critical transitions', 'Two pawns that can take each other. An exchange is judged by the recapture: when to keep the tension, when to push past, and when to release it.', 'b5-m2-tension', ['practical.tension']),
     ch('Converting small advantages', 'A small advantage is a few named things, and an exchange can take one of them off the board. His worst piece, his damaged pawns, the open file, and the one exchange to make.', 'b5-m2-small-edge', ['practical.small-edge']),
   ]),
-  m('b5-m3', 5, 3, 'Preparation and technique', 'Openings from understanding; endgames to mastery.', outline(['Opening preparation from middlegame understanding', 'Technical endgame mastery', 'Time management and decision quality'])),
+  m('b5-m3', 5, 3, 'Preparation and technique', 'Openings from understanding; endgames to mastery.', [
+    ch('Opening preparation from middlegame understanding', 'Prepare the position, not the moves. Two openings that reach the same isolated-pawn middlegame, and a card of six entries that is learned once and serves for both.', 'b5-m3-preparation', ['opening.preparation']),
+    ch('Technical endgames: rook against pawn', 'Where rook endings finish when one side gives its rook for the last pawn. The cut on the rank, the shoulder, the king that walks round, and the promotion to a knight.', 'b5-m3-rook-pawn', ['endgame.rook-v-pawn']),
+    ch('Technical endgames: rook against bishop and knight', 'Two endings without pawns that are drawn with the right defence. The corner the bishop cannot reach, the knight that stays by its king, and what goes wrong when either rule is broken.', 'b5-m3-rook-minor', ['endgame.rook-v-minor']),
+    ch('Time management and decision quality', 'Forty decisions and one clock. Half a minute for a routine move, the time for the few that cannot be taken back, a reserve, and two questions for when it has gone anyway.', 'b5-m3-clock', ['practical.clock']),
+  ]),
 
   m('b6-m1', 6, 1, 'Competitive mastery', 'Depth, accuracy and practical judgement.', outline(['Deep calculation and candidate prioritisation', 'Complex imbalances and non-obvious breaks', 'Strategic exchange sacrifices and transformations', 'Move-order subtleties', 'Provoking weaknesses; preventing plans', 'Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
   m('b7-m1', 7, 1, 'Master refinement', 'An analytical partnership.', outline(['Theoretical and practical preparation', 'Strategic innovation', 'Compensation without recovery', 'Rare endgame structures', 'Engine-assisted investigation', 'Microscopic advantages', 'Model-game comparison', 'Personal biases', 'Opponent-specific preparation', 'Tournament psychology', 'Structured self-coaching'])),
