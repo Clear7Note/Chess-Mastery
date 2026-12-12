@@ -2,8 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Bands 1 to 5 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 6 is partly written: its first module (calculation at depth) has lessons, and the other two are outlines.
+ * Bands 1 to 6 are fully authored: every chapter has a lesson, and each band ends in a stage check.
  * Band 7 is defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
  * until its lessons are written.
  */
@@ -79,7 +78,7 @@ export const BANDS: BandDef[] = [
     competencies: ['Explains decisions, not just moves', 'Prevents counterplay before it starts'],
   },
   {
-    id: 6, range: '2000 → 2200', from: 2000, to: 2200, title: 'Advanced competitive mastery', status: 'partial',
+    id: 6, range: '2000 → 2200', from: 2000, to: 2200, title: 'Advanced competitive mastery', status: 'available',
     tagline: 'Deep, accurate calculation; provoking weaknesses; repertoire construction and tournament self-analysis.',
     prerequisites: ['Band 5 competencies'],
     objectives: ['Calculate deeply and prioritise candidates', 'Handle complex imbalances and non-obvious breaks', 'Build an opening repertoire', 'Play objectively inferior but practically difficult positions'],
@@ -331,6 +330,11 @@ export const MODULES: ModuleDef[] = [
     ch('Strategic exchange sacrifices and transformations', 'A rook for a bishop with no attack in sight, for one square and two pieces that cannot move; and the moment the material comes back. Kasparov–Shirov, 1994.', 'b6-m2-exchange', ['sacrifice.strategic-exchange']),
     ch('Provoking weaknesses; preventing plans', 'The opponent’s one idea stopped before it starts, a pawn made to move, and a king walked across the board before the position is opened. Petrosian–Unzicker, 1960.', 'b6-m2-prevent', ['planning.prevent-plan']),
   ]),
-  m('b6-m3', 6, 3, 'Analysis and preparation', 'Model games, a repertoire, and playing worse positions well.', outline(['Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
+  m('b6-m3', 6, 3, 'Analysis and preparation', 'Model games, a repertoire, and playing worse positions well.', [
+    ch('Model-game analysis', 'Four passes over one game: map it, cover the move, find every step by which it was decided, and write down what you would do differently. Carlsen–Anand, 2013.', 'b6-m3-model', ['analysis.model-game']),
+    ch('Repertoire construction', 'A repertoire as a list of positions: two roads to one position and what each costs, openings that share a first move, and the holes the opponent can choose.', 'b6-m3-repertoire', ['opening.repertoire']),
+    ch('Practical play in inferior positions', 'Three questions when you stand worse: what am I worse by, what must I not allow, and does this exchange remove his advantage or my chances.', 'b6-m3-inferior', ['practical.inferior']),
+    ch('Tournament preparation and self-analysis', 'Your own games by hand before the engine, a name for every costly move, a count of the names, and a short plan made from the count.', 'b6-m3-self', ['analysis.self']),
+  ]),
   m('b7-m1', 7, 1, 'Master refinement', 'An analytical partnership.', outline(['Theoretical and practical preparation', 'Strategic innovation', 'Compensation without recovery', 'Rare endgame structures', 'Engine-assisted investigation', 'Microscopic advantages', 'Model-game comparison', 'Personal biases', 'Opponent-specific preparation', 'Tournament psychology', 'Structured self-coaching'])),
 ];

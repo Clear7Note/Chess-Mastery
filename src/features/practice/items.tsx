@@ -124,7 +124,7 @@ const fenAfterUci = (fen: string, ucis: string[]) => { const c = new Chess(fen);
 const TRADED: Record<TradePosition['piece'], string> = { q: 'queens', r: 'rooks', m: 'minor pieces' };
 
 /** Trade or keep? One equal exchange is on offer; the engine clearly prefers making it or declining it. */
-export function TradeItem({ trade, onResult, onNext }: Common & { trade: TradePosition }) {
+export function TradeItem({ trade, worse, onResult, onNext }: Common & { trade: TradePosition; /** the drill of the 2000–2200 stage: the mover stands worse, and the footer names that drill's rules */ worse?: boolean }) {
   const [picked, setPicked] = useState<null | 'trade' | 'keep'>(null);
   const [show, setShow] = useState<null | 'trade' | 'keep'>(null);
   const t0 = useRef(Date.now());
@@ -146,8 +146,8 @@ export function TradeItem({ trade, onResult, onNext }: Common & { trade: TradePo
       <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(trade.fen)} lastMove={view.last} ann={show ? undefined : [`B:${trade.trade.slice(0, 2)}>${trade.trade.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div></div>
       <div className="trainer-side">
         <div className="card">
-          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Trade or keep?</span><span className="chip">{balance}</span></div>
-          <div className="prompt">{who} can exchange {TRADED[trade.piece]} with <span className="san">{tradeSan}</span>. Should {who} make the exchange now, or keep the pieces on and play something else?</div>
+          <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">{worse ? 'Worse: exchange or keep?' : 'Trade or keep?'}</span><span className="chip">{balance}</span></div>
+          <div className="prompt">{worse && <span data-testid="trade-worse">{who} stands worse: about {(Math.abs(Math.max(trade.scoreTrade, trade.scoreKeep)) / 100).toFixed(1)} pawns down on the engine’s count with the better of the two choices. </span>}{who} can exchange {TRADED[trade.piece]} with <span className="san">{tradeSan}</span>. Should {who} make the exchange now, or keep the pieces on and play something else?</div>
           <div className="row">
             <button className="btn" disabled={!!picked} onClick={() => choose('trade')} data-testid="trade-opt-trade">Exchange{picked && trade.verdict === 'trade' && <span className="chip good">engine prefers</span>}</button>
             <button className="btn" disabled={!!picked} onClick={() => choose('keep')} data-testid="trade-opt-keep">Keep the pieces on{picked && trade.verdict === 'keep' && <span className="chip good">engine prefers</span>}</button>
@@ -174,7 +174,7 @@ export function TradeItem({ trade, onResult, onNext }: Common & { trade: TradePo
             </div>
           )}
         </div>
-        <p className="tiny faint" style={{ margin: 0 }}>From a simulated game. Both choices were searched by Stockfish to depth 16, and the position is not hand-reviewed. The engine’s preference is a judgement about best play, not a proof.</p>
+        <p className="tiny faint" style={{ margin: 0 }}>{worse ? 'From a game the engine played against itself; in most of these games one side started a pawn short. No more than eight pieces besides kings and pawns are left, the side to move is between 0.7 and 4.0 pawns worse, and the two choices differ by 0.7 of a pawn or more at depth 16. Not hand-reviewed. The engine’s preference is a judgement about best play, not a proof.' : 'From a simulated game. Both choices were searched by Stockfish to depth 16, and the position is not hand-reviewed. The engine’s preference is a judgement about best play, not a proof.'}</p>
       </div>
     </div>
   );

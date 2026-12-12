@@ -10,6 +10,7 @@ import { OPENINGS } from '../../src/content/openings';
 import { ENDGAME_EXERCISES, ENDGAME_RULES, endgameItemId, endgameOfTheme, endgameSolved, isEndgameItem, materialLead, pawnOnRank, startsOf } from '../../src/content/endgames';
 import { MODEL_GAMES } from '../../src/content/modelGames';
 import validation from '../../src/content/data/validation.json';
+import openingsChecked from '../fixtures/openings/checked.json';
 
 describe('curriculum structure', () => {
   it('defines seven rating bands with a goal each', () => {
@@ -283,6 +284,8 @@ describe('every lesson is complete and legal', () => {
 });
 
 describe('engine validation report', () => {
+  /** lessons that make no claim an engine could check: every board is a named opening position reached by a move list, and the questions are about names and move orders */
+  const NAMES_ONLY = new Set(['b6-m3-repertoire']);
   const report = validation as { engine: string | null; depth: number | null; lessons: Record<string, { errors: number; warnings: number; checks: number }>; other: Record<string, { errors: number; warnings: number; checks: number }> };
   it('was produced with the engine, not rules only', () => {
     expect(report.engine).toMatch(/Stockfish/);
@@ -293,7 +296,24 @@ describe('engine validation report', () => {
       const r = report.lessons[l.id];
       expect(r, `${l.id} is missing from validation.json: run npm run validate:content`).toBeDefined();
       expect(r.errors, `${l.id} has validation errors`).toBe(0);
-      expect(r.checks).toBeGreaterThan(0);
+      if (!NAMES_ONLY.has(l.id)) expect(r.checks, l.id).toBeGreaterThan(0);
+    }
+  });
+  it('a lesson with no engine check is one about opening names only, and the opening list has checked its lines instead', () => {
+    const lines = (openingsChecked as { lessonLines: Record<string, { followed: number; plies: number; lessons: string[] }> }).lessonLines;
+    for (const id of NAMES_ONLY) {
+      const l = LESSONS.find((x) => x.id === id)!;
+      expect(report.lessons[id].checks, id).toBe(0);
+      // every position is a move list, and no step asks the engine to rate a move
+      for (const s of l.steps) {
+        if ('fen' in s && s.fen) expect(s.fen.includes('/'), `${id}: ${s.fen.slice(0, 30)}`).toBe(false);
+        if (s.kind === 'move') expect(s.check, `${id}: ${s.id}`).toBe('none');
+        expect(['calc', 'play', 'candidates'], `${id}: ${s.id}`).not.toContain(s.kind);
+      }
+      // and each of those move lists was compared with the public opening list, move for move
+      const mine = Object.entries(lines).filter(([, v]) => v.lessons.includes(id));
+      expect(mine.length, id).toBeGreaterThanOrEqual(10);
+      for (const [line, v] of mine) expect(v.followed, `${id}: ${line}`).toBe(v.plies);
     }
   });
   it('covers every endgame exercise with zero errors', () => {

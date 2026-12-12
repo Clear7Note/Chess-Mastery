@@ -172,8 +172,8 @@ describe('endgame lessons of stage 2 are followed by playing their positions out
     expect(currentStageId(base({ lessons: done(LESSONS.filter((l) => l.band <= 5).map((l) => l.id)) }))).toBe(6);
     // with every written lesson finished, the learner stays in the last stage that has lessons
     expect(currentStageId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(6);
-    // the sixth stage is partly written and has no check, so the check offered is the fifth stage's
-    expect(stageCheckId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(5);
+    // the sixth stage is written in full and has its own check; the seventh is an outline and has none
+    expect(stageCheckId(base({ lessons: done(LESSONS.map((l) => l.id)) }))).toBe(6);
     expect(stageCheckId(base({}))).toBe(1);
     expect(stageCheckId(base({ lessons: done(LESSONS.filter((l) => l.band <= 2).map((l) => l.id)) }))).toBe(3);
   });

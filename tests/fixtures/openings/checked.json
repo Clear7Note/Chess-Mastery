@@ -449,7 +449,8 @@
    "name": "Nimzo-Indian Defense",
    "namedAt": 6,
    "lessons": [
-    "b1-m3-pins"
+    "b1-m3-pins",
+    "b6-m3-repertoire"
    ]
   },
   "1.e4 e5 2.Nf3 d6 3.Bc4 Bg4": {
@@ -994,7 +995,8 @@
    "name": "Queen's Gambit",
    "namedAt": 3,
    "lessons": [
-    "b2-m4-queens-gambit"
+    "b2-m4-queens-gambit",
+    "b6-m3-repertoire"
    ]
   },
   "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7 5.e3 O-O 6.Nf3 Nbd7": {
@@ -2423,6 +2425,215 @@
    "namedAt": 7,
    "lessons": [
     "b6-m2-prevent"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8": {
+   "plies": 30,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6 19.c5 f5 20.cxb6 fxe4 21.b7 Rab8 22.Bxe4 Rxb7": {
+   "plies": 44,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6": {
+   "plies": 36,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6 19.c5 f5 20.cxb6 fxe4 21.b7 Rab8 22.Bxe4 Rxb7 23.Rhf1 Rb5 24.Rf4 g5 25.Rf3 h5 26.Rdf1 Be8 27.Bc2 Rc5 28.Rf6 h4 29.e4 a5 30.Kd2 Rb5 31.b3 Bh5 32.Kc3 Rc5+ 33.Kb2 Rd8 34.R1f2 Rd4 35.Rh6 Bd1 36.Bb1 Rb5 37.Kc3 c5 38.Rb2 e5 39.Rg6 a4": {
+   "plies": 78,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6 19.c5 f5 20.cxb6 fxe4 21.b7 Rab8 22.Bxe4 Rxb7 23.Rhf1 Rb5 24.Rf4 g5 25.Rf3 h5 26.Rdf1 Be8 27.Bc2 Rc5 28.Rf6 h4 29.e4 a5 30.Kd2 Rb5 31.b3 Bh5 32.Kc3 Rc5+ 33.Kb2 Rd8 34.R1f2 Rd4 35.Rh6 Bd1 36.Bb1 Rb5 37.Kc3 c5 38.Rb2 e5 39.Rg6 a4 40.Rxg5 Rxb3+ 41.Rxb3 Bxb3 42.Rxe5+ Kd6 43.Rh5 Rd1 44.e5+ Kd5 45.Bh7": {
+   "plies": 89,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6 19.c5 f5 20.cxb6 fxe4 21.b7 Rab8 22.Bxe4 Rxb7 23.Rhf1 Rb5 24.Rf4 g5 25.Rf3 h5 26.Rdf1 Be8 27.Bc2 Rc5 28.Rf6 h4 29.e4 a5 30.Kd2 Rb5 31.b3 Bh5 32.Kc3 Rc5+ 33.Kb2 Rd8 34.R1f2 Rd4 35.Rh6 Bd1 36.Bb1 Rb5 37.Kc3 c5 38.Rb2 e5 39.Rg6 a4 40.Rxg5 Rxb3+ 41.Rxb3 Bxb3 42.Rxe5+ Kd6 43.Rh5 Rd1 44.e5+ Kd5 45.Bh7 Rc1+ 46.Kb2 Rg1": {
+   "plies": 92,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.c4 e6 2.d4 d5 3.Nc3 c6 4.e4 dxe4 5.Nxe4 Bb4+ 6.Nc3 c5 7.a3 Ba5 8.Nf3 Nf6 9.Be3 Nc6 10.Qd3 cxd4 11.Nxd4 Ng4 12.O-O-O Nxe3 13.fxe3 Bc7 14.Nxc6 bxc6 15.Qxd8+ Bxd8 16.Be2 Ke7 17.Bf3 Bd7 18.Ne4 Bb6 19.c5 f5 20.cxb6 fxe4 21.b7 Rab8 22.Bxe4 Rxb7 23.Rhf1 Rb5 24.Rf4 g5 25.Rf3 h5 26.Rdf1 Be8 27.Bc2 Rc5 28.Rf6 h4 29.e4 a5 30.Kd2 Rb5 31.b3 Bh5 32.Kc3 Rc5+ 33.Kb2 Rd8 34.R1f2 Rd4 35.Rh6 Bd1 36.Bb1 Rb5 37.Kc3 c5 38.Rb2 e5 39.Rg6 a4 40.Rxg5 Rxb3+ 41.Rxb3 Bxb3 42.Rxe5+ Kd6 43.Rh5 Rd1 44.e5+ Kd5 45.Bh7 Rc1+ 46.Kb2 Rg1 47.Bg8+ Kc6 48.Rh6+ Kd7 49.Bxb3 axb3 50.Kxb3 Rxg2 51.Rxh4": {
+   "plies": 101,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit, Forgotten Variation",
+   "namedAt": 11,
+   "lessons": [
+    "b6-m3-model"
+   ]
+  },
+  "1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 e6": {
+   "plies": 8,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "D43",
+   "name": "Semi-Slav Defense",
+   "namedAt": 8,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 d5": {
+   "plies": 2,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "D00",
+   "name": "Queen's Pawn Game",
+   "namedAt": 2,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 d5 2.c4 c6 3.cxd5 cxd5": {
+   "plies": 6,
+   "followed": 6,
+   "lastKnown": 6,
+   "eco": "D10",
+   "name": "Slav Defense: Exchange Variation",
+   "namedAt": 5,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 c6 4.Nf3": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Accelerated Move Order",
+   "namedAt": 6,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 d5 2.c4 e6 3.Nc3 c6 4.e4": {
+   "plies": 7,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "D31",
+   "name": "Semi-Slav Defense: Marshall Gambit",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 e6": {
+   "plies": 2,
+   "followed": 2,
+   "lastKnown": 2,
+   "eco": "A40",
+   "name": "Horwitz Defense",
+   "namedAt": 2,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 e6 2.e4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "C00",
+   "name": "French Defense: Normal Variation",
+   "namedAt": 3,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 e6 2.c4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "A40",
+   "name": "Horwitz Defense",
+   "namedAt": 2,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.c4 c6 2.e4": {
+   "plies": 3,
+   "followed": 3,
+   "lastKnown": 3,
+   "eco": "B10",
+   "name": "Caro-Kann Defense: Accelerated Panov Attack",
+   "namedAt": 3,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nf3": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "E10",
+   "name": "Indian Defense: Anti-Nimzo-Indian",
+   "namedAt": 5,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.Nf3 Nf6 2.c4 e6 3.Nc3": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "A15",
+   "name": "English Opening: Anglo-Indian Defense, King's Knight Variation",
+   "namedAt": 3,
+   "lessons": [
+    "b6-m3-repertoire"
+   ]
+  },
+  "1.d4 Nf6 2.Nf3 e6 3.Bf4": {
+   "plies": 5,
+   "followed": 5,
+   "lastKnown": 5,
+   "eco": "A46",
+   "name": "Indian Defense: London System",
+   "namedAt": 5,
+   "lessons": [
+    "b6-m3-repertoire"
    ]
   }
  }

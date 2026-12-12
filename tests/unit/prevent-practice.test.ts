@@ -79,7 +79,7 @@ describe('the "stop his plan" set (stage 6)', () => {
 });
 
 describe('the second module of the 2000–2200 stage: imbalance and transformation', () => {
-  it('has three chapters, each with its lesson, in order, and the stage is still marked as partly written', () => {
+  it('has three chapters, each with its lesson, in order', () => {
     const mod = MODULES.find((m) => m.id === 'b6-m2')!;
     expect(mod.chapters).toHaveLength(3);
     expect(lessons.map((l) => l.id)).toEqual(['b6-m2-imbalance', 'b6-m2-exchange', 'b6-m2-prevent']);
@@ -88,8 +88,7 @@ describe('the second module of the 2000–2200 stage: imbalance and transformati
     expect(lessons[1].prerequisites).toEqual(['b6-m2-imbalance']);
     expect(lessons[2].prerequisites).toEqual(['b6-m2-exchange']);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
-    expect(BANDS.find((b) => b.id === 6)!.status).toBe('partial');
-    expect(MODULES.find((m) => m.id === 'b6-m3')!.chapters.every((c) => !c.lessonId)).toBe(true);
+    expect(BANDS.find((b) => b.id === 6)!.status).toBe('available');
   });
   it('each lesson introduces an idea of the sixth stage; the third has its own set, and the first two practise on the sacrifice drills of the fourth stage and say so', () => {
     const want: [string, string, string][] = [['b6-m2-imbalance', 'imbalance.wings', 'psac-pawn'], ['b6-m2-exchange', 'sacrifice.strategic-exchange', 'psac-exchange'], ['b6-m2-prevent', 'planning.prevent-plan', PREVENT_THEME]];

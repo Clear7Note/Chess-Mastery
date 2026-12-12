@@ -20,6 +20,8 @@ import { TakeItem } from './defenceItems';
 import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
+import { TransposeItem, TurnItem } from './analysisItems';
+import { RESIST_BLURB, RESIST_LABEL, RESIST_SET, RESIST_THEME, TRANSPOSE_BLURB, TRANSPOSE_LABEL, TRANSPOSE_SET, TRANSPOSE_THEME, TURN_BLURB, TURN_LABEL, TURN_SET, TURN_THEME, WORSE_TRADES, pickResist, pickTranspose, pickTurn, pickWorseTrades, type TransposeQuestion, type TurnStretch } from '../../content/practice';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
 import { CLOCK, CLOCK_BLURB, CLOCK_BUDGET, CLOCK_LABEL, CLOCK_THEME, pickClock } from '../../content/practice';
@@ -36,7 +38,7 @@ import { BREAK_TIMING_THEME, CENTRE_THEME, PLAN_THEMES, CENTRES, FBREAKS, FORM_B
 import { formationLead } from '../../chess/formations';
 import type { StructureId } from '../../chess/structures';
 
-type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt' | 'psacq' | 'shut' | 'crit' | 'cash' | 'asks';
+type Kind = 'puzzle' | 'detect' | 'blunder' | 'visualise' | 'opening' | 'recall' | 'trade' | 'pawnmove' | 'evaluate' | 'capture' | 'judge' | 'break' | 'sac' | 'take' | 'comp' | 'centre' | 'fbreak' | 'tempt' | 'psacq' | 'shut' | 'crit' | 'cash' | 'asks' | 'turn' | 'transpose';
 interface Item {
   key: string; kind: Kind; concept: string; unfamiliar: boolean; showTheme: boolean; source: EvidenceSource; difficulty?: number; stage?: number;
   /** puzzle: the question put above the board. blunder: the punishment is at least two moves long. capture: is the capture sound? */
@@ -44,6 +46,7 @@ interface Item {
   sac?: SacPosition; take?: TakePosition; judge?: JudgePosition; brk?: BreakPosition; /** judge: the structures the drill is about */ structures?: StructureId[];
   centre?: CentrePosition; fbreak?: FormBreakPosition; tempt?: TemptPosition; psacq?: PsacDecision; shut?: ShutPosition; crit?: CritPosition; cash?: CashPosition; asks?: AsksPosition;
   comp?: CompPosition; /** judge: a sentence put before the question, such as which pieces differ */ lead?: string;
+  turn?: TurnStretch; transpose?: TransposeQuestion; /** trade: the mover stands worse (the drill of the 2000–2200 stage) */ worse?: boolean;
   puzzle?: Puzzle; quiet?: QuietPosition; trade?: TradePosition; pawn?: PawnMovePosition; recall?: { title: string; question: string; answer: string; points: string[]; lessonId?: string };
 }
 
@@ -280,6 +283,26 @@ function preventItems(n: number, concept: string, source: EvidenceSource, o: { s
   return pickPrevent({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
     prompt: 'Before your own move: what would the opponent play if it were his turn? One quiet move would improve his game by a pawn or more. Play the move that takes the point out of it.' }));
 }
+const TURN_NOTE = 'Every stretch is from a new game the engine played against itself. Each of the ten half-moves was compared with the engine’s first choice at depth 16: one of the side’s five moves costs 1.2 pawns or more, each of the other four 0.5 or less, and each reply costs the opponent 0.6 or less, so nothing much is handed back. The drill tells you which move it was and what the engine preferred. It does not explain why. Ratings are given by rule, not measured.';
+/** stretches of the "find the turning move" drill */
+function turnItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickTurn({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'turn', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, turn: p }));
+}
+const TRANSPOSE_NOTE = 'Every question comes from the public Lichess list of opening names. The move order passes through a position the list files under one opening and ends in a position it files under another, and the list reaches that final position by a different order of the same moves, without passing through the earlier one. The four answers are opening families. No engine is involved, and a name is a label: nothing here says the position is good for either side. Ratings are given by rule, not measured.';
+/** questions of the "which opening is this now?" drill */
+function transposeItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickTranspose({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'transpose', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, transpose: p }));
+}
+const RESIST_NOTE = 'Every position is from a new game the engine played against itself. In three of four, you are between 0.7 and 3.0 pawns worse after the best move, that move neither takes nor checks, and every other move is a pawn and a half or more worse at depths 16 and 18. In the fourth, no more than eight pieces are left, you are worse, one equal exchange is on offer and the engine clearly prefers either making it or declining it; in most of those games one side started a pawn short. Ratings are given by rule, not measured.';
+/** positions of the worse-position drill: three to find, and one "exchange or keep?" decision in four when the set has them */
+function resistItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  const decisions = pickWorseTrades({ n: Math.floor(n / 4), seen: o.seen, exclude: o.exclude }).map((t): Item => ({ key: t.id, kind: 'trade', concept, unfamiliar: !o.seen[t.id], showTheme: false, source, difficulty: t.rating, trade: t, worse: true }));
+  const find = pickResist({ n: n - decisions.length, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `You are worse here: about ${(Math.abs(p.score ?? 0) / 100).toFixed(1)} pawns down on the engine’s count even after the best move, and nothing is to be won. One quiet move keeps the game going. Every other move costs a pawn and a half or more. Find it.` }));
+  const out: Item[] = []; let d = 0;
+  find.forEach((it, i) => { out.push(it); if (i % 3 === 2 && d < decisions.length) out.push(decisions[d++]); });
+  return [...out, ...decisions.slice(d)];
+}
 /** positions with a running clock, half routine and half critical */
 function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickClock({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: 1850, puzzle: p, prompt: 'A clock is running. Decide first what this position deserves, then play your move.' }));
@@ -433,6 +456,18 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(PREVENT_THEME)) {
       const items = preventItems(n, concept && bankCovers(concept, PREVENT_THEME) ? concept : 'planning.prevent-plan', 'practice', { seen });
       return { title: PREVENT_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${PREVENT_NOTE}` };
+    }
+    if (themes.includes(TURN_THEME)) {
+      const items = turnItems(n, concept && bankCovers(concept, TURN_THEME) ? concept : 'analysis.model-game', 'practice', { seen });
+      return { title: TURN_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified stretches exist for this drill so far. ` : ''}${TURN_NOTE}` };
+    }
+    if (themes.includes(TRANSPOSE_THEME)) {
+      const items = transposeItems(n, concept && bankCovers(concept, TRANSPOSE_THEME) ? concept : 'opening.repertoire', 'practice', { seen });
+      return { title: TRANSPOSE_LABEL, items, note: TRANSPOSE_NOTE };
+    }
+    if (themes.includes(RESIST_THEME)) {
+      const items = resistItems(n, concept && bankCovers(concept, RESIST_THEME) ? concept : 'practical.inferior', 'practice', { seen });
+      return { title: RESIST_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${RESIST_NOTE}` };
     }
     if (themes.includes(FIRST_THEME)) {
       const items = firstItems(n, concept && bankCovers(concept, FIRST_THEME) ? concept : 'planning.move-order', 'practice', { seen });
@@ -614,6 +649,20 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     return { title: 'Stage check: 1800 to 2000', items,
       note: 'Twenty questions: one on each of the eight ideas of expert strategy, from the published games; eight on calculation and defence; two on the plans of the isolated-pawn middlegame of the preparation lesson; and two with a clock running. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
   }
+  if (mode === 'assessment' && q.get('stage') === '6') {
+    // Stage 6: seven questions on calculation at depth, seven on imbalance and transformation, six on analysis and preparation.
+    const used = new Set<string>();
+    const A = (xs: Item[]): Item[] => xs.map((i) => { used.add(i.puzzle?.id ?? i.key); return { ...i, source: 'assessment', stage: 6, showTheme: false }; });
+    const o = { rating, seen, exclude: used };
+    const items: Item[] = [
+      ...A(deepItems(4, 'calc.deep', 'assessment', o)), ...A(firstItems(3, 'planning.move-order', 'assessment', o)),
+      ...A(psacItems('psac-pawn', 2, 'imbalance.wings', 'assessment', o)), ...A(psacItems('psac-exchange', 2, 'sacrifice.strategic-exchange', 'assessment', o)),
+      ...A(preventItems(3, 'planning.prevent-plan', 'assessment', o)),
+      ...A(turnItems(2, 'analysis.model-game', 'assessment', o)), ...A(transposeItems(2, 'opening.repertoire', 'assessment', o)), ...A(resistItems(2, 'practical.inferior', 'assessment', o)),
+    ];
+    return { title: 'Stage check: 2000 to 2200', items,
+      note: 'Twenty questions: four deep calculations and three on move order; four positional sacrifices and three on stopping a plan; two turning moves to find, two openings to name after a transposition, and two worse positions to hold. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The sacrifice questions use the positions of the fourth stage, as the lessons of this stage do; everything else was found for this stage.' };
+  }
   if (mode === 'assessment') {
     const a = pickPuzzles({ n: 8, rating, seen }); const used = new Set(a.map((p) => p.id));
     const b = pickPuzzles({ n: 2, rating, seen, needPre: true, exclude: used }); b.forEach((p) => used.add(p.id));
@@ -726,7 +775,9 @@ function DrillSession() {
         {item.kind === 'visualise' && <VisualiseItem puzzle={item.puzzle!} {...common} />}
         {item.kind === 'opening' && <OpeningItem quiet={item.quiet!} {...common} />}
         {item.kind === 'recall' && <RecallItem {...item.recall!} {...common} />}
-        {item.kind === 'trade' && <TradeItem trade={item.trade!} {...common} />}
+        {item.kind === 'trade' && <TradeItem trade={item.trade!} worse={item.worse} {...common} />}
+        {item.kind === 'turn' && <TurnItem pos={item.turn!} {...common} />}
+        {item.kind === 'transpose' && <TransposeItem pos={item.transpose!} {...common} />}
         {item.kind === 'judge' && <JudgeItem pos={item.judge!} structures={item.structures} lead={item.lead} {...common} />}
         {item.kind === 'comp' && <CompItem pos={item.comp!} {...common} />}
         {item.kind === 'centre' && <CentreItem pos={item.centre!} {...common} />}
@@ -996,7 +1047,7 @@ function Hub() {
       </>)}
       {DEEP_SET.length >= 8 && (<>
         <h2>Competitive mastery</h2>
-        <p className="muted">The drills of the first two modules of the 2000–2200 stage: calculation at depth, and imbalance and transformation. Every position is from a new game the engine played against itself and has not been used in an earlier stage. The third module of that stage is not written yet.</p>
+        <p className="muted">The drills of the 2000–2200 stage: calculation at depth, imbalance and transformation, and analysis and preparation. The positions are from new games the engine played against itself and have not been used in an earlier stage; the opening questions come from a public list of opening names.</p>
         <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="mastery-themes">
           <Link to={`/practice/drill?themes=${DEEP_THEME}&concept=calc.deep&n=6`} className="tile" data-testid="theme-deep">
             <h3>{DEEP_LABEL}</h3>
@@ -1015,6 +1066,24 @@ function Hub() {
             <p>{PREVENT_BLURB}</p>
             <p className="tiny muted">{PREVENT_SET.length} positions · in {PREVENT_SET.filter((p) => p.gone).length} his move becomes impossible, in {PREVENT_SET.filter((p) => !p.gone).length} it stops working</p>
             {(() => { const m = conceptMastery('planning.prevent-plan', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {TURN_SET.length >= 6 && <Link to={`/practice/drill?themes=${TURN_THEME}&concept=analysis.model-game&n=6`} className="tile" data-testid="theme-turning-point">
+            <h3>{TURN_LABEL}</h3>
+            <p>{TURN_BLURB}</p>
+            <p className="tiny muted">{TURN_SET.length} stretches of five moves</p>
+            {(() => { const m = conceptMastery('analysis.model-game', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {TRANSPOSE_SET.length >= 8 && <Link to={`/practice/drill?themes=${TRANSPOSE_THEME}&concept=opening.repertoire&n=8`} className="tile" data-testid="theme-transposition">
+            <h3>{TRANSPOSE_LABEL}</h3>
+            <p>{TRANSPOSE_BLURB}</p>
+            <p className="tiny muted">{TRANSPOSE_SET.length} questions · {new Set(TRANSPOSE_SET.map((q) => q.answer)).size} openings</p>
+            {(() => { const m = conceptMastery('opening.repertoire', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {RESIST_SET.length >= 8 && <Link to={`/practice/drill?themes=${RESIST_THEME}&concept=practical.inferior&n=8`} className="tile" data-testid="theme-worse-resist">
+            <h3>{RESIST_LABEL}</h3>
+            <p>{RESIST_BLURB}</p>
+            <p className="tiny muted">{RESIST_SET.length} positions to find · {WORSE_TRADES.length} exchange decisions, keeping the pieces right in {WORSE_TRADES.filter((t) => t.verdict === 'keep').length}</p>
+            {(() => { const m = conceptMastery('practical.inferior', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>}
         </div>
       </>)}

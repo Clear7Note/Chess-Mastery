@@ -101,7 +101,7 @@ describe('the "which move first?" set (stage 6)', () => {
 });
 
 describe('the first module of the 2000–2200 stage: calculation at depth', () => {
-  it('has two chapters, each with its lesson, in order, and the stage is marked as partly written', () => {
+  it('has two chapters, each with its lesson, in order, in a stage that is now written in full', () => {
     const mod = MODULES.find((m) => m.id === 'b6-m1')!;
     expect(mod.chapters).toHaveLength(2);
     expect(lessons.map((l) => l.id)).toEqual(['b6-m1-deep', 'b6-m1-first']);
@@ -109,10 +109,10 @@ describe('the first module of the 2000–2200 stage: calculation at depth', () =
     expect(lessons[0].prerequisites).toEqual(['b5-m3-clock']);
     expect(lessons[1].prerequisites).toEqual(['b6-m1-deep']);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
-    expect(BANDS.find((b) => b.id === 6)!.status).toBe('partial');
+    expect(BANDS.find((b) => b.id === 6)!.status).toBe('available');
     expect(BANDS.find((b) => b.id === 7)!.status).toBe('outlined');
     expect(MODULES.filter((m) => m.band === 6).map((m) => m.id)).toEqual(['b6-m1', 'b6-m2', 'b6-m3']);
-    expect(MODULES.find((x) => x.id === 'b6-m3')!.chapters.every((c) => !c.lessonId)).toBe(true);
+    expect(MODULES.find((x) => x.id === 'b6-m3')!.chapters.every((c) => !!c.lessonId)).toBe(true);
     expect(MODULES.filter((m) => m.band === 6).flatMap((m) => m.chapters)).toHaveLength(9);
   });
   it('each lesson introduces an idea of the sixth stage and practises it on its own set', () => {

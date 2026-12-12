@@ -9,6 +9,10 @@ import master from './data/master.generated.json';
 import expert from './data/expert.generated.json';
 import deep from './data/deep.generated.json';
 import prevent from './data/prevent.generated.json';
+import turning from './data/turning.generated.json';
+import transposition from './data/transposition.generated.json';
+import inferior from './data/inferior.generated.json';
+import resist from './data/resist.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -605,6 +609,73 @@ export function pickPrevent(o: { n: number; seen?: Seen; exclude?: Set<string>; 
   return pickPuzzles({ n: o.n, pool: PREVENT_SET, rating: 2050, seen: o.seen, exclude: o.exclude, rand: o.rand });
 }
 
+// ---- analysis and preparation (stage 6, module 3) ----
+/**
+ * "Find the turning move" (scripts/add-turning-practice.ts): five consecutive moves by one side, with the replies, from a
+ * game the engine played against itself. One of the five costs 1.2 pawns or more against the engine's first choice at
+ * depth 16, each of the other four 0.5 or less, and each reply costs the opponent 0.6 or less.
+ */
+export interface TurnStretch {
+  id: string; /** the position before the first of the five moves */ fen: string; /** ten half-moves: the side's five moves, each followed by the reply */ moves: string[];
+  /** which of the five is the costly one, from 0 */ turn: number; /** what each of the five costs, in centipawns */ losses: number[];
+  /** the side's score before each of its five moves and after the last reply */ counts: number[]; best: string; bestLine: string[]; rating: number; source: 'generated';
+}
+export const TURN_SET: TurnStretch[] = (turning as unknown as { note: string; items: TurnStretch[] }).items;
+export const TURN_THEME = 'turning-point';
+export const TURN_LABEL = 'Find the turning move';
+export const TURN_BLURB = 'Five moves by one side from a game the engine played against itself. One of them cost more than a pawn and the others cost little. Step through them and say which one it was. The answer shows the engine’s count before every move and the move it preferred; the reason is yours to find.';
+/** Stretches for the "find the turning move" drill: unseen first, and the place of the costly move spread as evenly as the set allows. */
+export function pickTurn(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TurnStretch[] {
+  const rand = o.rand ?? Math.random;
+  const by = [0, 1, 2, 3, 4].map((k) => fresh(TURN_SET.filter((p) => p.turn === k && !o.exclude?.has(p.id)), o.seen, rand));
+  const out: TurnStretch[] = [];
+  for (let i = 0; out.length < o.n && by.some((xs) => i < xs.length); i++) for (const xs of shuffled(by, rand)) if (i < xs.length && out.length < o.n) out.push(xs[i]);
+  return shuffled(out, rand);
+}
+/**
+ * "Which opening is this now?" (scripts/add-transposition-practice.ts): a move order that passes through a position the
+ * opening list files under one opening and ends in a position it files under another. No engine is involved.
+ */
+export interface TransposeQuestion {
+  id: string; /** the move order of the question, in SAN */ order: string[]; /** after this many half-moves the list still gave the earlier name */ earlyPlies: number; early: string;
+  /** the list's name for the final position, its code and its own move order */ name: string; eco: string; list: string[]; /** four opening families, one of them `answer` */ options: string[]; answer: string; rating: number; source: 'generated';
+}
+export const TRANSPOSE_SET: TransposeQuestion[] = (transposition as unknown as { note: string; items: TransposeQuestion[] }).items;
+export const TRANSPOSE_THEME = 'transposition';
+export const TRANSPOSE_LABEL = 'Which opening is this now?';
+export const TRANSPOSE_BLURB = 'A game starts as one opening and, a few moves later, the position on the board belongs to another. Name the opening the position is filed under. The names come from a public list of openings, and no engine is involved.';
+/** Questions for the transposition drill: unseen first, and no two with the same answer while other answers are left. */
+export function pickTranspose(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TransposeQuestion[] {
+  const rand = o.rand ?? Math.random;
+  const pool = fresh(TRANSPOSE_SET.filter((p) => !o.exclude?.has(p.id)), o.seen, rand);
+  const out: TransposeQuestion[] = []; const used = new Set<string>();
+  for (const q of pool) { if (out.length >= o.n) break; if (!used.has(q.answer)) { out.push(q); used.add(q.answer); } }
+  for (const q of pool) { if (out.length >= o.n) break; if (!out.includes(q)) out.push(q); }
+  return out;
+}
+/**
+ * "The move that keeps you in the game" (scripts/add-resist-practice.ts): the mover is worse and will stay worse, and one
+ * move that neither takes nor checks is 1.5 pawns or more better than every other, at depths 16 and 18.
+ */
+export const RESIST_SET: Puzzle[] = (resist as unknown as { note: string; items: Puzzle[] }).items;
+export const RESIST_THEME = 'worse-resist';
+export const RESIST_LABEL = 'Worse: the move that keeps you in the game';
+export const RESIST_BLURB = 'You stand worse and nothing is to be won. One quiet move keeps the position playable, and every other move costs a pawn and a half or more. One position in four asks a different question: an equal exchange is on offer, and you decide whether to take it.';
+export function pickResist(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: RESIST_SET, rating: 2000, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+/**
+ * "Worse: exchange or keep?" (scripts/add-inferior-practice.ts): no more than eight pieces are left, the mover is between
+ * 0.7 and 4.0 pawns worse, one equal exchange is on offer, and the two choices differ by 0.7 of a pawn or more at depth 16.
+ */
+export const WORSE_TRADES: TradePosition[] = (inferior as unknown as { note: string; items: TradePosition[] }).items;
+/** "Worse: exchange or keep?" decisions, the two answers in equal numbers as far as the set allows (keeping is right in most of it). */
+export function pickWorseTrades(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): TradePosition[] {
+  const rand = o.rand ?? Math.random;
+  const pool = WORSE_TRADES.filter((t) => !o.exclude?.has(t.id));
+  return balanced(pool.filter((t) => t.verdict === 'trade'), pool.filter((t) => t.verdict === 'keep'), o.n, o.seen, rand);
+}
+
 // ---- preparation and technique: where the clock goes ----
 /**
  * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
@@ -633,7 +704,7 @@ export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated quee
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [TURN_THEME]: TURN_LABEL, [TRANSPOSE_THEME]: TRANSPOSE_LABEL, [RESIST_THEME]: RESIST_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
@@ -700,7 +771,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id) ?? PREVENT_SET.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? RESIST_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id) ?? PREVENT_SET.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

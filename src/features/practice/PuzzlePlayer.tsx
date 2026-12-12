@@ -172,6 +172,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const fromSq = firstMove.slice(0, 2);
   const positional = puzzle.kind === 'positional';
   const defence = puzzle.kind === 'defence';
+  /** the worse-position drill of the 2000–2200 stage: a defence puzzle in which the mover stays worse after the answer */
+  const resist = defence && puzzle.themes.includes('worse-resist');
   const momentum = puzzle.kind === 'momentum';
   const plan = puzzle.kind === 'plan' && !!puzzle.fm;
   const adv = puzzle.kind === 'adv';
@@ -191,7 +193,11 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
     quiet: 'The saving move is **quiet**: neither a check nor a capture. It defends, blocks or moves the piece in danger.',
   };
-  const hintTexts = defence ? [
+  const hintTexts = resist ? [
+    `Do not look for a win: there is none. Ask what ${solver === 'w' ? 'Black' : 'White'} would do with a free move, and which of your pieces could stop it or make it cost something.`,
+    'The move is **quiet**: it neither takes nor checks, and the piece that moves was not under attack.',
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : defence ? [
     `Start with the threat. If it were ${solver === 'w' ? 'Black' : 'White'} to move, what would happen? Then list every way to meet it: capture the attacker, block the line, move the target, defend it, or make a bigger threat of your own.`,
     HOW[puzzle.how ?? 'quiet'],
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
@@ -418,6 +424,7 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                   </p>
                 )}
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
+                {resist && <p className="small" style={{ margin: 0 }} data-testid="resist-why"><b>What the move was for:</b> after it the engine still has you about {(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)} pawns worse. Nothing was won. The game goes on, and the opponent still has to win it.</p>}
                 {defendHow && (
                   <div className="small" data-testid="defence-how">
                     <p style={{ margin: 0 }}><b>{defendHow.threat.length ? 'The threat:' : 'The danger:'}</b> {defendHow.threat.length ? <>if it were {solver === 'w' ? 'Black' : 'White'}’s move, the engine would play {formatLine(defendHow.passed, defendHow.threat)}.</> : <>{solver === 'w' ? 'White' : 'Black'} is in check and has to answer it.</>}</p>
@@ -463,6 +470,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               ? 'Position from a game the engine played against itself, started from an opening that reaches this structure. Stockfish searches at depth 12 and depth 16 agree on one move and rate every other move at least half a pawn worse; the move wins no material and does not answer a threat. The plans quoted are textbook generalities, and the engine’s reason for its move is not hand-explained.'
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : resist
+              ? 'Position from a game the engine played against itself. Stockfish searches at depths 16 and 18 agree on one move, which neither takes nor checks; after it the mover is between 0.7 and 3.0 pawns worse, and every other move is a pawn and a half or more worse than that. Not hand-reviewed.'
               : defence && puzzle.method
               ? 'Position from a game the engine played against itself, started from a sharp opening. Stockfish searches at three depths, the deepest 16, agree on one move that holds and rate every other move at least a pawn and a half worse. The method named after the answer is read off the board by a program. Not hand-reviewed.'
               : defence

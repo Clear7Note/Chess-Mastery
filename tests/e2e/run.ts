@@ -1769,19 +1769,30 @@ async function run() {
   const deepBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'deep.generated.json'), 'utf8')) as { items: DeepEntry[]; first: DeepEntry[] };
   interface PreventEntry { id: string; fen: string; solution: string[]; alt: string; want: string; wantGain: number; gone: boolean; drop: number }
   const preventBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'prevent.generated.json'), 'utf8')) as { items: PreventEntry[] }).items;
+  interface TurnEntry { id: string; fen: string; moves: string[]; turn: number; losses: number[]; counts: number[]; bestLine: string[] }
+  interface TransEntry { id: string; order: string[]; list: string[]; answer: string; options: string[]; name: string; eco: string; early: string; earlyPlies: number }
+  interface ResistEntry { id: string; fen: string; solution: string[]; score: number; gap: number }
+  interface WorseEntry { id: string; fen: string; trade: string; verdict: 'trade' | 'keep'; scoreTrade: number; scoreKeep: number }
+  const analysisBank = (name: 'turning' | 'transposition' | 'resist' | 'inferior') => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', `${name}.generated.json`), 'utf8')) as { items: unknown[] }).items;
 
-  await test('sixth stage: partly written; the lessons of its first two modules open from the path, and the practice page lists the three drills with their counts', desktop, true, async (page) => {
+  await test('sixth stage: fully written with its own stage check; the lessons of its three modules open from the path, and the practice page lists its drills with their counts', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-6]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 2 of 3 modules/i.test((await band.textContent()) ?? ''), 'band 6 should be marked partly written, two modules of three');
+    assert(/Available/i.test((await band.textContent()) ?? '') && !/Partly written/i.test((await band.textContent()) ?? ''), 'band 6 should be marked available, not partly written');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
-    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band has no stage check yet');
+    assert(!(await band.locator('[data-testid=partial-note]').count()), 'a fully written band must not carry the partly-written note');
+    const check = band.locator('[data-testid=stage-check]');
+    await check.waitFor();
+    assert(/stage=6/.test((await check.locator('[data-testid=stage-check-link-6]').getAttribute('href')) ?? ''), 'the stage check of band 6 must open the set for that stage');
+    assert((await check.locator('li').count()) === 4, 'band 6 lists the four general criteria');
     assert((await band.locator('a[href*="#/lesson/b6-m1-"]').count()) === 2, 'the first module of band 6 has two lessons');
     assert((await band.locator('a[href*="#/lesson/b6-m2-"]').count()) === 3, 'the second module of band 6 has three lessons');
-    assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 5, 'the module of band 6 that is only outlined must not link to lessons');
+    assert((await band.locator('a[href*="#/lesson/b6-m3-"]').count()) === 4, 'the third module of band 6 has four lessons');
+    assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 9, 'band 6 has nine lessons');
+    const seventh = page.locator('[data-testid=band-7]');
+    assert(!(await seventh.locator('a[href*="#/lesson/"]').count()) && !(await seventh.locator('[data-testid=stage-check]').count()), 'the outlined seventh band links to no lessons and has no stage check');
     await page.screenshot({ path: join(SHOTS, 'path-stage-6-desktop.png') });
     for (const [id, title] of [['b6-m2-imbalance', 'a pawn on one wing, a break on the other'], ['b6-m2-exchange', 'The strategic exchange sacrifice'], ['b6-m2-prevent', 'Preventing plans and provoking weaknesses'], ['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -1799,6 +1810,13 @@ async function run() {
     const stored = preventBank();
     const prevent = (await page.locator('[data-testid=theme-prevent-plan]').textContent()) ?? '';
     assert(new RegExp(`${stored.length} positions · in ${stored.filter((p) => p.gone).length} his move becomes impossible, in ${stored.filter((p) => !p.gone).length} it stops working`).test(prevent), `the tile should give the size of the prevention set; got: ${prevent.slice(0, 300)}`);
+    const turning = analysisBank('turning') as TurnEntry[];
+    assert(new RegExp(`${turning.length} stretches of five moves`).test((await page.locator('[data-testid=theme-turning-point]').textContent()) ?? ''), 'the tile should give the size of the turning-move set');
+    const questions = analysisBank('transposition') as TransEntry[];
+    assert(new RegExp(`${questions.length} questions · ${new Set(questions.map((q) => q.answer)).size} openings`).test((await page.locator('[data-testid=theme-transposition]').textContent()) ?? ''), 'the tile should give the size of the transposition set');
+    const resist = analysisBank('resist') as ResistEntry[], worse = analysisBank('inferior') as WorseEntry[];
+    const tile = (await page.locator('[data-testid=theme-worse-resist]').textContent()) ?? '';
+    assert(new RegExp(`${resist.length} positions to find · ${worse.length} exchange decisions, keeping the pieces right in ${worse.filter((t) => t.verdict === 'keep').length}`).test(tile), `the tile should give the sizes of the two worse-position sets; got: ${tile.slice(0, 400)}`);
     await page.screenshot({ path: join(SHOTS, 'practice-mastery-drills-desktop.png') });
   });
 
@@ -1916,6 +1934,158 @@ async function run() {
       await noOverflow(page, `stage 6 drill ${theme}`);
     }
     await page.screenshot({ path: join(SHOTS, 'practice-mastery-drills-mobile.png') });
+  });
+
+  // ---- stage 6, module 3: analysis and preparation ----
+  await test('the four lessons of the sixth stage’s third module open on their first step without overflow', desktop, true, async (page) => {
+    for (const [id, title, says] of [['b6-m3-model', 'How to study a master game', /Four passes/], ['b6-m3-repertoire', 'Building a repertoire: positions and the roads to them', /A position, not a move/],
+      ['b6-m3-inferior', 'Playing a worse position', /A worse position is still a game/], ['b6-m3-self', 'Analysing your own games and preparing for an event', /The order of work/]] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      const body = (await page.locator('body').textContent()) ?? '';
+      assert(body.includes(title) && says.test(body), `${id} should open on its first step; got: ${body.slice(0, 200)}`);
+      await noOverflow(page, `lesson ${id}`);
+      if (id === 'b6-m3-model') await page.screenshot({ path: join(SHOTS, 'lesson-model-game-desktop.png') });
+    }
+  });
+
+  await test('find the turning move: the five moves can be stepped through, and the answer names the move, what each cost and the engine’s line', desktop, true, async (page) => {
+    const bank = analysisBank('turning') as TurnEntry[];
+    await page.goto(`${BASE}/#/practice/drill?themes=turning-point&concept=analysis.model-game&n=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=turn-item]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/of 6/.test(text) && !/Only \d+ verified stretches/.test(text), 'the round should be full');
+    assert(/It does not explain why/.test(text) && /Ratings are given by rule, not measured/.test(text), 'the drill should say what it does not do');
+    assert(/From a game the engine played against itself/.test(text), 'the stretch should say where it comes from');
+    const board = page.locator('[data-testid=drill] [data-testid=board]');
+    const start = await board.getAttribute('data-fen');
+    const entry = bank.find((p) => p.fen === start);
+    assert(entry, `the stretch starting from ${start} is not in the stored set`);
+    assert(Number(await page.locator('[data-testid=turn-item]').getAttribute('data-turn')) === entry.turn, 'the item should carry the stored place of the costly move');
+    assert(/The position before the five moves/.test((await page.locator('[data-testid=turn-at]').textContent()) ?? ''), 'the stepper starts before the stretch');
+    const c = new Chess(entry.fen);
+    for (const u of entry.moves) {
+      await page.click('[data-testid=turn-next]');
+      c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      await waitFen(page, c.fen());
+    }
+    assert(await page.locator('[data-testid=turn-next]').isDisabled(), 'the stepper stops after the tenth half-move');
+    const wrong = (entry.turn + 1) % 5;
+    await page.click(`[data-testid=turn-opt-${wrong}]`);
+    await page.waitForSelector('[data-testid=turn-feedback]');
+    const fb = (await page.locator('[data-testid=turn-feedback]').textContent()) ?? '';
+    assert(/^It was \d+(\.|…)\S+/.test(fb), `a wrong pick should be told which move it was; got: ${fb.slice(0, 200)}`);
+    assert(fb.includes(`about ${(entry.losses[entry.turn] / 100).toFixed(1)} pawns on the engine’s count`), `the answer should give the stored cost; got: ${fb.slice(0, 300)}`);
+    assert(/It does not say why/.test(fb), 'the answer should say that the reason is not given');
+    assert((await page.locator('[data-testid=turn-counts] tbody tr').count()) === 6, 'the table gives the count before each of the five moves and after the last reply');
+    for (let k = 0; k < 5; k++) {
+      const chip = (await page.locator(`[data-testid=turn-cost-${k}]`).textContent()) ?? '';
+      assert(chip === `cost ${entry.losses[k] < 10 ? 'nothing' : (entry.losses[k] / 100).toFixed(1)}`, `move ${k + 1} should show its stored cost; got: ${chip}`);
+    }
+    // the board went back to the position before the costly move, and the engine's line can be shown from there
+    const before = new Chess(entry.fen);
+    for (const u of entry.moves.slice(0, 2 * entry.turn)) before.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    await waitFen(page, before.fen());
+    await page.click('[data-testid=turn-show-best]');
+    for (const u of entry.bestLine) before.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    await waitFen(page, before.fen());
+    await noOverflow(page, 'turning-move answer');
+    await page.screenshot({ path: join(SHOTS, 'practice-turning-move-desktop.png') });
+    await page.click('[data-testid=turn-show-best]');
+    await page.click('[data-testid=next-item]');
+    await page.waitForSelector('[data-testid=turn-item]');
+    assert((await board.getAttribute('data-fen')) !== start, 'the next stretch should be a different one');
+  });
+
+  await test('which opening is this now: four openings to choose from, and the answer gives the list’s name, its own move order and the earlier name', desktop, true, async (page) => {
+    const bank = analysisBank('transposition') as TransEntry[];
+    await page.goto(`${BASE}/#/practice/drill?themes=transposition&concept=opening.repertoire&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=transpose-item]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/of 8/.test(text), 'the round should have eight questions');
+    assert(/No engine is involved/.test(text) && /public domain/.test(text) && /A name on a list is a label, not a judgement/.test(text), 'the drill should say where the names come from and what they do not mean');
+    const end = await page.locator('[data-testid=drill] [data-testid=board]').getAttribute('data-fen');
+    const key = (f: string) => f.split(' ').slice(0, 4).join(' ');
+    const fenOf = (sans: string[]) => { const c = new Chess(); for (const m of sans) c.move(m); return c.fen(); };
+    const answer = await page.locator('[data-testid=transpose-item]').getAttribute('data-answer');
+    const entry = bank.find((q) => q.answer === answer && key(fenOf(q.order)) === key(end ?? ''));
+    assert(entry, `the question ending in ${end} is not in the stored set`);
+    assert((await page.locator('[data-testid^=transpose-opt-]').count()) === 4, 'four openings are offered');
+    assert((await page.locator('[data-testid^=transpose-opt-][data-right=yes]').count()) === 1, 'exactly one of them is the list’s');
+    await page.click('[data-testid=transpose-prev]');
+    await waitFen(page, fenOf(entry.order.slice(0, -1)));
+    await page.click('[data-testid=transpose-next]');
+    await page.click('[data-testid^=transpose-opt-][data-right=no] >> nth=0');
+    await page.waitForSelector('[data-testid=transpose-feedback]');
+    const fb = (await page.locator('[data-testid=transpose-feedback]').textContent()) ?? '';
+    assert(fb.startsWith(`The list says: ${entry.answer}`), `a wrong pick should be told the list’s answer; got: ${fb.slice(0, 200)}`);
+    assert(fb.includes(`The opening list names this position ${entry.name} (${entry.eco})`) && fb.includes(`the list names ${entry.early}`), `the answer should give both names; got: ${fb.slice(0, 400)}`);
+    await page.click('[data-testid=transpose-show-own]');
+    await waitFen(page, fenOf(entry.list));
+    assert(/This is the order the opening list gives for the same position/.test((await page.locator('[data-testid=transpose-item]').textContent()) ?? ''), 'the list’s own order should be shown as such');
+    await noOverflow(page, 'transposition answer');
+    await page.screenshot({ path: join(SHOTS, 'practice-transposition-desktop.png') });
+  });
+
+  await test('worse positions: three quiet moves to find and then one exchange decision, each saying how much worse the mover stands', desktop, true, async (page) => {
+    const bank = analysisBank('resist') as ResistEntry[], worse = analysisBank('inferior') as WorseEntry[];
+    await page.goto(`${BASE}/#/practice/drill?themes=worse-resist&concept=practical.inferior&n=4`, { waitUntil: 'networkidle' });
+    for (let i = 0; i < 3; i++) {
+      await page.waitForSelector('[data-testid=puzzle]');
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      const entry = bank.find((p) => p.id === id);
+      assert(entry, `position ${id} is not in the worse-position set`);
+      const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(text.includes(`You are worse here: about ${(Math.abs(entry.score) / 100).toFixed(1)} pawns down on the engine’s count even after the best move`), `the question should say how much worse; got: ${text.slice(0, 300)}`);
+      if (!i) assert(/of 4/.test(text) && /In the fourth, no more than eight pieces are left/.test(text) && /Ratings are given by rule, not measured/.test(text), 'the note should describe both kinds of position');
+      await waitFen(page, entry.fen);
+      const u = entry.solution[0];
+      await move(page, u.slice(0, 2), u.slice(2, 4));
+      await page.waitForSelector('[data-testid=resist-why]');
+      const why = (await page.locator('[data-testid=resist-why]').textContent()) ?? '';
+      assert(why.includes(`the engine still has you about ${(Math.abs(entry.score) / 100).toFixed(1)} pawns worse. Nothing was won.`), `the answer should say that nothing was won; got: ${why}`);
+      if (!i) await page.screenshot({ path: join(SHOTS, 'practice-worse-resist-desktop.png') });
+      await page.click('[data-testid=next-item]');
+    }
+    await page.waitForSelector('[data-testid=trade-item]');
+    const fen = await page.locator('[data-testid=drill] [data-testid=board]').getAttribute('data-fen');
+    const t = worse.find((x) => x.fen === fen);
+    assert(t, `the exchange decision at ${fen} is not in the stored set`);
+    const lead = (await page.locator('[data-testid=trade-worse]').textContent()) ?? '';
+    assert(lead.includes(`stands worse: about ${(Math.abs(Math.max(t.scoreTrade, t.scoreKeep)) / 100).toFixed(1)} pawns down`), `the decision should say how much worse the mover stands; got: ${lead}`);
+    const item = (await page.locator('[data-testid=trade-item]').textContent()) ?? '';
+    assert(/Worse: exchange or keep\?/.test(item) && /in most of these games one side started a pawn short/.test(item), 'the decision should be marked as the worse-position drill and name its rules');
+    assert((await page.locator('[data-testid=trade-item]').getAttribute('data-verdict')) === t.verdict, 'the item should carry the stored verdict');
+    await page.click(`[data-testid=trade-opt-${t.verdict}]`);
+    await page.waitForSelector('[data-testid=trade-feedback]');
+    await noOverflow(page, 'worse exchange decision');
+    await page.screenshot({ path: join(SHOTS, 'practice-worse-exchange-desktop.png') });
+  });
+
+  await test('the three drills of the sixth stage’s third module on a phone: all open with full rounds, and nothing overflows', phone, true, async (page) => {
+    for (const [theme, concept, n, item] of [['turning-point', 'analysis.model-game', 6, 'turn-item'], ['transposition', 'opening.repertoire', 8, 'transpose-item'], ['worse-resist', 'practical.inferior', 8, 'puzzle']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${theme}&concept=${concept}&n=${n}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector(`[data-testid=${item}]`);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(!/Only \d+ verified/.test(note), `${theme}: the set should be full`);
+      assert(new RegExp(`of ${n}`).test(note), `${theme}: the round should have ${n} items`);
+      await noOverflow(page, `stage 6 drill ${theme}`);
+      if (theme === 'transposition') { // the longest move order of the set must wrap, not widen the page
+        await page.click('[data-testid^=transpose-opt-] >> nth=0'); await page.waitForSelector('[data-testid=transpose-feedback]'); await noOverflow(page, 'transposition answer on a phone');
+      }
+      if (theme === 'turning-point') { await page.click('[data-testid=turn-opt-0]'); await page.waitForSelector('[data-testid=turn-counts]'); await noOverflow(page, 'turning-move answer on a phone'); await page.screenshot({ path: join(SHOTS, 'practice-turning-move-mobile.png') }); }
+    }
+  });
+
+  await test('stage check for 2000 to 2200: twenty questions from that stage', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 2000 to 2200/.test(text), 'the stage-6 check should be titled as such');
+    assert(/of 20/.test(text), `the stage-6 check should have twenty questions; page says: ${text.slice(0, 160)}`);
+    assert(/two turning moves to find, two openings to name after a transposition, and two worse positions to hold/.test(text), 'the note should say what is asked');
+    await page.screenshot({ path: join(SHOTS, 'stage-check-6-desktop.png') });
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
