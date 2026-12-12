@@ -120,10 +120,9 @@ describe('the first module of the 2200–2400+ stage: evaluation at the margin',
     expect(lessons.map((l) => l.id)).toEqual(mod.chapters.map((c) => c.lessonId));
     expect(lessons.map((l) => l.prerequisites)).toEqual([['b6-m3-self'], ['b7-m1-compensation'], ['b7-m1-edge']]);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
-    expect(BANDS.find((b) => b.id === 7)!.status).toBe('partial');
+    expect(BANDS.find((b) => b.id === 7)!.status).toBe('available');
     expect(MODULES.filter((m) => m.band === 7).map((m) => m.id)).toEqual(['b7-m1', 'b7-m2', 'b7-m3']);
-    // the third module is an outline: no lesson is linked from it (the second has its own test in short-practice.test.ts)
-    expect(MODULES.find((m) => m.id === 'b7-m3')!.chapters.some((c) => !!c.lessonId)).toBe(false);
+    // the second and third modules have their own tests, in short-practice.test.ts and coaching.test.ts
   });
   it('each lesson introduces an idea of the seventh stage and practises on a drill whose note says where its positions come from', () => {
     const want: [string, string, string, RegExp][] = [

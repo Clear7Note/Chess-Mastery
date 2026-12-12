@@ -41,10 +41,11 @@ function StageCheck({ band }: { band: number }) {
   const nextWritten = nextBand && nextBand.status !== 'outlined' ? modulesInBand(nextBand.id).filter((m) => m.chapters.every((c) => c.lessonId)) : [];
   return (
     <div className="card flat" data-testid="stage-check">
-      <div className="row between"><h3 style={{ margin: 0 }}>Ready for the next stage?</h3><Link className="btn sm" to={`/practice/drill?mode=assessment&stage=${band}`} data-testid={`stage-check-link-${band}`}>Take a stage check</Link></div>
-      <p className="small muted">Moving on is decided by evidence, not by reaching the last page. All {({ 4: 'four', 5: 'five', 6: 'six' } as Record<number, string>)[crit.length] ?? crit.length} must hold:</p>
+      <div className="row between"><h3 style={{ margin: 0 }}>{nextBand ? 'Ready for the next stage?' : 'Have you finished the course?'}</h3><Link className="btn sm" to={`/practice/drill?mode=assessment&stage=${band}`} data-testid={`stage-check-link-${band}`}>Take a stage check</Link></div>
+      <p className="small muted">{nextBand ? 'Moving on' : 'Finishing'} is decided by evidence, not by reaching the last page. All {({ 4: 'four', 5: 'five', 6: 'six' } as Record<number, string>)[crit.length] ?? crit.length} must hold:</p>
       <ul className="list-plain stack" style={{ gap: 4 }}>{crit.map((c, i) => <li key={i} className="small"><span className={`chip ${c.ok ? 'good' : ''}`} style={{ marginRight: 8 }}>{c.ok ? '✓ met' : 'not yet'}</span>{c.text}</li>)}</ul>
-      {ready && (nextWritten.length
+      {ready && !nextBand && <div className="note good" style={{ marginTop: 10 }} data-testid="course-complete">You meet the criteria for the last stage. There is no stage after it. From here the work is your own games and the routine of the last lesson: count what goes wrong, train the largest thing, count again. A rating range in this course is a milestone, not a promise.</div>}
+      {ready && nextBand && (nextWritten.length
         ? <div className="note good" style={{ marginTop: 10 }}>You meet the criteria for this stage. Stage {nextBand!.id} is open below{nextBand!.status === 'partial' ? `: ${nextWritten.map((m) => m.title).join(', ')} is written, and the rest of the stage is still an outline` : ''}.</div>
         : <div className="note good" style={{ marginTop: 10 }}>You meet the criteria for this stage. The next stage is outlined below but its lessons are not written yet; until they are, mixed practice and reviewing your own games are the best use of your time.</div>)}
     </div>

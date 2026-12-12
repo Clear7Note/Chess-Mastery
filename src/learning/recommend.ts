@@ -4,7 +4,7 @@
  */
 import { endgameOfTheme, endgameSolved } from '../content/endgames';
 import { BANDS, CONCEPTS, CONCEPT_BY_ID, LESSONS, MODULES, conceptName, lessonsForConcept } from '../content/index';
-import type { CategoryId, Lesson } from '../content/schema';
+import type { CategoryId, Lesson, MistakeTag } from '../content/schema';
 import { CATEGORIES } from '../content/schema';
 import { conceptMastery, type ConceptMastery, type Evidence } from './mastery';
 import type { LearnerState } from './store';
@@ -116,6 +116,7 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'evaluation.unrecovered': ['kept-comp'], 'evaluation.small-edge': ['small-edge'], 'analysis.compare-games': ['turning-point'],
   // stage 7 working with the engine: one new drill; the other two lessons practise on the small-edge drill of the first module and the stage-6 drill on standing worse
   'analysis.engine': ['short-search'], 'strategy.innovation': ['small-edge'], 'endgame.rare-balance': ['worse-resist'],
+  'opening.theory-practice': ['prac-critical'], 'opening.opponent': ['transposition'], 'self.biases': ['lean-check'], 'practical.composure': ['worse-resist'], 'self.coaching': ['lean-check'],
   'analysis.model-game': ['turning-point'], 'opening.repertoire': ['transposition'], 'practical.inferior': ['worse-resist'], 'analysis.self': ['turning-point'],
   'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],
@@ -235,3 +236,16 @@ export function categorySummary(s: Pick<S, 'evidence' | 'skill'>): { id: Categor
   });
 }
 export { BANDS };
+
+/** The drill that trains each kind of mistake counted on the Progress page: a practice theme, or a page of the app.
+ *  The pairing is a judgement about which drill asks the question the mistake got wrong; it is not measured. */
+export const MISTAKE_DRILL: Record<MistakeTag, { themes: string } | { to: string; label: string }> = {
+  'tactical-oversight': { themes: 'tactic-or-not' }, 'hanging-piece': { themes: 'blunder-check' }, 'missed-threat': { themes: 'prevent-plan' },
+  calculation: { themes: 'calc-deep' }, 'candidate-generation': { themes: 'candidates' }, 'opening-principle': { themes: 'opening-principles' },
+  'positional-evaluation': { themes: 'judge' }, 'premature-attack': { themes: 'sac-or-not' }, 'passive-play': { themes: 'prac-asks' },
+  'wrong-exchange': { themes: 'trade-decision' }, 'pawn-structure': { themes: 'pawn-move-check' }, 'pawn-break': { themes: 'break-timing' },
+  coordination: { themes: 'plan-mixed' }, 'king-safety': { themes: 'defend-mixed' }, 'missed-plan': { themes: 'plan-mixed' },
+  'endgame-technique': { to: '/endgames', label: 'Endgame positions against the engine' },
+  'time-management': { themes: 'clock' }, conversion: { themes: 'prac-hold' }, counterplay: { themes: 'worse-resist' },
+};
+export const mistakeDrillLink = (tag: MistakeTag): string => { const d = MISTAKE_DRILL[tag]; return 'to' in d ? d.to : `/practice/drill?themes=${d.themes}&n=8`; };

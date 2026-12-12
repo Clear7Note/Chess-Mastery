@@ -89,15 +89,14 @@ describe('the "what the short search missed" set (stage 7)', () => {
 });
 
 describe('the second module of the 2200–2400+ stage: working with the engine', () => {
-  it('has three chapters, each with its lesson, in order; the third module is still an outline', () => {
+  it('has three chapters, each with its lesson, in order', () => {
     const mod = MODULES.find((m) => m.id === 'b7-m2')!;
     expect(mod.chapters).toHaveLength(3);
     expect(lessons.map((l) => l.id)).toEqual(['b7-m2-investigate', 'b7-m2-innovation', 'b7-m2-rare-endings']);
     expect(lessons.map((l) => l.id)).toEqual(mod.chapters.map((c) => c.lessonId));
     expect(lessons.map((l) => l.prerequisites)).toEqual([['b7-m1-compare'], ['b7-m2-investigate'], ['b7-m2-innovation']]);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
-    expect(BANDS.find((b) => b.id === 7)!.status).toBe('partial');
-    expect(MODULES.find((m) => m.id === 'b7-m3')!.chapters.some((c) => !!c.lessonId)).toBe(false);
+    expect(BANDS.find((b) => b.id === 7)!.status).toBe('available');
   });
   it('each lesson introduces an idea of the seventh stage and practises on a drill whose note says what it is', () => {
     const want: [string, string, string, RegExp][] = [

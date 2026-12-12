@@ -1552,7 +1552,8 @@
    "namedAt": 28,
    "lessons": [
     "b4-m1-compensation",
-    "b4-m4-initiative"
+    "b4-m4-initiative",
+    "b7-m3-prepare"
    ]
   },
   "1.e4 e6 2.d4 d5 3.e5 c5 4.c3 Nc6 5.Nf3 Qb6 6.Bd3 cxd4 7.cxd4 Bd7 8.O-O Nxd4 9.Nxd4 Qxd4 10.Nc3": {
@@ -1808,7 +1809,8 @@
    "name": "Ruy Lopez: Closed",
    "namedAt": 14,
    "lessons": [
-    "b4-m4-initiative"
+    "b4-m4-initiative",
+    "b7-m3-prepare"
    ]
   },
   "1.d4 Nf6 2.c4 c5 3.d5": {
@@ -3029,7 +3031,8 @@
    "name": "Ruy Lopez: Berlin Defense, l'Hermet Variation, Berlin Wall Defense",
    "namedAt": 16,
    "lessons": [
-    "b7-m2-innovation"
+    "b7-m2-innovation",
+    "b7-m3-opponent"
    ]
   },
   "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6": {
@@ -3040,7 +3043,8 @@
    "name": "Ruy Lopez: Berlin Defense",
    "namedAt": 6,
    "lessons": [
-    "b7-m2-innovation"
+    "b7-m2-innovation",
+    "b7-m3-opponent"
    ]
   },
   "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8 9.Nc3 Bd7 10.b3 h6 11.Bb2 Kc8 12.h3 b6 13.Rad1 Ne7 14.Ne2": {
@@ -3261,6 +3265,94 @@
    "namedAt": 17,
    "lessons": [
     "b7-m2-rare-endings"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4": {
+   "plies": 26,
+   "followed": 26,
+   "lastKnown": 26,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Main Line",
+   "namedAt": 23,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3": {
+   "plies": 27,
+   "followed": 27,
+   "lastKnown": 27,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Main Line",
+   "namedAt": 23,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3 15.Re4 Bf5": {
+   "plies": 30,
+   "followed": 28,
+   "lastKnown": 28,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
+   "namedAt": 28,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3 15.Re4": {
+   "plies": 29,
+   "followed": 28,
+   "lastKnown": 28,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
+   "namedAt": 28,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3 15.Re4 g5 Bxg5": {
+   "plies": 31,
+   "followed": 28,
+   "lastKnown": 28,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
+   "namedAt": 28,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 O-O 8.c3 d5 9.exd5 Nxd5 10.Nxe5 Nxe5 11.Rxe5 c6 12.d4 Bd6 13.Re1 Qh4 14.g3 Qh3 15.Re4 g5": {
+   "plies": 30,
+   "followed": 28,
+   "lastKnown": 28,
+   "eco": "C89",
+   "name": "Ruy Lopez: Marshall Attack, Modern Main Line",
+   "namedAt": 28,
+   "lessons": [
+    "b7-m3-prepare"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Bxc6": {
+   "plies": 11,
+   "followed": 11,
+   "lastKnown": 11,
+   "eco": "C67",
+   "name": "Ruy Lopez: Berlin Defense, l'Hermet Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b7-m3-opponent"
+   ]
+  },
+  "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6": {
+   "plies": 12,
+   "followed": 12,
+   "lastKnown": 12,
+   "eco": "C67",
+   "name": "Ruy Lopez: Berlin Defense, l'Hermet Variation",
+   "namedAt": 10,
+   "lessons": [
+    "b7-m3-opponent"
    ]
   }
  }

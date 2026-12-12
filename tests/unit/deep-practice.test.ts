@@ -110,7 +110,7 @@ describe('the first module of the 2000–2200 stage: calculation at depth', () =
     expect(lessons[1].prerequisites).toEqual(['b6-m1-deep']);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
     expect(BANDS.find((b) => b.id === 6)!.status).toBe('available');
-    expect(BANDS.find((b) => b.id === 7)!.status).toBe('partial');
+    expect(BANDS.find((b) => b.id === 7)!.status).toBe('available');
     expect(MODULES.filter((m) => m.band === 6).map((m) => m.id)).toEqual(['b6-m1', 'b6-m2', 'b6-m3']);
     expect(MODULES.find((x) => x.id === 'b6-m3')!.chapters.every((c) => !!c.lessonId)).toBe(true);
     expect(MODULES.filter((m) => m.band === 6).flatMap((m) => m.chapters)).toHaveLength(9);

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12T09:24:12.460Z",
+ "generatedAt": "2026-12-12T10:31:05.663Z",
  "engine": "Stockfish 19 Lite (WASM)",
  "depth": 14,
  "lessons": {
@@ -887,6 +887,31 @@
    "errors": 0,
    "warnings": 0,
    "checks": 31
+  },
+  "b7-m3-prepare": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 13
+  },
+  "b7-m3-opponent": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 2
+  },
+  "b7-m3-biases": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 8
+  },
+  "b7-m3-psychology": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 11
+  },
+  "b7-m3-routine": {
+   "errors": 0,
+   "warnings": 0,
+   "checks": 7
   }
  },
  "other": {

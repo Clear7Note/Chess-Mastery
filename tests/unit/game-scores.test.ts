@@ -79,6 +79,11 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 10, 11],
   ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 13, 14],
   ['b7-m2-rare-endings', 'leko-kramnik-2004-1', 16, 25],
+  // the two steps left out of the first lesson show moves that were not played (15…Bf5 and 16.Bxg5), and the lesson says so
+  ['b7-m3-prepare', 'kramnik-leko-2004-8', 1, 6],
+  ['b7-m3-prepare', 'kramnik-leko-2004-8', 8, 8],
+  ['b7-m3-prepare', 'kramnik-leko-2004-8', 10, 14],
+  ['b7-m3-opponent', 'kasparov-kramnik-2000-1', 1, 12],
 ];
 
 describe('published game scores', () => {

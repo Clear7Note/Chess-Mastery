@@ -88,7 +88,8 @@ async function run() {
   const browser = await chromium.launch({ executablePath: chromePath, args: ['--no-sandbox'] });
 
   async function test(name: string, viewport: { width: number; height: number }, seeded: boolean, fn: (page: Page) => Promise<void>) {
-    if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return; // E2E_ONLY="practice" runs the tests whose name contains that text
+    // E2E_ONLY="practice" runs the tests whose name contains that text; E2E_ONLY="progress|stage check" runs those that contain either
+    if (process.env.E2E_ONLY && !process.env.E2E_ONLY.split('|').some((part) => part && name.includes(part))) return;
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
     const errors: string[] = [];
@@ -178,7 +179,7 @@ async function run() {
     assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
     assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
     const last = page.locator('[data-testid=band-7]');
-    assert(!(await last.locator('a[href*="#/lesson/b7-m3-"]').count()), 'the outlined module of the last band must not link to lessons');
+    assert(/Available/i.test((await last.textContent()) ?? '') && !/Partly written|Outlined/i.test((await last.textContent()) ?? ''), 'the last band is written in full and is marked available');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
     const tiles = await page.locator('[data-testid=lessons-band-2] a[href*="#/lesson/b2-m1-"]').count();
@@ -1550,7 +1551,7 @@ async function run() {
     assert((await band.locator('a[href*="#/lesson/b5-m2-"]').count()) === 5, 'the second module of band 5 has five lessons');
     assert((await band.locator('a[href*="#/lesson/b5-m3-"]').count()) === 4, 'the third module of band 5 has four lessons');
     assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 17, 'band 5 has seventeen lessons');
-    assert(!(await page.locator('[data-testid=band-7] a[href*="#/lesson/b7-m3-"]').count()), 'the outlined module of the last band must not link to lessons');
+    assert(/Available/i.test((await page.locator('[data-testid=band-7]').textContent()) ?? ''), 'the last band is written in full and is marked available');
     await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
     for (const [id, title] of MASTER_LESSONS) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -1792,7 +1793,7 @@ async function run() {
     assert((await band.locator('a[href*="#/lesson/b6-m3-"]').count()) === 4, 'the third module of band 6 has four lessons');
     assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 9, 'band 6 has nine lessons');
     const seventh = page.locator('[data-testid=band-7]');
-    assert(!(await seventh.locator('a[href*="#/lesson/b7-m3-"]').count()) && !(await seventh.locator('[data-testid=stage-check]').count()), 'the partly written seventh band links to no lessons in its outlined module and has no stage check yet');
+    assert(/Available/i.test((await seventh.textContent()) ?? '') && !/Partly written/i.test((await seventh.textContent()) ?? ''), 'the seventh band is written in full and is marked available');
     await page.screenshot({ path: join(SHOTS, 'path-stage-6-desktop.png') });
     for (const [id, title] of [['b6-m2-imbalance', 'a pawn on one wing, a break on the other'], ['b6-m2-exchange', 'The strategic exchange sacrifice'], ['b6-m2-prevent', 'Preventing plans and provoking weaknesses'], ['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -2093,22 +2094,30 @@ async function run() {
   const shortBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'short.generated.json'), 'utf8')) as { items: ShortEntry[] }).items;
   const marginBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'margin.generated.json'), 'utf8')) as { items: MarginEntry[] }).items;
 
-  await test('seventh stage: partly written; the six lessons of its first two modules open from the path, the third module is an outline, and the practice page lists the three new drills with their counts', desktop, true, async (page) => {
+  await test('seventh stage: written in full; the eleven lessons of its three modules open from the path, it has a stage check, and the practice page lists the four drills', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-7]');
     await band.scrollIntoViewIfNeeded();
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     const text = (await band.textContent()) ?? '';
-    assert(/Partly written · 2 of 3 modules/.test(text), `band 7 should be marked as partly written; got: ${text.slice(0, 200)}`);
-    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'band 7 should carry the partly-written note');
-    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band has no stage check');
+    assert(/Available/.test(text) && !/Partly written/.test(text), `band 7 should be marked as available; got: ${text.slice(0, 200)}`);
+    assert(!(await band.locator('[data-testid=partial-note]').count()), 'band 7 no longer carries the partly-written note');
+    const check = band.locator('[data-testid=stage-check]');
+    assert((await check.count()) === 1, 'the last band has a stage check');
+    assert(/stage=7/.test((await check.locator('[data-testid=stage-check-link-7]').getAttribute('href')) ?? ''), 'the stage check of band 7 must open the set for that stage');
+    assert((await check.locator('li').count()) === 4, 'band 7 lists the four general criteria');
+    const checkText = (await check.textContent()) ?? '';
+    assert(/Have you finished the course\?/.test(checkText) && /Finishing is decided by evidence/.test(checkText) && !/next stage/.test(checkText), `the last stage's check must not speak of a next stage; got: ${checkText.slice(0, 200)}`);
+    assert(/0\/11/.test(checkText), 'the criteria count the eleven lessons and eleven ideas of the stage');
     assert((await band.locator('a[href*="#/lesson/b7-m1-"]').count()) === 3, 'the first module of band 7 has three lessons');
     assert((await band.locator('a[href*="#/lesson/b7-m2-"]').count()) === 3, 'the second module of band 7 has three lessons');
-    assert((await band.locator('a[href*="#/lesson/"]').count()) === 6, 'only the first two modules of band 7 link to lessons');
-    assert(/Working with the engine/.test(text) && /Coaching yourself/.test(text) && /Structured self-coaching/.test(text), 'the outlined module should be listed with its chapters');
+    assert((await band.locator('a[href*="#/lesson/b7-m3-"]').count()) === 5, 'the third module of band 7 has five lessons');
+    assert((await band.locator('a[href*="#/lesson/"]').count()) === 11, 'band 7 links to eleven lessons');
+    assert(/Working with the engine/.test(text) && /Coaching yourself/.test(text) && /Preparing for one opponent/.test(text) && /the move after the mistake/.test(text), 'the third module should be listed with its lessons');
+    assert(/A stage check that mixes the drills of the three modules/.test(text) && !/Research projects/.test(text), 'the stage says how it is really assessed');
     await page.screenshot({ path: join(SHOTS, 'path-stage-7-desktop.png') });
-    for (const [id, title, first] of [['b7-m1-compensation', 'Compensation that is never cashed in', /Three kinds of compensation/], ['b7-m1-edge', 'The microscopic advantage', /An edge that does not win/], ['b7-m1-compare', 'Comparing two model games', /What two games show that one does not/], ['b7-m2-investigate', 'Investigating with the engine', /A number is an answer to a question/], ['b7-m2-innovation', 'Strategic innovation', /A new judgement of an old position/], ['b7-m2-rare-endings', 'Rare endgame structures', /An ending without a stock of positions/]] as const) {
+    for (const [id, title, first] of [['b7-m1-compensation', 'Compensation that is never cashed in', /Three kinds of compensation/], ['b7-m1-edge', 'The microscopic advantage', /An edge that does not win/], ['b7-m1-compare', 'Comparing two model games', /What two games show that one does not/], ['b7-m3-prepare', 'Theoretical and practical preparation', /Two jobs/], ['b7-m3-opponent', 'Preparing for one opponent', /A person, not a position/], ['b7-m3-biases', 'Personal biases', /A lean you can count/], ['b7-m3-psychology', 'the move after the mistake', /What differs is the next move/], ['b7-m3-routine', 'Coaching yourself', /What a coach does/], ['b7-m2-investigate', 'Investigating with the engine', /A number is an answer to a question/], ['b7-m2-innovation', 'Strategic innovation', /A new judgement of an old position/], ['b7-m2-rare-endings', 'Rare endgame structures', /An ending without a stock of positions/]] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
       const body = (await page.locator('body').textContent()) ?? '';
@@ -2116,7 +2125,7 @@ async function run() {
     }
     await page.screenshot({ path: join(SHOTS, 'lesson-compare-games-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
-    assert((await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m1-"]').count()) === 3 && (await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m2-"]').count()) === 3, 'the lessons page lists the six lessons of band 7');
+    assert((await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m1-"]').count()) === 3 && (await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m2-"]').count()) === 3 && (await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m3-"]').count()) === 5, 'the lessons page lists the eleven lessons of band 7');
     await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
     await page.locator('[data-testid=elite-themes]').scrollIntoViewIfNeeded();
     const bank = marginBank(); const edge = bank.filter((p) => p.themes[0] === 'small-edge'), comp = bank.filter((p) => p.themes[0] === 'kept-comp');
@@ -2127,6 +2136,9 @@ async function run() {
     const sBank = shortBank();
     const sTile = (await page.locator('[data-testid=theme-short-search]').textContent()) ?? '';
     assert(new RegExp(`${sBank.length} positions · the long search’s move is its first choice from depth 10 in ${sBank.filter((p) => p.from === 10).length}, from depth 12 or later in ${sBank.filter((p) => p.from >= 12).length}`).test(sTile), `the tile should give the size of the short-search set; got: ${sTile.slice(0, 300)}`);
+    const lTile = (await page.locator('[data-testid=theme-lean-check]').textContent()) ?? '';
+    assert(/Yes or no: eight kinds of decision/.test(lTile) && /Sixteen positions a session/.test(lTile), `the fourth tile should be the mixed yes-or-no drill; got: ${lTile.slice(0, 200)}`);
+    assert(/evaluation at the margin, working with the engine, and coaching yourself/.test((await page.locator('body').textContent()) ?? ''), 'the section names the three modules of the stage');
     await page.screenshot({ path: join(SHOTS, 'practice-elite-drills-desktop.png') });
   });
 
@@ -2372,6 +2384,129 @@ async function run() {
     await page.click('[data-testid=pgn-load]');
     await page.waitForSelector('[data-testid=engine-panel]');
     await page.waitForFunction(() => /[+\-−]?\d+\.\d|mate/i.test(document.querySelector('[data-testid=engine-panel]')?.textContent ?? ''), null, { timeout: 30000 });
+  });
+
+  // ---- stage 7, third module: coaching yourself ----
+  type Decision = { id: string; sound?: boolean };
+  const decisionBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'practice.generated.json'), 'utf8')) as { sacs: Decision[] };
+  const openMistakes = async (page: Page) => { await page.goto(`${BASE}/#/progress`, { waitUntil: 'networkidle' }); await page.locator('[role=tab]', { hasText: 'Mistake patterns' }).click(); await page.waitForSelector('[data-testid=leanings]'); };
+
+  await test('which way your wrong answers fall: silent with no answers, names a lean from seeded answers, and links each large mistake count to its drill', desktop, true, async (page) => {
+    await openMistakes(page);
+    assert((await page.locator('[data-testid=leanings-table] [data-lean-row]').count()) === 8, 'the table lists the eight yes-or-no questions');
+    assert((await page.locator('[data-testid=leanings-table] [data-lean-row][data-verdict=too-few]').count()) === 8, 'with no answers nothing is said about any question');
+    assert(await page.locator('[data-testid=leanings-empty]').count(), 'the card says there are not enough answers yet');
+    assert(!(await page.locator('[data-testid=leanings-named]').count()), 'no lean is named without answers');
+    const intro = (await page.locator('[data-testid=leanings]').textContent()) ?? '';
+    assert(/at least 6 positions of each kind/.test(intro) && /rule of thumb/.test(intro) && /not a test of character/.test(intro), 'the card states its threshold and what it is not');
+    // the count used in the lesson on biases: 7 of 12 sound sacrifices turned down, 1 of 12 unsound ones played; and three recorded mistakes
+    const sacs = decisionBank().sacs; const sound = sacs.filter((x) => x.sound).slice(0, 12).map((x) => x.id), unsound = sacs.filter((x) => !x.sound).slice(0, 12).map((x) => x.id);
+    const answer = (itemId: string, ok: boolean) => ({ t: Date.now(), concept: 'attack.premature', source: 'practice', ok, firstTry: true, hints: 0, unfamiliar: true, itemId });
+    const seeded = [...sound.map((id, i) => answer(id, i >= 7)), ...unsound.map((id, i) => answer(id, i >= 1))];
+    await page.evaluate((answers) => {
+      const raw = JSON.parse(localStorage.getItem('chess-mastery-learner') ?? '{}');
+      raw.state.evidence = [...(raw.state.evidence ?? []), ...answers];
+      raw.state.mistakes = [{ t: Date.now(), tag: 'conversion', fen: '', source: 'game' }, { t: Date.now(), tag: 'conversion', fen: '', source: 'game' }, { t: Date.now(), tag: 'missed-threat', fen: '', source: 'game' }];
+      localStorage.setItem('chess-mastery-learner', JSON.stringify(raw));
+    }, seeded);
+    await page.reload({ waitUntil: 'networkidle' });
+    await openMistakes(page);
+    const row = page.locator('[data-testid=lean-sacrifice]');
+    assert((await row.getAttribute('data-verdict')) === 'no', 'the sacrifice row should say that sound sacrifices are being turned down');
+    const rowText = (await row.textContent()) ?? '';
+    assert(/7 of 12 \(58%\)/.test(rowText) && /1 of 12 \(8%\)/.test(rowText) && /You turn down sacrifices that work/.test(rowText), `the row should give both rates and the direction; got: ${rowText}`);
+    assert((await page.locator('[data-testid=leanings-table] [data-lean-row][data-verdict=too-few]').count()) === 7, 'the other seven questions still have too few answers');
+    const named = (await page.locator('[data-testid=leanings-named]').textContent()) ?? '';
+    assert(/Largest difference: sacrifices of your own/.test(named) && /Does the sacrifice work\?/.test(named), `the summary should name the lean and its drill; got: ${named}`);
+    const drills = page.locator('[data-testid=mistake-drills] li');
+    assert((await drills.count()) === 2, 'two kinds of mistake were recorded, so two drills are offered');
+    const conv = page.locator('[data-testid=mistake-drill-conversion]');
+    assert(/themes=prac-hold/.test((await conv.getAttribute('href')) ?? '') && /Ahead in material: the careful move/.test((await conv.textContent()) ?? ''), 'failed conversions lead to the careful-move drill');
+    assert(/themes=prevent-plan/.test((await page.locator('[data-testid=mistake-drill-missed-threat]').getAttribute('href')) ?? ''), 'missed threats lead to the drill on stopping a plan');
+    await noOverflow(page, 'leanings table');
+    await page.locator('[data-testid=leanings]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'progress-leanings-desktop.png') });
+    // the mixed drill
+    await page.locator('[data-testid=leanings-drill]').click();
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const drill = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Yes or no: eight kinds of decision/.test(drill) && /of 16/.test(drill), `the mixed drill should have sixteen decisions; got: ${drill.slice(0, 200)}`);
+    assert(/positions of eight earlier drills/.test(drill) && /Your first answer to each position is counted on the Progress page/.test(drill), 'the note says where the positions come from and where the answers go');
+    await noOverflow(page, 'mixed decision drill');
+    await page.screenshot({ path: join(SHOTS, 'practice-lean-check-desktop.png') });
+    // the conversion drill opens from its link
+    await openMistakes(page);
+    await page.locator('[data-testid=mistake-drill-conversion]').click();
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    assert(/Ahead in material: the careful move/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the link opens the careful-move drill');
+  });
+
+  await test('stage check for 2200 to 2400+: twenty questions from that stage, and the path page offers it', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=assessment&stage=7`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/Stage check: 2200 to 2400\+/.test(text), 'the stage-7 check should be titled as such');
+    assert(/of 20/.test(text), `the stage-7 check should have twenty questions; page says: ${text.slice(0, 160)}`);
+    assert(/eight yes-or-no decisions, one of each of the eight questions/.test(text) && /everything else was found for this stage/.test(text), 'the note should say what the twenty questions are');
+    await page.screenshot({ path: join(SHOTS, 'stage-check-7-desktop.png') });
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-7]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await band.locator('[data-testid=stage-check-link-7]').click();
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    assert(/Stage check: 2200 to 2400\+/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the link on the path page opens the stage-7 check');
+  });
+
+  await test('lesson on personal biases: a yes-or-no decision is answered, the sacrifice is played, and the feedback says which way a wrong answer falls', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b7-m3-biases`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    const toPrompt = async (re: RegExp) => {
+      for (let guard = 0; guard < 60; guard++) {
+        if ((await page.locator('[data-testid=prompt]').count()) && re.test((await page.locator('[data-testid=prompt]').first().textContent()) ?? '')) return;
+        for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+        await page.waitForTimeout(150);
+      }
+      throw new Error(`no step with a prompt matching ${re}`);
+    };
+    await toPrompt(/The bishop can take the pawn on f7 with check/);
+    await page.locator('button', { hasText: 'No. A quiet move.' }).first().click();
+    await page.waitForFunction(() => /you turned down a sacrifice that works/.test(document.querySelector('[data-testid=step-card]')?.textContent ?? ''));
+    const wrong = (await page.locator('[data-testid=step-card]').first().textContent()) ?? '';
+    assert(/Note which way this answer was wrong/.test(wrong) && /try once more/.test(wrong), `a wrong "no" should be told its direction and can be answered again; got: ${wrong.slice(0, 400)}`);
+    await page.screenshot({ path: join(SHOTS, 'lesson-biases-decision-desktop.png') });
+    await page.locator('button', { hasText: 'Yes. The bishop takes on f7.' }).first().click();
+    await page.waitForFunction(() => /The engine agrees/.test(document.querySelector('[data-testid=step-card]')?.textContent ?? ''));
+    await toPrompt(/Play the capture and look at Black’s replies/);
+    await move(page, 'd5', 'f7');
+    await page.waitForSelector('[data-testid=feedback]');
+    const fb = (await page.locator('[data-testid=feedback]').first().textContent()) ?? '';
+    assert(/attacked three times and guarded once/.test(fb), `the capture on f7 should be accepted with its line; got: ${fb}`);
+    await noOverflow(page, 'biases lesson');
+  });
+
+  await test('coaching yourself on a phone: the leanings table, the lesson on the move after the mistake, and the mixed drill fit the screen', phone, true, async (page) => {
+    await openMistakes(page);
+    await noOverflow(page, 'progress page with the leanings table on a phone');
+    await page.locator('[data-testid=leanings]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'progress-leanings-mobile.png') });
+    await page.goto(`${BASE}/#/lesson/b7-m3-psychology`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    assert(/the move after the mistake/.test((await page.locator('body').textContent()) ?? ''), 'the lesson opens');
+    await noOverflow(page, 'psychology lesson on a phone');
+    await page.goto(`${BASE}/#/practice/drill?themes=lean-check&concept=self.biases&n=16`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    assert(/of 16/.test((await page.locator('[data-testid=drill]').textContent()) ?? ''), 'the mixed drill has sixteen decisions on a phone too');
+    await noOverflow(page, 'mixed decision drill on a phone');
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-7]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await band.locator('[data-testid=stage-check]').scrollIntoViewIfNeeded();
+    await noOverflow(page, 'seventh stage on the path page on a phone');
+    await page.screenshot({ path: join(SHOTS, 'path-stage-7-mobile.png') });
   });
 
   await test('notebook entry survives a reload', desktop, true, async (page) => {
@@ -2697,9 +2832,9 @@ async function run() {
     const rec = page.locator('a[href*="#/endgames/train/kp-technique"]');
     assert(await rec.count(), 'after the lesson, the home page should offer its endgame exercise');
     assert(/against the engine/.test((await rec.first().textContent()) ?? ''), 'the recommendation should say the positions are played out against the engine');
-    // the status line counts the modules that are still outlines (the last one of the seventh stage), not every module after the first stage
+    // every module is written, so the status line gives the number of lessons and no longer mentions outlines
     const home = (await page.locator('body').textContent()) ?? '';
-    assert(/\d+ lessons available · 1 later module outlined, not yet written/.test(home), `the home page should count one outlined module; got: ${(home.match(/\d+ lessons available[^.]{0,80}/) ?? [''])[0]}`);
+    assert(/182 lessons available/.test(home) && !/outlined, not yet written/.test(home), `the home page should count 182 lessons and no outlined module; got: ${(home.match(/\d+ lessons available[^.]{0,80}/) ?? [''])[0]}`);
   });
 
   await test('model game: step through with notes', desktop, true, async (page) => {

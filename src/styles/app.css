@@ -210,3 +210,15 @@ label.field { display: flex; flex-direction: column; gap: 5px; font-weight: 600;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* the table of leanings on the Progress page: four columns on a wide screen, a stacked card for each question on a phone */
+.lean-table { font-size: 0.92rem; }
+.lean-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr 2fr; gap: 6px 16px; padding: 10px 8px; border-bottom: 1px solid var(--line); align-items: start; }
+.lean-row.lean-head { color: var(--muted); font-weight: 600; font-size: 0.8rem; padding-top: 6px; padding-bottom: 6px; }
+.lean-row .lean-label { display: none; }
+@media (max-width: 720px) {
+  .lean-row { grid-template-columns: 1fr 1fr; }
+  .lean-row.lean-head { display: none; }
+  .lean-row .lean-q, .lean-row .lean-says { grid-column: 1 / -1; }
+  .lean-row .lean-label { display: block; }
+}

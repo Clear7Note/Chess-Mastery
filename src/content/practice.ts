@@ -724,6 +724,16 @@ export function pickShort(o: { n: number; seen?: Seen; exclude?: Set<string>; ra
   return pickPuzzles({ n: o.n, pool: SHORT_SET, rating: 2300, seen: o.seen, exclude: o.exclude, rand: o.rand });
 }
 
+// ---- coaching yourself: the yes-or-no questions of earlier stages, mixed ----
+/**
+ * Not a new set of positions. Eight earlier drills each ask a question with two answers and store the answer for every
+ * position; this drill takes positions from all eight, so that the count of which way a learner's wrong answers fall
+ * (src/learning/leanings.ts) fills evenly. The questions and their stored answers are those of the original drills.
+ */
+export const LEAN_THEME = 'lean-check';
+export const LEAN_LABEL = 'Yes or no: eight kinds of decision';
+export const LEAN_BLURB = 'Play the sacrifice or not, take the piece or leave it, exchange or keep, break now or prepare. Two positions of each of eight questions from earlier stages, mixed. Every answer goes into the count of which way your wrong answers fall.';
+
 // ---- preparation and technique: where the clock goes ----
 /**
  * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
@@ -752,7 +762,7 @@ export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated quee
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [TURN_THEME]: TURN_LABEL, [TRANSPOSE_THEME]: TRANSPOSE_LABEL, [RESIST_THEME]: RESIST_LABEL, [EDGE_THEME]: EDGE_LABEL, [SHORT_THEME]: SHORT_LABEL, [COMP_KEPT_THEME]: COMP_KEPT_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [LEAN_THEME]: LEAN_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [TURN_THEME]: TURN_LABEL, [TRANSPOSE_THEME]: TRANSPOSE_LABEL, [RESIST_THEME]: RESIST_LABEL, [EDGE_THEME]: EDGE_LABEL, [SHORT_THEME]: SHORT_LABEL, [COMP_KEPT_THEME]: COMP_KEPT_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';

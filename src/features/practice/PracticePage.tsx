@@ -21,7 +21,7 @@ import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { TransposeItem, TurnItem } from './analysisItems';
-import { COMP_KEPT_BLURB, COMP_KEPT_LABEL, COMP_KEPT_SET, COMP_KEPT_THEME, EDGE_BLURB, EDGE_LABEL, EDGE_SET, EDGE_THEME, SHORT_BLURB, SHORT_LABEL, SHORT_SET, SHORT_THEME, pickCompKept, pickEdge, pickShort } from '../../content/practice';
+import { COMP_KEPT_BLURB, COMP_KEPT_LABEL, COMP_KEPT_SET, COMP_KEPT_THEME, EDGE_BLURB, EDGE_LABEL, EDGE_SET, EDGE_THEME, LEAN_BLURB, LEAN_LABEL, LEAN_THEME, SHORT_BLURB, SHORT_LABEL, SHORT_SET, SHORT_THEME, pickCompKept, pickEdge, pickShort } from '../../content/practice';
 import { RESIST_BLURB, RESIST_LABEL, RESIST_SET, RESIST_THEME, TRANSPOSE_BLURB, TRANSPOSE_LABEL, TRANSPOSE_SET, TRANSPOSE_THEME, TURN_BLURB, TURN_LABEL, TURN_SET, TURN_THEME, WORSE_TRADES, pickResist, pickTranspose, pickTurn, pickWorseTrades, type TransposeQuestion, type TurnStretch } from '../../content/practice';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
@@ -315,6 +315,22 @@ function compKeptItems(n: number, concept: string, source: EvidenceSource, o: { 
   return pickCompKept({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
     prompt: `You are ${materialWords(p.deficit ?? 1)} behind and have been for several moves. With the right move the engine has ${(p.score ?? 0) >= 15 ? `you better by about ${((p.score ?? 0) / 100).toFixed(1)} pawns all the same` : (p.score ?? 0) <= -15 ? `you worse by only about ${(Math.abs(p.score ?? 0) / 100).toFixed(1)}` : 'the game level'}. Do not look for a way to win the material back: there is none in its line. One quiet move keeps the compensation. Find it.` }));
 }
+const LEAN_NOTE = 'These are positions of eight earlier drills, each with a question that has two answers: a sacrifice of your own, a piece the opponent offers, an exchange, a pawn move, a pawn break, compensation, a pawn to take when better, and whether one move matters. The stored answers are the earlier drills’ own. Your first answer to each position is counted on the Progress page, under Mistake patterns, where the two kinds of wrong answer are set side by side.';
+/** two positions of each of the eight yes-or-no questions (or as near as n allows), shuffled */
+function leanItems(n: number, concept: string, source: EvidenceSource, o: { rating: number; seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  const k = Math.max(1, Math.round(n / 8));
+  const own = Math.max(1, Math.floor(k / 2));
+  const items: Item[] = [
+    ...attackItems(SAC_THEME, own, concept, source, o), ...advItems(TEMPT_THEME, Math.max(1, k - own), concept, source, o),
+    ...defendItems(TAKE_THEME, k, concept, source, o),
+    ...pickTrades({ n: k, seen: o.seen, exclude: o.exclude }).map((t) => tradeItem(t, concept, source, o.seen)),
+    ...pickPawnMoves({ n: k, seen: o.seen, exclude: o.exclude }).map((p) => pawnItem(p, concept, source, o.seen)),
+    ...formItems(BREAK_TIMING_THEME, k, concept, source, o),
+    ...evalItems('compensation', k, concept, source, o),
+    ...pracItems('prac-cash', k, concept, source, o), ...pracItems('prac-critical', k, concept, source, o),
+  ];
+  return items.map((i) => ({ i: { ...i, showTheme: true }, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.i).slice(0, Math.max(n, 8));
+}
 const SHORT_NOTE = 'Every position is from a new game the engine played against itself. A search to depth 8 has one first choice, and the drill tells you which. Searches to depths 18 and 20 have another: it is a pawn or more ahead of their second choice and leaves you between a pawn worse and ten pawns better. The short search’s move, played and then searched to depth 18, leaves you a pawn and a half or more worse than that. Every search started with an empty memory. After your answer you see the reply to the short search’s move and the first choice of a search at each depth from 6 to 20. Why the short search’s move fails is for you to name: the program does not say. Ratings are given by rule, not measured.';
 /** positions of the drill of the second module of the 2200–2400+ stage */
 function shortItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
@@ -487,6 +503,10 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(EDGE_THEME)) {
       const items = edgeItems(n, concept && bankCovers(concept, EDGE_THEME) ? concept : 'evaluation.small-edge', 'practice', { seen });
       return { title: EDGE_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${EDGE_NOTE}` };
+    }
+    if (themes.includes(LEAN_THEME)) {
+      const items = leanItems(n, concept && bankCovers(concept, LEAN_THEME) ? concept : 'self.biases', 'practice', { rating, seen });
+      return { title: LEAN_LABEL, items, note: LEAN_NOTE };
     }
     if (themes.includes(SHORT_THEME)) {
       const items = shortItems(n, concept && bankCovers(concept, SHORT_THEME) ? concept : 'analysis.engine', 'practice', { seen });
@@ -679,6 +699,19 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     ];
     return { title: 'Stage check: 1800 to 2000', items,
       note: 'Twenty questions: one on each of the eight ideas of expert strategy, from the published games; eight on calculation and defence; two on the plans of the isolated-pawn middlegame of the preparation lesson; and two with a clock running. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The endgames of this stage are checked where you play them out, in the Endgame Academy.' };
+  }
+  if (mode === 'assessment' && q.get('stage') === '7') {
+    // Stage 7: eight questions on evaluation at the margin, four on what a short search missed, eight yes-or-no decisions.
+    const used = new Set<string>();
+    const A = (xs: Item[]): Item[] => xs.map((i) => { used.add(i.puzzle?.id ?? i.key); return { ...i, source: 'assessment', stage: 7, showTheme: false }; });
+    const o = { rating, seen, exclude: used };
+    const items: Item[] = [
+      ...A(compKeptItems(4, 'evaluation.unrecovered', 'assessment', o)), ...A(edgeItems(4, 'evaluation.small-edge', 'assessment', o)),
+      ...A(shortItems(4, 'analysis.engine', 'assessment', o)),
+      ...A(leanItems(8, 'self.biases', 'assessment', o)),
+    ];
+    return { title: 'Stage check: 2200 to 2400+', items,
+      note: 'Twenty questions: four positions a pawn or more behind in which one move keeps the compensation, four small advantages that one move keeps, four positions in which a short search plays the wrong move, and eight yes-or-no decisions, one of each of the eight questions. Answer without hints if you can: this session is weighted more heavily than ordinary practice. The yes-or-no positions are those of earlier stages, as in the lesson on personal biases; everything else was found for this stage.' };
   }
   if (mode === 'assessment' && q.get('stage') === '6') {
     // Stage 6: seven questions on calculation at depth, seven on imbalance and transformation, six on analysis and preparation.
@@ -1120,7 +1153,7 @@ function Hub() {
       </>)}
       {(EDGE_SET.length >= 8 || COMP_KEPT_SET.length >= 8 || SHORT_SET.length >= 8) && (<>
         <h2>Master-level refinement</h2>
-        <p className="muted">The drills of the 2200–2400+ stage, of which the first two modules are written: evaluation at the margin, and working with the engine. The positions are from new games the engine played against itself and have not been used in an earlier stage.</p>
+        <p className="muted">The drills of the 2200–2400+ stage: evaluation at the margin, working with the engine, and coaching yourself. The first three use positions from new games the engine played against itself that have not been used in an earlier stage. The fourth mixes the yes-or-no questions of earlier stages.</p>
         <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="elite-themes">
           {COMP_KEPT_SET.length >= 8 && <Link to={`/practice/drill?themes=${COMP_KEPT_THEME}&concept=evaluation.unrecovered&n=8`} className="tile" data-testid="theme-kept-comp">
             <h3>{COMP_KEPT_LABEL}</h3>
@@ -1140,6 +1173,12 @@ function Hub() {
             <p className="tiny muted">{SHORT_SET.length} positions · the long search’s move is its first choice from depth 10 in {SHORT_SET.filter((p) => p.from === 10).length}, from depth 12 or later in {SHORT_SET.filter((p) => (p.from ?? 0) >= 12).length}</p>
             {(() => { const m = conceptMastery('analysis.engine', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>}
+          <Link to={`/practice/drill?themes=${LEAN_THEME}&concept=self.biases&n=16`} className="tile" data-testid="theme-lean-check">
+            <h3>{LEAN_LABEL}</h3>
+            <p>{LEAN_BLURB}</p>
+            <p className="tiny muted">Sixteen positions a session · counted in “Which way your wrong answers fall” on the Progress page</p>
+            {(() => { const m = conceptMastery('self.biases', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>
         </div>
       </>)}
       <div className="note">

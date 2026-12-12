@@ -2,10 +2,7 @@ import type { BandDef, ModuleDef } from './schema';
 
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
- * Bands 1 to 6 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 7 is partly written: its first two modules ("Evaluation at the margin" and "Working with the engine") have
- * their three lessons each, and the third is an outline (prerequisites, objectives, competencies and chapter titles)
- * until its lessons are written.
+ * All seven bands are fully authored: every chapter has a lesson, and each band ends in a stage check.
  */
 export const BANDS: BandDef[] = [
   {
@@ -89,14 +86,14 @@ export const BANDS: BandDef[] = [
     assessment: ['Model-game analysis', 'Self-annotated tournament games'], competencies: ['Exploits small inaccuracies', 'Prepares and analyses independently'],
   },
   {
-    id: 7, range: '2200 → 2400+', from: 2200, to: 2400, title: 'Master-level refinement', status: 'partial',
+    id: 7, range: '2200 → 2400+', from: 2200, to: 2400, title: 'Master-level refinement', status: 'available',
     tagline: 'From guided education to analytical partnership: preparation, innovation and structured self-coaching.',
     prerequisites: ['Band 6 competencies'],
     objectives: ['Prepare openings theoretically and practically', 'Evaluate compensation without material recovery', 'Investigate with the engine rather than obey it', 'Identify personal strategic biases'],
     patterns: ['Rare endgame structures', 'Microscopic advantages'],
     tactical: ['Deep calculation in highly complex positions'], strategic: ['Strategic innovation', 'High-level prophylaxis and manoeuvring'],
     calculation: ['Engine-assisted analytical investigation'], endgame: ['Rare theoretical endings'], practical: ['Opponent-specific preparation', 'Tournament psychology', 'Independent research'],
-    assessment: ['Research projects', 'Model-game comparison essays'], competencies: ['Coaches themselves with structure'],
+    assessment: ['A stage check that mixes the drills of the three modules', 'Written answers in the lessons, compared with a model answer and not graded', 'Your own reviewed games, counted on the Progress page'], competencies: ['Coaches themselves with structure'],
   },
 ];
 
@@ -347,5 +344,11 @@ export const MODULES: ModuleDef[] = [
     ch('Strategic innovation', 'A new judgement of an old position. The Berlin ending of the 2000 world championship match: what its pawns are worth alone, what the position is worth, and which pieces make up the difference.', 'b7-m2-innovation', ['strategy.innovation']),
     ch('Rare endgame structures', 'A queen against two rooks, from the first game of the 2004 world championship match: what is attacked twice and guarded once, where the checks and forks are, and where the engine and the published account disagree.', 'b7-m2-rare-endings', ['endgame.rare-balance']),
   ]),
-  m('b7-m3', 7, 3, 'Coaching yourself', 'Preparation, self-knowledge and a routine you can keep.', outline(['Theoretical and practical preparation', 'Opponent-specific preparation', 'Personal biases', 'Tournament psychology', 'Structured self-coaching'])),
+  m('b7-m3', 7, 3, 'Coaching yourself', 'Preparation, self-knowledge and a routine you can keep.', [
+    ch('Theoretical and practical preparation', 'Finding out which moves hold is one job, and deciding which of them you will play is another. A sharp line from the 2004 world championship match, sorted into required moves, ideas and choices.', 'b7-m3-prepare', ['opening.theory-practice']),
+    ch('Opponent-specific preparation', 'The kind of position before the moves: the first game of the 2000 world championship match, with the queens off by move eight. Then what an opponent’s recent games firmly show, and what they only seem to show.', 'b7-m3-opponent', ['opening.opponent']),
+    ch('Personal biases', 'Every yes-or-no decision has two ways of being wrong. Four decisions, the two columns, and the table in which the app counts which way your own wrong answers fall.', 'b7-m3-biases', ['self.biases']),
+    ch('Tournament psychology', 'The move after the mistake. Two stretches of play: a second mistake that cost more than the first, and a missed move that was still there a move later.', 'b7-m3-psychology', ['practical.composure']),
+    ch('Structured self-coaching', 'Count what goes wrong, train the largest thing, count again. The cycle, the counts on the Progress page, the drill for each kind of mistake, and what to do when there are no more lessons.', 'b7-m3-routine', ['self.coaching']),
+  ]),
 ];

@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CONCEPTS } from '../../content/concepts';
 import { LESSONS } from '../../content/index';
-import { CATEGORIES } from '../../content/schema';
+import { LEAN_THEME, themeLabel } from '../../content/practice';
+import { CATEGORIES, type MistakeTag } from '../../content/schema';
 import { LEVEL_LABEL, calibration, skillUncertainty, type MasteryLevel } from '../../learning/mastery';
-import { categorySummary, masteryMap, stageCheckId } from '../../learning/recommend';
+import { LEAN_MIN_EACH, leanings, namedLeans } from '../../learning/leanings';
+import { MISTAKE_DRILL, categorySummary, masteryMap, mistakeDrillLink, stageCheckId } from '../../learning/recommend';
 import { dayKey, useLearner } from '../../learning/store';
 import { Columns, HBars, LineChart } from '../../ui/charts';
 import { PageHead, fmtDate, fmtDur, pct } from '../../ui/kit';
@@ -14,7 +16,9 @@ const MISTAKE_LABEL: Record<string, string> = {
   'tactical-oversight': 'Missed a tactic', 'hanging-piece': 'Left a piece hanging', 'missed-threat': "Missed the opponent's threat", calculation: 'Calculation error', 'candidate-generation': 'Did not consider the move',
   'opening-principle': 'Opening principle', 'positional-evaluation': 'Misjudged the position', 'premature-attack': 'Premature attack', 'passive-play': 'Passive play', 'wrong-exchange': 'Wrong exchange',
   'pawn-structure': 'Pawn structure', 'pawn-break': 'Pawn break', coordination: 'Poor coordination', 'king-safety': 'King safety', 'missed-plan': 'Missed plan', 'endgame-technique': 'Endgame technique',
+  'time-management': 'Time management', conversion: 'Failed to convert', counterplay: 'Allowed counterplay',
 };
+const pctOf = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '–');
 const LEVEL_CHIP: Record<MasteryLevel, string> = { unseen: '', learning: '', developing: 'key', proficient: 'good', mastered: 'good' };
 const TIME_LABEL: Record<string, string> = { lesson: 'Lessons', practice: 'Practice', endgames: 'Endgames', openings: 'Openings', middlegame: 'Middlegame', play: 'Playing', analysis: 'Game analysis', games: 'Model games', coach: 'Coach' };
 
@@ -32,6 +36,9 @@ export function ProgressPage() {
   const indep = s.evidence.filter((e) => e.ok && e.firstTry && e.hints === 0).length;
   const mist = useMemo(() => { const c: Record<string, number> = {}; for (const m of s.mistakes) c[m.tag] = (c[m.tag] ?? 0) + 1; for (const g of s.games) for (const [k, v] of Object.entries(g.review?.counts ?? {})) c[k] = (c[k] ?? 0) + (v ?? 0); return Object.entries(c).sort((a, b) => b[1] - a[1]); }, [s.mistakes, s.games]);
   const cal = calibration(s.evidence).filter((c) => c.n >= 3);
+  const lean = useMemo(() => leanings(s.evidence), [s.evidence]);
+  const leanNamed = namedLeans(lean);
+  const leanCounted = lean.filter((r) => r.verdict !== 'too-few').length;
   const assessed = cats.filter((c) => c.attempts > 0);
 
   return (
@@ -91,17 +98,39 @@ export function ProgressPage() {
         </div>
       )}
 
-      {tab === 'mistakes' && (
+      {tab === 'mistakes' && (<>
         <div className="grid cols-2" style={{ alignItems: 'start' }}>
           <div className="card"><h3>Mistakes by type</h3><p className="small muted">Counted from lesson answers and from games you have had reviewed. These are observed errors, sorted by what went wrong on the board, not guesses about what you were thinking.</p>
-            {mist.length === 0 ? <div className="empty">No mistakes recorded yet. <Link to="/analysis">Review one of your games</Link> to start building this picture.</div> : <HBars data={mist.map(([k, v]) => ({ label: MISTAKE_LABEL[k] ?? k, value: v }))} head={['Type', 'Count']} />}</div>
+            {mist.length === 0 ? <div className="empty">No mistakes recorded yet. <Link to="/analysis">Review one of your games</Link> to start building this picture.</div> : <HBars data={mist.map(([k, v]) => ({ label: MISTAKE_LABEL[k] ?? k, value: v }))} head={['Type', 'Count']} />}
+            {mist.length > 0 && (<>
+              <h3 style={{ marginTop: 16 }}>A drill for each of the largest</h3>
+              <p className="small muted">The drill that asks the question each kind of mistake got wrong. The pairing is a judgement, not a measurement.</p>
+              <ul className="list-plain stack" style={{ gap: 4 }} data-testid="mistake-drills">{mist.filter(([k]) => k in MISTAKE_DRILL).slice(0, 3).map(([k, v]) => { const d = MISTAKE_DRILL[k as MistakeTag]; return (
+                <li key={k} className="small"><b>{MISTAKE_LABEL[k] ?? k}</b> ({v}): <Link to={mistakeDrillLink(k as MistakeTag)} data-testid={`mistake-drill-${k}`}>{'to' in d ? d.label : themeLabel(d.themes)}</Link></li>); })}</ul>
+            </>)}</div>
           <div className="card"><h3>Confidence calibration</h3><p className="small muted">When you say how sure you are before seeing the answer, this compares confidence with results. Shown once there are at least three answers at a confidence level.</p>
             {cal.length === 0 ? <p className="muted small">Not enough confidence-rated answers yet.</p> : <HBars max={1} data={cal.map((c) => ({ label: ['', 'Unsure', 'Fairly sure', 'Certain'][c.confidence], value: c.accuracy ?? 0, sub: `${c.n} answers` }))} format={pct} head={['Confidence', 'Accuracy']} />}
             <h3 style={{ marginTop: 16 }}>Recent misses</h3>
             <ul className="bullets small">{s.evidence.filter((e) => !e.ok).slice(-6).reverse().map((e, i) => <li key={i}>{fmtDate(e.t)}: {CONCEPTS.find((c) => c.id === e.concept)?.name ?? e.concept} <span className="muted">({e.source})</span></li>)}{!s.evidence.some((e) => !e.ok) && <li className="muted">None yet.</li>}</ul>
           </div>
         </div>
-      )}
+        <div className="card" style={{ marginTop: 16 }} data-testid="leanings">
+          <div className="row between"><h3 style={{ margin: 0 }}>Which way your wrong answers fall</h3><Link className="btn sm" to={`/practice/drill?themes=${LEAN_THEME}&concept=self.biases&n=16`} data-testid="leanings-drill">Answer sixteen mixed decisions</Link></div>
+          <p className="small muted">Eight drills ask a question with two answers, and every position has a stored answer. So a wrong answer has a direction: yes where the answer was no, or no where it was yes. This table sets the two side by side, counting your first answer to each position. A lean is named only once you have answered at least {LEAN_MIN_EACH} positions of each kind and the two error rates differ by 20 points or more. That threshold is a rule of thumb, and this is a count of answers, not a test of character.</p>
+          {leanCounted === 0 && <p className="small" data-testid="leanings-empty">Not enough answers yet for any of the eight questions. The mixed drill gives two positions of each.</p>}
+          <div className="lean-table" data-testid="leanings-table">
+            <div className="lean-row lean-head" aria-hidden="true"><span>Question</span><span>Answer was yes, you said no</span><span>Answer was no, you said yes</span><span>What the count says</span></div>
+            {lean.map((r) => (
+              <div key={r.axis.id} className="lean-row" data-lean-row data-testid={`lean-${r.axis.id}`} data-verdict={r.verdict}>
+                <div className="lean-q"><b>{r.axis.title}</b><div className="tiny muted">{r.axis.question}</div><Link className="tiny" to={`/practice/drill?themes=${r.axis.drill}&n=8`}>{themeLabel(r.axis.drill)}</Link></div>
+                <div><span className="lean-label tiny muted">Answer was yes, you said no</span>{r.missedYes} of {r.yesSeen}{r.yesSeen ? ` (${pctOf(r.missedYes, r.yesSeen)})` : ''}<div className="tiny muted">{r.axis.missedYes}</div></div>
+                <div><span className="lean-label tiny muted">Answer was no, you said yes</span>{r.falseYes} of {r.noSeen}{r.noSeen ? ` (${pctOf(r.falseYes, r.noSeen)})` : ''}<div className="tiny muted">{r.axis.falseYes}</div></div>
+                <div className="lean-says">{r.verdict === 'too-few' ? <span className="muted">Too few answers: {Math.max(0, LEAN_MIN_EACH - r.yesSeen)} more where the answer is yes and {Math.max(0, LEAN_MIN_EACH - r.noSeen)} more where it is no.</span> : r.verdict === 'even' ? 'No lean: the two rates are within 20 points of each other.' : r.verdict === 'yes' ? r.axis.tooYes : r.axis.tooNo}</div>
+              </div>))}
+          </div>
+          {leanNamed.length > 0 && <p className="small" data-testid="leanings-named" style={{ marginTop: 10 }}><b>Largest difference:</b> {leanNamed[0].axis.title.toLowerCase()}. {leanNamed[0].verdict === 'yes' ? leanNamed[0].axis.tooYes : leanNamed[0].axis.tooNo} The drill for it is <Link to={`/practice/drill?themes=${leanNamed[0].axis.drill}&n=8`}>{themeLabel(leanNamed[0].axis.drill)}</Link>.</p>}
+        </div>
+      </>)}
 
       {tab === 'assessment' && (
         <div className="stack" style={{ gap: 16 }}>
