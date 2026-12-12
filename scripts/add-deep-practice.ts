@@ -49,10 +49,10 @@
  *
  *   npx tsx scripts/add-deep-practice.ts --mine --seed 1 --games 60 --out /tmp/deep/s1.json   (one process per seed;
  *                                                    add --only deep or --only first to look for one kind)
- *   npx tsx scripts/add-deep-practice.ts --merge /tmp/deep/s*.json
+ *   npx tsx scripts/add-deep-practice.ts --merge /tmp/deep/s*.json   (adds to what is stored; --fresh starts from nothing)
  *   npx tsx scripts/add-deep-practice.ts --check            (replays every stored position; rules only)
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { createNodeEngine } from '../src/engine/node';
 import { scoreFor, type UciEngine } from '../src/engine/uci';
@@ -247,8 +247,11 @@ async function mine(seed: number, games: number, out: string, only: string) {
   process.exit(0);
 }
 
-function merge(files: string[]) {
-  const every = files.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as (Omit<DeepItem, 'id'> | Omit<FirstItem, 'id'>)[]);
+function merge(files: string[], fresh: boolean) {
+  // what is already stored stays in, unless --fresh is given: the part files of earlier runs are not kept in the repository
+  const stored = !fresh && existsSync(OUT) ? (() => { const d = JSON.parse(readFileSync(OUT, 'utf8')) as { items: DeepItem[]; first: FirstItem[] }; return [...d.items, ...d.first].map(({ id: _id, ...rest }) => rest); })() : [];
+  const every = [...stored, ...files.flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as (Omit<DeepItem, 'id'> | Omit<FirstItem, 'id'>)[])];
+  console.log(`${stored.length} positions already stored, ${every.length - stored.length} in the files given`);
   const all = every.filter((x): x is Omit<DeepItem, 'id'> => x.kind === 'deep');
   const keyOf = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
   const seen = new Set<string>(); const items: DeepItem[] = [];
@@ -340,7 +343,7 @@ const args = process.argv.slice(2);
 if (process.argv[1]?.endsWith('add-deep-practice.ts')) {
   const opt = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
   if (args[0] === '--mine') void mine(Number(opt('--seed', '1')), Number(opt('--games', '40')), opt('--out', '/tmp/deep.json'), opt('--only', ''));
-  else if (args[0] === '--merge') merge(args.slice(1));
+  else if (args[0] === '--merge') merge(args.slice(1).filter((a) => a !== '--fresh'), args.includes('--fresh'));
   else if (args[0] === '--check') check();
-  else console.log('usage: --mine --seed n --games g --out file [--only deep|first] | --merge files | --check');
+  else console.log('usage: --mine --seed n --games g --out file [--only deep|first] | --merge [--fresh] files | --check');
 }
