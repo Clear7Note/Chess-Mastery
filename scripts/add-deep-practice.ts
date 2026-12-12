@@ -78,7 +78,7 @@ export interface FirstItem {
 }
 
 const OUT = new URL('../src/content/data/deep.generated.json', import.meta.url).pathname;
-const OPENINGS = [
+export const OPENINGS = [
   '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5', '1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6', '1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4', '1.e4 e5 2.Nf3 Nf6', '1.e4 e5 2.Nc3 Nf6',
   '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3', '1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4', '1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4', '1.e4 c5 2.c3 d5', '1.e4 c5 2.Nc3 Nc6',
   '1.e4 e6 2.d4 d5 3.Nc3', '1.e4 e6 2.d4 d5 3.e5 c5', '1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4', '1.e4 c6 2.d4 d5 3.e5', '1.e4 d6 2.d4 Nf6 3.Nc3 g6', '1.e4 Nf6 2.e5 Nd5',
@@ -90,7 +90,7 @@ const uci = (m: { from: string; to: string; promotion?: string }) => m.from + m.
 const play = (c: Chess, u: string) => c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 const moveNo = (fen: string) => Number(fen.split(' ')[5]);
 const cap = (cp: number) => Math.max(-1500, Math.min(1500, Math.round(cp)));
-function rng(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function rng(seed: number) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /** the engine's first choice when stopped at each of the given depths, with an empty memory before each search */
 async function firstChoices(e: UciEngine, fen: string, depths: number[]): Promise<Record<number, string>> {

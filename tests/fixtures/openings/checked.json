@@ -2314,6 +2314,116 @@
    "lessons": [
     "b5-m3-preparation"
    ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 d5 5.a3 Bxc3+ 6.bxc3 c5 7.cxd5 exd5 8.Bd3 O-O 9.Ne2 b6 10.O-O Ba6 11.Bxa6 Nxa6 12.Bb2 Qd7 13.a4 Rfe8 14.Qd3": {
+   "plies": 27,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "E40",
+   "name": "Nimzo-Indian Defense: Rubinstein System",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-imbalance"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 d5 5.a3 Bxc3+ 6.bxc3 c5 7.cxd5 exd5 8.Bd3 O-O 9.Ne2 b6 10.O-O Ba6 11.Bxa6 Nxa6 12.Bb2 Qd7 13.a4 Rfe8 14.Qd3 c4 15.Qc2 Nb8 16.Rae1 Nc6 17.Ng3 Na5": {
+   "plies": 34,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "E40",
+   "name": "Nimzo-Indian Defense: Rubinstein System",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-imbalance"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 d5 5.a3 Bxc3+ 6.bxc3 c5 7.cxd5 exd5 8.Bd3 O-O 9.Ne2 b6 10.O-O Ba6 11.Bxa6 Nxa6 12.Bb2 Qd7 13.a4 Rfe8 14.Qd3 c4 15.Qc2 Nb8 16.Rae1 Nc6 17.Ng3 Na5 18.f3 Nb3 19.e4 Qxa4": {
+   "plies": 38,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "E40",
+   "name": "Nimzo-Indian Defense: Rubinstein System",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-imbalance"
+   ]
+  },
+  "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 d5 5.a3 Bxc3+ 6.bxc3 c5 7.cxd5 exd5 8.Bd3 O-O 9.Ne2 b6 10.O-O Ba6 11.Bxa6 Nxa6 12.Bb2 Qd7 13.a4 Rfe8 14.Qd3 c4 15.Qc2 Nb8 16.Rae1 Nc6 17.Ng3 Na5 18.f3 Nb3 19.e4 Qxa4 20.e5 Nd7 21.Qf2 g6 22.f4 f5 23.exf6 Nxf6 24.f5 Rxe1 25.Rxe1 Re8 26.Re6 Rxe6 27.fxe6 Kg7 28.Qf4 Qe8 29.Qe5 Qe7": {
+   "plies": 58,
+   "followed": 7,
+   "lastKnown": 7,
+   "eco": "E40",
+   "name": "Nimzo-Indian Defense: Rubinstein System",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-imbalance"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 Nc6 6.Ndb5 d6 7.Bf4 e5 8.Bg5 a6 9.Na3 b5 10.Nd5 Be7 11.Bxf6 Bxf6 12.c3 Bb7 13.Nc2 Nb8 14.a4 bxa4 15.Rxa4 Nd7 16.Rb4 Nc5": {
+   "plies": 32,
+   "followed": 12,
+   "lastKnown": 19,
+   "eco": "B33",
+   "name": "Sicilian Defense: Lasker-Pelikan Variation, Sveshnikov Variation, Chelyabinsk Variation",
+   "namedAt": 19,
+   "lessons": [
+    "b6-m2-exchange"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 Nc6 6.Ndb5 d6 7.Bf4 e5 8.Bg5 a6 9.Na3 b5 10.Nd5 Be7 11.Bxf6 Bxf6 12.c3 Bb7 13.Nc2 Nb8 14.a4 bxa4 15.Rxa4 Nd7 16.Rb4 Nc5 17.Rxb7 Nxb7": {
+   "plies": 34,
+   "followed": 12,
+   "lastKnown": 19,
+   "eco": "B33",
+   "name": "Sicilian Defense: Lasker-Pelikan Variation, Sveshnikov Variation, Chelyabinsk Variation",
+   "namedAt": 19,
+   "lessons": [
+    "b6-m2-exchange"
+   ]
+  },
+  "1.e4 c5 2.Nf3 e6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 Nc6 6.Ndb5 d6 7.Bf4 e5 8.Bg5 a6 9.Na3 b5 10.Nd5 Be7 11.Bxf6 Bxf6 12.c3 Bb7 13.Nc2 Nb8 14.a4 bxa4 15.Rxa4 Nd7 16.Rb4 Nc5 17.Rxb7 Nxb7 18.b4 Bg5 19.Na3 O-O 20.Nc4 a5 21.Bd3 axb4 22.cxb4 Qb8 23.h4 Bh6 24.Ncb6 Ra2 25.O-O Rd2 26.Qf3 Qa7 27.Nd7 Nd8 28.Nxf8 Kxf8": {
+   "plies": 56,
+   "followed": 12,
+   "lastKnown": 19,
+   "eco": "B33",
+   "name": "Sicilian Defense: Lasker-Pelikan Variation, Sveshnikov Variation, Chelyabinsk Variation",
+   "namedAt": 19,
+   "lessons": [
+    "b6-m2-exchange"
+   ]
+  },
+  "1.d4 Nf6 2.Nf3 e6 3.Bg5 d5 4.c4 c6 5.Qc2 Be7 6.e3 O-O 7.Nc3 h6 8.Bf4 Nbd7 9.cxd5 cxd5 10.Bd3 a6 11.O-O b5": {
+   "plies": 22,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "D30",
+   "name": "Queen's Gambit Declined: Traditional Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-prevent"
+   ]
+  },
+  "1.d4 Nf6 2.Nf3 e6 3.Bg5 d5 4.c4 c6 5.Qc2 Be7 6.e3 O-O 7.Nc3 h6 8.Bf4 Nbd7 9.cxd5 cxd5 10.Bd3 a6 11.O-O b5 12.a4 b4 13.Na2 Ne8 14.Nc1 a5 15.Nb3 Ba6 16.Bxa6 Rxa6 17.Qd3 Ra7 18.Rfc1 Nd6 19.Bxd6 Bxd6 20.Rc6 Nb8 21.Rc2 Nd7 22.Rac1 Nb6 23.Qb5 Nc4 24.Nfd2 Nxd2 25.Rxd2 Qa8 26.Rdc2 Rd8 27.Rc6 g6 28.g3 Kg7": {
+   "plies": 56,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "D30",
+   "name": "Queen's Gambit Declined: Traditional Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-prevent"
+   ]
+  },
+  "1.d4 Nf6 2.Nf3 e6 3.Bg5 d5 4.c4 c6 5.Qc2 Be7 6.e3 O-O 7.Nc3 h6 8.Bf4 Nbd7 9.cxd5 cxd5 10.Bd3 a6 11.O-O b5 12.a4 b4 13.Na2 Ne8 14.Nc1 a5 15.Nb3 Ba6 16.Bxa6 Rxa6 17.Qd3 Ra7 18.Rfc1 Nd6 19.Bxd6 Bxd6 20.Rc6 Nb8 21.Rc2 Nd7 22.Rac1 Nb6 23.Qb5 Nc4 24.Nfd2 Nxd2 25.Rxd2 Qa8 26.Rdc2 Rd8 27.Rc6 g6 28.g3 Kg7 29.Kf1 Kf8 30.h4 h5 31.R1c2 Kg7 32.Ke1 Kg8 33.Kd1 Kh7 34.Kc1 Kg8 35.Kb1 Kh7 36.Qe2 Qb7 37.Rc1 Kg7 38.Qb5 Qa8 39.f4 Kh7 40.Qe2 Qb7": {
+   "plies": 80,
+   "followed": 8,
+   "lastKnown": 8,
+   "eco": "D30",
+   "name": "Queen's Gambit Declined: Traditional Variation",
+   "namedAt": 7,
+   "lessons": [
+    "b6-m2-prevent"
+   ]
   }
  }
 }

@@ -8,6 +8,7 @@ import imported from './data/practice.imported.json';
 import master from './data/master.generated.json';
 import expert from './data/expert.generated.json';
 import deep from './data/deep.generated.json';
+import prevent from './data/prevent.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -49,11 +50,17 @@ export interface Puzzle {
    *   or the move that avoids it), `altScore` the mover's score after it, and `gap` the difference.
    * first: a position of the "which move first?" drill of the 2000–2200 stage: the solution and `alt` are two quiet moves
    *   of the engine's line, `alt` being the mover's next move in it, and `alt` played at once is `gap` worse.
+   * prevent: a position of the "stop his plan" drill of the 2000–2200 stage (see scripts/add-prevent-practice.ts): `want`
+   *   is the quiet move the opponent would play if it were his turn, `wantGain` what it is worth to him, the solution is
+   *   the one quiet move after which `want` is illegal (`gone`) or costs him `drop`, and after `alt`, the second
+   *   choice, the opponent plays `want`.
    * deep: a position of the deep calculation drill of the 2000–2200 stage (see scripts/add-deep-practice.ts): one move
    *   stands out at depths 18 and 20, the mover has one good move at each turn for three moves or more, and no material
    *   is won before the third. `alt` is the second choice, `missed` the depths at which a short search chose another move.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock' | 'deep' | 'first';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock' | 'deep' | 'first' | 'prevent';
+  /** prevent only */
+  want?: string; wantLine?: string[]; wantGain?: number; gone?: boolean; drop?: number;
   /** deep only */
   missed?: number[]; quiet?: boolean; sacrifice?: boolean;
   /** expert only */
@@ -583,6 +590,21 @@ export function pickDeep(o: { n: number; seen?: Seen; exclude?: Set<string>; ran
   return pickPuzzles({ n: o.n, pool: DEEP_SET, rating: 2100, seen: o.seen, exclude: o.exclude, rand: o.rand });
 }
 
+// ---- preventing plans (stage 6, module 2) ----
+/**
+ * Positions found by scripts/add-prevent-practice.ts in new games the engine played against itself. In each, the
+ * opponent has one quiet move that would improve his game by a pawn or more if it were his turn, and the mover has one
+ * quiet move, clearly the engine's first choice, after which that move is no longer possible or no longer good.
+ */
+export const PREVENT_SET: Puzzle[] = (prevent as unknown as { note: string; items: Puzzle[] }).items;
+export const PREVENT_THEME = 'prevent-plan';
+export const PREVENT_LABEL = 'Stop his plan';
+export const PREVENT_BLURB = 'If it were the opponent’s move, he would play one quiet move that improves his game by a pawn or more. You have one quiet move that takes the point out of it. Find his move first, then yours.';
+/** Positions for the "stop his plan" drill, the ones not yet seen first. */
+export function pickPrevent(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: PREVENT_SET, rating: 2050, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+
 // ---- preparation and technique: where the clock goes ----
 /**
  * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
@@ -611,7 +633,7 @@ export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated quee
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
@@ -678,7 +700,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id) ?? PREVENT_SET.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

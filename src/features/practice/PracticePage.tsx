@@ -24,7 +24,7 @@ import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCou
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
 import { CLOCK, CLOCK_BLURB, CLOCK_BUDGET, CLOCK_LABEL, CLOCK_THEME, pickClock } from '../../content/practice';
 import { uciLineToSan } from '../../chess/core';
-import { DEEP_BLURB, DEEP_LABEL, DEEP_SET, DEEP_THEME, FIRST_BLURB, FIRST_LABEL, FIRST_SET, FIRST_THEME, pickDeep, pickFirst } from '../../content/practice';
+import { DEEP_BLURB, DEEP_LABEL, DEEP_SET, DEEP_THEME, FIRST_BLURB, FIRST_LABEL, FIRST_SET, FIRST_THEME, pickDeep, pickFirst, pickPrevent, PREVENT_BLURB, PREVENT_LABEL, PREVENT_SET, PREVENT_THEME } from '../../content/practice';
 import { ASKS, CASH, CRIT, HOLD, PRAC_BLURB, PRAC_DRILLS, PRAC_LABEL, UNBAL, isPracDrill, pickAsks, pickCash, pickCrit, pracPoolSize, type AsksPosition, type CashPosition, type CritPosition, type PracDrill } from '../../content/practice';
 import { MOMENTUM_BEHIND, PSACQ, PSACS, PSAC_BLURB, PSAC_DRILLS, PSAC_LABEL, SHUT, isPsacDrill, pickCompsQueenless, pickPsacDecisions, pickShut, psacFindPool, psacPoolSize, type PsacDecision, type PsacDrill, type ShutPosition } from '../../content/practice';
 import { ADV, ADV_BLURB, ADV_DRILLS, ADV_LABEL, ADV_MIXED_THEME, TEMPTS, TEMPT_THEME, advPoolSize, isAdvDrill, pickAdv, pickTempts, type AdvDrill, type TemptPosition } from '../../content/practice';
@@ -274,6 +274,12 @@ function firstItems(n: number, concept: string, source: EvidenceSource, o: { see
       prompt: `Two moves belong to the plan here: ${two[0]} and ${two[1]}. In one order they work together. Play the one that has to come first.` };
   });
 }
+const PREVENT_NOTE = 'Every position is from a new game the engine played against itself. If it were the opponent’s turn, his best move would be a quiet one worth a pawn or more to him. Your answer is a quiet move, half a pawn or more ahead of the engine’s second choice, after which his move is impossible or costs him 0.7 of a pawn or more; after the second choice he plays it. Ratings are given by rule, not measured.';
+/** positions of the "stop his plan" drill */
+function preventItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickPrevent({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: 'Before your own move: what would the opponent play if it were his turn? One quiet move would improve his game by a pawn or more. Play the move that takes the point out of it.' }));
+}
 /** positions with a running clock, half routine and half critical */
 function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickClock({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: 1850, puzzle: p, prompt: 'A clock is running. Decide first what this position deserves, then play your move.' }));
@@ -423,6 +429,10 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
       const c = concept && bankCovers(concept, CLOCK_THEME) ? concept : 'practical.clock';
       const items = clockItems(n, c, 'practice', { seen });
       return { title: CLOCK_LABEL, items, note: `Every position is from a game the engine played against itself, and each was used in the fourth-stage drill “One move, or several?”. There you named the kind. Here you play a move, and the clock stops when you make it. A routine position should take about ${CLOCK_BUDGET.routine} seconds or less, and a critical one at least ${CLOCK_BUDGET.critical}: these are rules of thumb for a slow game, not measurements.` };
+    }
+    if (themes.includes(PREVENT_THEME)) {
+      const items = preventItems(n, concept && bankCovers(concept, PREVENT_THEME) ? concept : 'planning.prevent-plan', 'practice', { seen });
+      return { title: PREVENT_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${PREVENT_NOTE}` };
     }
     if (themes.includes(FIRST_THEME)) {
       const items = firstItems(n, concept && bankCovers(concept, FIRST_THEME) ? concept : 'planning.move-order', 'practice', { seen });
@@ -986,7 +996,7 @@ function Hub() {
       </>)}
       {DEEP_SET.length >= 8 && (<>
         <h2>Competitive mastery</h2>
-        <p className="muted">The drills of the first module of the 2000–2200 stage, calculation at depth. Every position is from a new game the engine played against itself and has not been used in an earlier stage. The rest of that stage is not written yet.</p>
+        <p className="muted">The drills of the first two modules of the 2000–2200 stage: calculation at depth, and imbalance and transformation. Every position is from a new game the engine played against itself and has not been used in an earlier stage. The third module of that stage is not written yet.</p>
         <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="mastery-themes">
           <Link to={`/practice/drill?themes=${DEEP_THEME}&concept=calc.deep&n=6`} className="tile" data-testid="theme-deep">
             <h3>{DEEP_LABEL}</h3>
@@ -999,6 +1009,12 @@ function Hub() {
             <p>{FIRST_BLURB}</p>
             <p className="tiny muted">{FIRST_SET.length} positions</p>
             {(() => { const m = conceptMastery('planning.move-order', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {PREVENT_SET.length >= 8 && <Link to={`/practice/drill?themes=${PREVENT_THEME}&concept=planning.prevent-plan&n=8`} className="tile" data-testid="theme-prevent-plan">
+            <h3>{PREVENT_LABEL}</h3>
+            <p>{PREVENT_BLURB}</p>
+            <p className="tiny muted">{PREVENT_SET.length} positions · in {PREVENT_SET.filter((p) => p.gone).length} his move becomes impossible, in {PREVENT_SET.filter((p) => !p.gone).length} it stops working</p>
+            {(() => { const m = conceptMastery('planning.prevent-plan', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>}
         </div>
       </>)}

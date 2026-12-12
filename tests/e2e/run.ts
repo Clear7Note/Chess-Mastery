@@ -1767,20 +1767,23 @@ async function run() {
   // ---- stage 6, module 1: calculation at depth ----
   interface DeepEntry { id: string; fen: string; solution: string[]; alt: string; line: string[]; quiet?: boolean; sacrifice?: boolean }
   const deepBank = () => JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'deep.generated.json'), 'utf8')) as { items: DeepEntry[]; first: DeepEntry[] };
+  interface PreventEntry { id: string; fen: string; solution: string[]; alt: string; want: string; wantGain: number; gone: boolean; drop: number }
+  const preventBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'prevent.generated.json'), 'utf8')) as { items: PreventEntry[] }).items;
 
-  await test('sixth stage: partly written; the two lessons of its first module open from the path, and the practice page lists both drills with their counts', desktop, true, async (page) => {
+  await test('sixth stage: partly written; the lessons of its first two modules open from the path, and the practice page lists the three drills with their counts', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
     const band = page.locator('[data-testid=band-6]');
     await band.scrollIntoViewIfNeeded();
-    assert(/Partly written · 1 of 3 modules/i.test((await band.textContent()) ?? ''), 'band 6 should be marked partly written, one module of three');
+    assert(/Partly written · 2 of 3 modules/i.test((await band.textContent()) ?? ''), 'band 6 should be marked partly written, two modules of three');
     const toggle = band.locator('button[aria-expanded]').first();
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
     assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'a partly written band says which modules are written');
     assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band has no stage check yet');
     assert((await band.locator('a[href*="#/lesson/b6-m1-"]').count()) === 2, 'the first module of band 6 has two lessons');
-    assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 2, 'the modules of band 6 that are only outlined must not link to lessons');
+    assert((await band.locator('a[href*="#/lesson/b6-m2-"]').count()) === 3, 'the second module of band 6 has three lessons');
+    assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 5, 'the module of band 6 that is only outlined must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-stage-6-desktop.png') });
-    for (const [id, title] of [['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
+    for (const [id, title] of [['b6-m2-imbalance', 'a pawn on one wing, a break on the other'], ['b6-m2-exchange', 'The strategic exchange sacrifice'], ['b6-m2-prevent', 'Preventing plans and provoking weaknesses'], ['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=board]');
       assert(((await page.locator('body').textContent()) ?? '').includes(title), `${id} should open`);
@@ -1793,7 +1796,54 @@ async function run() {
     assert(new RegExp(`${bank.items.length} positions · ${bank.items.filter((p) => p.quiet).length} begin with a quiet move, ${bank.items.filter((p) => p.sacrifice).length} give up material first`).test(deep), `the tile should give the size of the deep set; got: ${deep.slice(0, 300)}`);
     const first = (await page.locator('[data-testid=theme-first-move]').textContent()) ?? '';
     assert(new RegExp(`${bank.first.length} positions`).test(first), `the tile should give the size of the which-first set; got: ${first.slice(0, 300)}`);
+    const stored = preventBank();
+    const prevent = (await page.locator('[data-testid=theme-prevent-plan]').textContent()) ?? '';
+    assert(new RegExp(`${stored.length} positions · in ${stored.filter((p) => p.gone).length} his move becomes impossible, in ${stored.filter((p) => !p.gone).length} it stops working`).test(prevent), `the tile should give the size of the prevention set; got: ${prevent.slice(0, 300)}`);
     await page.screenshot({ path: join(SHOTS, 'practice-mastery-drills-desktop.png') });
+  });
+
+  await test('stop his plan: the answer names the opponent’s move, what it was worth, and what happens to it after the right move and after the second choice', desktop, true, async (page) => {
+    const bank = preventBank();
+    await page.goto(`${BASE}/#/practice/drill?themes=prevent-plan&concept=planning.prevent-plan&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry, `position ${id} is not in the prevention set`);
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/what would the opponent play if it were his turn\?/.test(text), `the question should ask for the opponent’s move first; got: ${text.slice(0, 300)}`);
+    assert(/Ratings are given by rule, not measured/.test(text), 'the drill should say that its ratings were not measured');
+    assert(/Position from a new game the engine played against itself/.test(text) && /Not hand-explained/.test(text), 'the position should say where it comes from');
+    const flipped = entry.fen.split(' '); flipped[1] = flipped[1] === 'w' ? 'b' : 'w'; flipped[3] = '-';
+    const sanIn = (fen: string, u: string) => new Chess(fen).moves({ verbose: true }).find((m) => m.from + m.to + (m.promotion ?? '') === u)!.san;
+    const want = sanIn(flipped.join(' '), entry.want); const answer = sanIn(entry.fen, entry.solution[0]); const alt = sanIn(entry.fen, entry.alt);
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=prevent-why]');
+    const why = (await page.locator('[data-testid=prevent-why]').textContent()) ?? '';
+    assert(why.startsWith(`His move: if it were ${entry.fen.split(' ')[1] === 'w' ? 'Black' : 'White'}’s turn, the engine would play ${want}, a quiet move worth about ${(entry.wantGain / 100).toFixed(1)} pawns to him`), `the answer should start with the opponent’s move; got: ${why.slice(0, 260)}`);
+    assert(why.includes(`After ${answer}, ${entry.gone ? 'that move is no longer possible' : 'that move is'}`), `the answer should say what the right move does to it; got: ${why.slice(0, 500)}`);
+    assert(why.includes(`After the second choice, ${alt}, he plays it`), `the answer should give the second choice; got: ${why.slice(0, 700)}`);
+    assert(/How the move stops it is not explained here/.test(why), 'the answer should say that the reason is not explained');
+    assert((await page.locator('[data-testid=prevent-why]').getAttribute('data-kind')) === (entry.gone ? 'gone' : 'drop'), 'the answer should be marked with the kind of prevention');
+    await page.screenshot({ path: join(SHOTS, 'practice-prevent-desktop.png') });
+  });
+
+  await test('the three lessons of the sixth stage’s second module open on their games without overflow, and the second lesson’s practice round is full', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b6-m2-prevent`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=board]');
+    const body = (await page.locator('body').textContent()) ?? '';
+    assert(/Petrosian against Unzicker/.test(body), `the lesson should name its game; got: ${body.slice(0, 300)}`);
+    await page.screenshot({ path: join(SHOTS, 'lesson-prevent-desktop.png') });
+    for (const id of ['b6-m2-imbalance', 'b6-m2-exchange']) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      await noOverflow(page, `lesson ${id}`);
+    }
+    await page.goto(`${BASE}/#/practice/drill?themes=psac-exchange&concept=sacrifice.strategic-exchange&n=6`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]'); // the round mixes positions to solve and sacrifices to judge
+    const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(new RegExp('of 6').test(note) && !/Only \d+ verified positions/.test(note), 'the exchange-sacrifice round of the second lesson should be full');
   });
 
   await test('deep calculation drill: the stored line is played to its end, and the answer gives the line, the second choice and both scores', desktop, true, async (page) => {
@@ -1855,8 +1905,8 @@ async function run() {
     await page.screenshot({ path: join(SHOTS, 'practice-which-first-desktop.png') });
   });
 
-  await test('the two drills of the sixth stage on a phone: both open with full rounds, and nothing overflows', phone, true, async (page) => {
-    for (const [theme, concept, n] of [['deep', 'calc.deep', 6], ['first-move', 'planning.move-order', 8]] as const) {
+  await test('the three drills of the sixth stage on a phone: all open with full rounds, and nothing overflows', phone, true, async (page) => {
+    for (const [theme, concept, n] of [['deep', 'calc.deep', 6], ['first-move', 'planning.move-order', 8], ['prevent-plan', 'planning.prevent-plan', 8]] as const) {
       await page.goto(`${BASE}/#/practice/drill?themes=${theme}&concept=${concept}&n=${n}`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid=puzzle]');
       await page.waitForSelector('[data-testid=drill] [data-testid=board]');

@@ -326,7 +326,11 @@ export const MODULES: ModuleDef[] = [
     ch('Deep calculation and candidate prioritisation', 'Lines of five half-moves in which nothing is won before the end. An order for the candidates, the reply you would least like at each of his turns, and a rule for where a line may stop.', 'b6-m1-deep', ['calc.deep']),
     ch('Move-order subtleties', 'Two quiet moves that belong to one plan. Which is played first is decided by what the opponent can do in between.', 'b6-m1-first', ['planning.move-order']),
   ]),
-  m('b6-m2', 6, 2, 'Imbalance and transformation', 'Unequal material, breaks that are not obvious, and weaknesses made to order.', outline(['Complex imbalances and non-obvious breaks', 'Strategic exchange sacrifices and transformations', 'Provoking weaknesses; preventing plans'])),
+  m('b6-m2', 6, 2, 'Imbalance and transformation', 'Unequal material, breaks that are not obvious, and weaknesses made to order.', [
+    ch('Complex imbalances and non-obvious breaks', 'A pawn won on one wing against a break on the other: where the game will be decided, which pieces are there, and the second break when the first is stopped. Botvinnik–Capablanca, 1938.', 'b6-m2-imbalance', ['imbalance.wings']),
+    ch('Strategic exchange sacrifices and transformations', 'A rook for a bishop with no attack in sight, for one square and two pieces that cannot move; and the moment the material comes back. Kasparov–Shirov, 1994.', 'b6-m2-exchange', ['sacrifice.strategic-exchange']),
+    ch('Provoking weaknesses; preventing plans', 'The opponent’s one idea stopped before it starts, a pawn made to move, and a king walked across the board before the position is opened. Petrosian–Unzicker, 1960.', 'b6-m2-prevent', ['planning.prevent-plan']),
+  ]),
   m('b6-m3', 6, 3, 'Analysis and preparation', 'Model games, a repertoire, and playing worse positions well.', outline(['Model-game analysis', 'Repertoire construction', 'Practical play in inferior positions', 'Tournament preparation and self-analysis'])),
   m('b7-m1', 7, 1, 'Master refinement', 'An analytical partnership.', outline(['Theoretical and practical preparation', 'Strategic innovation', 'Compensation without recovery', 'Rare endgame structures', 'Engine-assisted investigation', 'Microscopic advantages', 'Model-game comparison', 'Personal biases', 'Opponent-specific preparation', 'Tournament psychology', 'Structured self-coaching'])),
 ];

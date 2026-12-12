@@ -112,7 +112,7 @@ describe('the first module of the 2000–2200 stage: calculation at depth', () =
     expect(BANDS.find((b) => b.id === 6)!.status).toBe('partial');
     expect(BANDS.find((b) => b.id === 7)!.status).toBe('outlined');
     expect(MODULES.filter((m) => m.band === 6).map((m) => m.id)).toEqual(['b6-m1', 'b6-m2', 'b6-m3']);
-    for (const m of MODULES.filter((x) => x.band === 6 && x.id !== 'b6-m1')) expect(m.chapters.every((c) => !c.lessonId), m.id).toBe(true);
+    expect(MODULES.find((x) => x.id === 'b6-m3')!.chapters.every((c) => !c.lessonId)).toBe(true);
     expect(MODULES.filter((m) => m.band === 6).flatMap((m) => m.chapters)).toHaveLength(9);
   });
   it('each lesson introduces an idea of the sixth stage and practises it on its own set', () => {
