@@ -3,8 +3,8 @@ import type { BandDef, ModuleDef } from './schema';
 /**
  * The seven rating bands. Ranges are pedagogical milestones, not promised ratings.
  * Bands 1 to 6 are fully authored: every chapter has a lesson, and each band ends in a stage check.
- * Band 7 is defined (prerequisites, objectives, competencies, module and chapter outlines) and marked "outlined"
- * until its lessons are written.
+ * Band 7 is partly written: its first module ("Evaluation at the margin") has its three lessons, and the other two
+ * modules are outlines (prerequisites, objectives, competencies and chapter titles) until their lessons are written.
  */
 export const BANDS: BandDef[] = [
   {
@@ -88,7 +88,7 @@ export const BANDS: BandDef[] = [
     assessment: ['Model-game analysis', 'Self-annotated tournament games'], competencies: ['Exploits small inaccuracies', 'Prepares and analyses independently'],
   },
   {
-    id: 7, range: '2200 → 2400+', from: 2200, to: 2400, title: 'Master-level refinement', status: 'outlined',
+    id: 7, range: '2200 → 2400+', from: 2200, to: 2400, title: 'Master-level refinement', status: 'partial',
     tagline: 'From guided education to analytical partnership: preparation, innovation and structured self-coaching.',
     prerequisites: ['Band 6 competencies'],
     objectives: ['Prepare openings theoretically and practically', 'Evaluate compensation without material recovery', 'Investigate with the engine rather than obey it', 'Identify personal strategic biases'],
@@ -336,5 +336,11 @@ export const MODULES: ModuleDef[] = [
     ch('Practical play in inferior positions', 'Three questions when you stand worse: what am I worse by, what must I not allow, and does this exchange remove his advantage or my chances.', 'b6-m3-inferior', ['practical.inferior']),
     ch('Tournament preparation and self-analysis', 'Your own games by hand before the engine, a name for every costly move, a count of the names, and a short plan made from the count.', 'b6-m3-self', ['analysis.self']),
   ]),
-  m('b7-m1', 7, 1, 'Master refinement', 'An analytical partnership.', outline(['Theoretical and practical preparation', 'Strategic innovation', 'Compensation without recovery', 'Rare endgame structures', 'Engine-assisted investigation', 'Microscopic advantages', 'Model-game comparison', 'Personal biases', 'Opponent-specific preparation', 'Tournament psychology', 'Structured self-coaching'])),
+  m('b7-m1', 7, 1, 'Evaluation at the margin', 'Judge what the count of the pieces does not show: material that never comes back, an edge too small to win by itself, and two games from one position.', [
+    ch('Compensation without recovery', 'Material that does not come back and does not need to. Two counts, and both sides of one world championship game.', 'b7-m1-compensation', ['evaluation.unrecovered']),
+    ch('Microscopic advantages', 'An edge too small to win by itself, kept for fifty moves until the defender made one inexact move. Carlsen against Karjakin, New York 2016.', 'b7-m1-edge', ['evaluation.small-edge']),
+    ch('Model-game comparison', 'Games three and five of one world championship match, from one position: what changed, who changed it, and where each game was decided.', 'b7-m1-compare', ['analysis.compare-games']),
+  ]),
+  m('b7-m2', 7, 2, 'Working with the engine', 'Investigate with the engine rather than obey it.', outline(['Engine-assisted investigation', 'Strategic innovation', 'Rare endgame structures'])),
+  m('b7-m3', 7, 3, 'Coaching yourself', 'Preparation, self-knowledge and a routine you can keep.', outline(['Theoretical and practical preparation', 'Opponent-specific preparation', 'Personal biases', 'Tournament psychology', 'Structured self-coaching'])),
 ];

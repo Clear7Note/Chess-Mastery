@@ -113,7 +113,7 @@ export function HomePage() {
         <div className="row" style={{ gap: 18 }}>
           <span className="small"><span className={`status-dot ${engine}`} /> Engine (Stockfish, in your browser): {engine === 'ready' ? 'ready' : engine === 'failed' ? 'failed to load' : engine === 'loading' ? 'loading' : 'loads when first needed'}</span>
           <span className="small"><span className={`status-dot ${coach.health?.tutor.configured ? 'ready' : coach.checked ? 'failed' : 'loading'}`} /> AI coach: {coach.health?.tutor.configured ? `connected (${coach.health.tutor.model})` : coach.checked ? <>not configured. <Link to="/coach">Set it up</Link></> : 'checking'}</span>
-          <span className="small muted">{LESSONS.length} lessons available · {MODULES.filter((m) => m.band > 1).length} later modules outlined, not yet written</span>
+          <span className="small muted">{LESSONS.length} lessons available{(() => { const o = MODULES.filter((m) => !m.chapters.some((c) => c.lessonId)).length; return o ? ` · ${o} later ${o === 1 ? 'module' : 'modules'} outlined, not yet written` : ''; })()}</span>
         </div>
       </div>
     </div>

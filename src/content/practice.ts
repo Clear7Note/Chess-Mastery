@@ -13,6 +13,7 @@ import turning from './data/turning.generated.json';
 import transposition from './data/transposition.generated.json';
 import inferior from './data/inferior.generated.json';
 import resist from './data/resist.generated.json';
+import margin from './data/margin.generated.json';
 import { MOTIF_LABEL } from '../chess/motifs';
 import { ADVANCED_MOTIFS, ADVANCED_MOTIF_LABEL } from '../chess/motifs2';
 import { THEME_CONCEPT } from './concepts';
@@ -62,7 +63,9 @@ export interface Puzzle {
    *   stands out at depths 18 and 20, the mover has one good move at each turn for three moves or more, and no material
    *   is won before the third. `alt` is the second choice, `missed` the depths at which a short search chose another move.
    */
-  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock' | 'deep' | 'first' | 'prevent';
+  kind?: 'positional' | 'defence' | 'attack' | 'momentum' | 'plan' | 'adv' | 'psac' | 'hold' | 'unbal' | 'master' | 'expert' | 'clock' | 'deep' | 'first' | 'prevent' | 'margin';
+  /** margin, theme kept-comp only: points of material the mover is still behind at the end of the engine's line (`deficit` is the number in the position) */
+  deficitEnd?: number;
   /** prevent only */
   want?: string; wantLine?: string[]; wantGain?: number; gone?: boolean; drop?: number;
   /** deep only */
@@ -676,6 +679,30 @@ export function pickWorseTrades(o: { n: number; seen?: Seen; exclude?: Set<strin
   return balanced(pool.filter((t) => t.verdict === 'trade'), pool.filter((t) => t.verdict === 'keep'), o.n, o.seen, rand);
 }
 
+// ---- evaluation at the margin (2200-2400+, first module) ----
+/**
+ * The two drills of "Evaluation at the margin" (scripts/add-margin-practice.ts). In both, the engine's first choice is the
+ * same at depths 16 and 18 and neither takes nor checks. `small-edge`: no queens, a rook or two minor pieces at least on each side, material level in the position and at
+ * the end of the engine's line, the mover 0.3 to 1.5 pawns better after the move, every other move 0.4 or more worse and
+ * leaving 0.5 or less. `kept-comp`: the mover a pawn or more behind for six half-moves and behind by at least as much at the end of the
+ * engine's line, each side with pieces worth ten points or more besides pawns, between 0.3 worse and 1.5 better after the move, every other move 0.6 or more worse.
+ */
+const MARGIN_SET: Puzzle[] = (margin as unknown as { note: string; items: Puzzle[] }).items;
+export const EDGE_THEME = 'small-edge';
+export const COMP_KEPT_THEME = 'kept-comp';
+export const EDGE_SET: Puzzle[] = MARGIN_SET.filter((p) => p.themes[0] === EDGE_THEME);
+export const COMP_KEPT_SET: Puzzle[] = MARGIN_SET.filter((p) => p.themes[0] === COMP_KEPT_THEME);
+export const EDGE_LABEL = 'A small edge: the one move that keeps it';
+export const EDGE_BLURB = 'No queens, level material, and you are a little better: between a third of a pawn and a pawn and a half on the engine’s count. One quiet move keeps that. Every other move gives up 0.4 of a pawn or more.';
+export const COMP_KEPT_LABEL = 'Material down: keep the compensation';
+export const COMP_KEPT_BLURB = 'You are a pawn or more behind and have been for several moves, and the engine does not count you worse for it by more than a third of a pawn. One quiet move keeps it so, and the material does not come back in the line that follows.';
+export function pickEdge(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: EDGE_SET, rating: 2300, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+export function pickCompKept(o: { n: number; seen?: Seen; exclude?: Set<string>; rand?: () => number }): Puzzle[] {
+  return pickPuzzles({ n: o.n, pool: COMP_KEPT_SET, rating: 2300, seen: o.seen, exclude: o.exclude, rand: o.rand });
+}
+
 // ---- preparation and technique: where the clock goes ----
 /**
  * The positions of the fourth-stage drill "one move, or several?" (the `crit` set), used differently: the learner plays a
@@ -704,7 +731,7 @@ export const STRUCTURE_NAME: Record<StructureId, string> = { iqp: 'isolated quee
 export const THEME_LABEL: Record<string, string> = {
   ...ADV_LABEL, ...PSAC_LABEL, ...PRAC_LABEL, ...MASTER_LABEL, ...EXPERT_LABEL, master: 'The master’s move', hold: 'Keep the advantage', unbalanced: 'Unlike material', 'pawn-sac': 'Pawn sacrifice', 'exchange-sac': 'Exchange sacrifice', ...CALC_LABEL, ...STRATEGY_LABEL, ...EVAL_LABEL, ...FORM_LABEL, 'keep-initiative': 'Keep the initiative', ...ATTACK_LABEL, ...Object.fromEntries(DEFENCE_METHODS.map((m) => [`defend-${m}`, METHOD_NAME[m]])), ...DEFEND_LABEL,
   ...MOTIF_LABEL, ...ADVANCED_MOTIF_LABEL, ...POSITIONAL_LABEL, 'opening-principles': 'Opening principles', quiet: 'No tactic: find a sound move', [BLUNDER_CHECK_THEME]: 'Is this move safe?',
-  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [TURN_THEME]: TURN_LABEL, [TRANSPOSE_THEME]: TRANSPOSE_LABEL, [RESIST_THEME]: RESIST_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
+  [CLOCK_THEME]: CLOCK_LABEL, [DEEP_THEME]: DEEP_LABEL, [FIRST_THEME]: FIRST_LABEL, [PREVENT_THEME]: PREVENT_LABEL, [TURN_THEME]: TURN_LABEL, [TRANSPOSE_THEME]: TRANSPOSE_LABEL, [RESIST_THEME]: RESIST_LABEL, [EDGE_THEME]: EDGE_LABEL, [COMP_KEPT_THEME]: COMP_KEPT_LABEL, [DETECT_THEME]: 'Tactic or no tactic?', [TRADE_THEME]: 'Trade or keep?', [TRADE_UNEVEN_THEME]: 'Trade or keep, when material is uneven', [PAWN_MOVE_THEME]: 'Is this pawn move safe?',
 };
 /** not a set of positions: "play the study line of this opening from memory", which lives in the Opening Academy */
 export const OPENING_LINE_PREFIX = 'opening-line:';
@@ -771,7 +798,7 @@ export function pickPawnMoves(o: { n: number; seen?: Seen; exclude?: Set<string>
   const pool = PAWN_MOVES.filter((t) => !o.exclude?.has(t.id));
   return balanced(pool.filter((t) => t.safe), pool.filter((t) => !t.safe), o.n, o.seen, rand);
 }
-export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? RESIST_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id) ?? PREVENT_SET.find((p) => p.id === id);
+export const puzzleById = (id: string) => PUZZLES.find((p) => p.id === id) ?? POSITIONAL.find((p) => p.id === id) ?? DEFENCE.find((p) => p.id === id) ?? MASTER.find((p) => p.id === id) ?? EXPERT.find((p) => p.id === id) ?? DEFEND.find((p) => p.id === id) ?? CLOCK.find((p) => p.id === id) ?? DEEP_SET.find((p) => p.id === id) ?? RESIST_SET.find((p) => p.id === id) ?? MARGIN_SET.find((p) => p.id === id) ?? FIRST_SET.find((p) => p.id === id) ?? PREVENT_SET.find((p) => p.id === id);
 
 // ---- calculation drills (stage 3) ----
 const shapes = new Map<string, PuzzleShape>();

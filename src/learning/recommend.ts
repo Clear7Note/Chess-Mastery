@@ -112,6 +112,8 @@ export const CONCEPT_THEMES: Record<string, string[]> = {
   'calc.move-order': ['expert-order'], 'defence.resource': ['expert-resource'], 'evaluation.difference': ['expert-retake'], 'practical.tension': ['expert-tension'], 'practical.small-edge': ['expert-swap'], 'practical.clock': ['clock'], 'calc.deep': ['deep'], 'planning.move-order': ['first-move'],
   // stage 6 imbalance and transformation: the new drill on preventing plans; the first two lessons practise on the stage-4 sacrifice drills that fit them
   'planning.prevent-plan': ['prevent-plan'], 'imbalance.wings': ['psac-pawn'], 'sacrifice.strategic-exchange': ['psac-exchange'],
+  // stage 7 evaluation at the margin: two new drills; the comparison lesson practises on the turning-move drill of stage 6
+  'evaluation.unrecovered': ['kept-comp'], 'evaluation.small-edge': ['small-edge'], 'analysis.compare-games': ['turning-point'],
   'analysis.model-game': ['turning-point'], 'opening.repertoire': ['transposition'], 'practical.inferior': ['worse-resist'], 'analysis.self': ['turning-point'],
   'practical.plans': ['prac-asks'], 'practical.unclear': ['prac-unbal'], 'practical.convert': ['prac-cash'], 'practical.maintain': ['prac-hold'], 'practical.complicate': ['prac-problems'], 'practical.critical': ['prac-critical'],
   'sacrifice.pawn-activity': ['psac-pawn'], 'sacrifice.exchange': ['psac-exchange'], 'sacrifice.judgement': ['psac-sound'], 'sacrifice.initiative': ['psac-initiative'], 'sacrifice.long-term': ['psac-lasting'], 'sacrifice.restricted': ['psac-restricted'],

@@ -58,11 +58,22 @@ const FOLLOWS: [lesson: string, game: string, from: number, to: number][] = [
   ['b6-m3-model', 'carlsen-anand-2013-5', 1, 8],
   ['b6-m3-model', 'carlsen-anand-2013-5', 10, 11],
   ['b6-m3-model', 'carlsen-anand-2013-5', 13, 18],
+  ['b7-m1-compensation', 'kramnik-anand-2008-3', 1, 7],
+  ['b7-m1-compensation', 'kramnik-anand-2008-3', 9, 9],
+  ['b7-m1-compensation', 'kramnik-anand-2008-3', 11, 11],
+  ['b7-m1-compensation', 'kramnik-anand-2008-3', 13, 13],
+  ['b7-m1-compensation', 'kramnik-anand-2008-3', 15, 18],
+  ['b7-m1-edge', 'carlsen-karjakin-2016-10', 1, 1],
+  ['b7-m1-edge', 'carlsen-karjakin-2016-10', 5, 8],
+  ['b7-m1-edge', 'carlsen-karjakin-2016-10', 10, 23],
+  ['b7-m1-compare', 'kramnik-anand-2008-5', 1, 4],
+  ['b7-m1-compare', 'kramnik-anand-2008-5', 6, 8],
+  ['b7-m1-compare', 'kramnik-anand-2008-5', 10, 17],
 ];
 
 describe('published game scores', () => {
   it('are legal from the first move to the last, and each names its source', () => {
-    expect(GAMES).toHaveLength(25);
+    expect(GAMES).toHaveLength(28);
     for (const g of GAMES) {
       const c = new Chess(); for (const m of sanList(g.moves)) c.move(m); // an illegal move throws
       expect(g.source, g.id).toMatch(/^https:\/\//);

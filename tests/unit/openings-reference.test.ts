@@ -124,6 +124,6 @@ describe('the recorded comparison', () => {
   });
   it('covers every stage that has lessons', () => {
     const bands = new Set(Object.values(current.lessonLines).flatMap((c) => c.lessons.map((id) => id.slice(0, 2))));
-    expect([...bands].sort()).toEqual(['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+    expect([...bands].sort()).toEqual(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7']);
   });
 });

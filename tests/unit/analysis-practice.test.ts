@@ -151,7 +151,7 @@ describe('the third module of the 2000–2200 stage: analysis and preparation', 
     expect(lessons.map((l) => l.prerequisites)).toEqual([['b6-m2-prevent'], ['b6-m3-model'], ['b6-m3-repertoire'], ['b6-m3-inferior']]);
     for (const [i, c] of mod.chapters.entries()) expect(c.concepts, c.title).toEqual([lessons[i].concepts[0]]);
     expect(BANDS.find((b) => b.id === 6)!.status).toBe('available');
-    expect(BANDS.find((b) => b.id === 7)!.status).toBe('outlined');
+    expect(BANDS.find((b) => b.id === 7)!.status).toBe('partial');
     expect(MODULES.filter((m) => m.band === 6).flatMap((m) => m.chapters).every((c) => !!c.lessonId)).toBe(true);
   });
   it('each lesson introduces an idea of the sixth stage and practises on a drill whose note says where its positions come from', () => {

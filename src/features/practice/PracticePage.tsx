@@ -21,6 +21,7 @@ import { TemptItem } from './advancedItems';
 import { PsacItem, ShutItem } from './sacrificeItems';
 import { AsksItem, CashItem, CritItem } from './practicalItems';
 import { TransposeItem, TurnItem } from './analysisItems';
+import { COMP_KEPT_BLURB, COMP_KEPT_LABEL, COMP_KEPT_SET, COMP_KEPT_THEME, EDGE_BLURB, EDGE_LABEL, EDGE_SET, EDGE_THEME, pickCompKept, pickEdge } from '../../content/practice';
 import { RESIST_BLURB, RESIST_LABEL, RESIST_SET, RESIST_THEME, TRANSPOSE_BLURB, TRANSPOSE_LABEL, TRANSPOSE_SET, TRANSPOSE_THEME, TURN_BLURB, TURN_LABEL, TURN_SET, TURN_THEME, WORSE_TRADES, pickResist, pickTranspose, pickTurn, pickWorseTrades, type TransposeQuestion, type TurnStretch } from '../../content/practice';
 import { MASTER_BLURB, MASTER_DRILLS, MASTER_LABEL, isMasterDrill, masterGameCount, masterGamesText, masterPool, masterPoolSize, masterWhere, type MasterDrill } from '../../content/practice';
 import { EXPERT, EXPERT_BLURB, EXPERT_DRILLS, EXPERT_LABEL, expertPoolSize, expertSides, isExpertDrill, pickExpert, type ExpertDrill } from '../../content/practice';
@@ -303,6 +304,18 @@ function resistItems(n: number, concept: string, source: EvidenceSource, o: { se
   find.forEach((it, i) => { out.push(it); if (i % 3 === 2 && d < decisions.length) out.push(decisions[d++]); });
   return [...out, ...decisions.slice(d)];
 }
+const EDGE_NOTE = 'Every position is from a new game the engine played against itself. There are no queens, each side has a rook or two minor pieces at least, material is level by the usual count in the position and again at the end of the engine’s line, and the engine’s first choice, the same at depths 16 and 18, neither takes nor checks. After it you are between 0.3 and 1.5 pawns better; every other move is 0.4 of a pawn or more worse and leaves 0.5 or less. An edge of this size is not a won game, and the drill does not say it is. Ratings are given by rule, not measured.';
+const COMP_KEPT_NOTE = 'Every position is from a new game the engine played against itself, a third of them started from an opening in which a pawn is given for a long time. You have been a pawn or more behind by the usual count for the last six half-moves, and at the end of the engine’s line you are behind by at least as much: none of it has come back. Each side still has pieces worth ten points or more besides pawns, so none of these is a simple ending that is a known draw a pawn down. Its first choice, the same at depths 16 and 18, neither takes nor checks; after it the engine has you between 0.3 of a pawn worse and 1.5 better, and every other move is 0.6 of a pawn or more worse. What the compensation consists of is for you to name: the program does not say. Ratings are given by rule, not measured.';
+/** positions of the two drills of the first module of the 2200–2400+ stage */
+function edgeItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickEdge({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: 'No queens, and material is level. You are a little better, and one quiet move keeps it: every other move gives up 0.4 of a pawn or more. Find it.' }));
+}
+function compKeptItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
+  return pickCompKept({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: p.rating, puzzle: p,
+    prompt: `You are ${materialWords(p.deficit ?? 1)} behind and have been for several moves. With the right move the engine has ${(p.score ?? 0) >= 15 ? `you better by about ${((p.score ?? 0) / 100).toFixed(1)} pawns all the same` : (p.score ?? 0) <= -15 ? `you worse by only about ${(Math.abs(p.score ?? 0) / 100).toFixed(1)}` : 'the game level'}. Do not look for a way to win the material back: there is none in its line. One quiet move keeps the compensation. Find it.` }));
+}
+const materialWords = (d: number) => (d === 1 ? 'a pawn' : d === 2 ? 'two points of material (the exchange, or two pawns)' : `${d} points of material`);
 /** positions with a running clock, half routine and half critical */
 function clockItems(n: number, concept: string, source: EvidenceSource, o: { seen: ReturnType<typeof useLearner.getState>['items']; exclude?: Set<string> }): Item[] {
   return pickClock({ n, seen: o.seen, exclude: o.exclude }).map((p): Item => ({ key: p.id, kind: 'puzzle', concept, unfamiliar: !o.seen[p.id], showTheme: false, source, difficulty: 1850, puzzle: p, prompt: 'A clock is running. Decide first what this position deserves, then play your move.' }));
@@ -464,6 +477,14 @@ function buildSession(q: URLSearchParams, s: ReturnType<typeof useLearner.getSta
     if (themes.includes(TRANSPOSE_THEME)) {
       const items = transposeItems(n, concept && bankCovers(concept, TRANSPOSE_THEME) ? concept : 'opening.repertoire', 'practice', { seen });
       return { title: TRANSPOSE_LABEL, items, note: TRANSPOSE_NOTE };
+    }
+    if (themes.includes(EDGE_THEME)) {
+      const items = edgeItems(n, concept && bankCovers(concept, EDGE_THEME) ? concept : 'evaluation.small-edge', 'practice', { seen });
+      return { title: EDGE_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${EDGE_NOTE}` };
+    }
+    if (themes.includes(COMP_KEPT_THEME)) {
+      const items = compKeptItems(n, concept && bankCovers(concept, COMP_KEPT_THEME) ? concept : 'evaluation.unrecovered', 'practice', { seen });
+      return { title: COMP_KEPT_LABEL, items, note: `${items.length < n ? `Only ${items.length} verified positions exist for this drill so far. ` : ''}${COMP_KEPT_NOTE}` };
     }
     if (themes.includes(RESIST_THEME)) {
       const items = resistItems(n, concept && bankCovers(concept, RESIST_THEME) ? concept : 'practical.inferior', 'practice', { seen });
@@ -1084,6 +1105,24 @@ function Hub() {
             <p>{RESIST_BLURB}</p>
             <p className="tiny muted">{RESIST_SET.length} positions to find · {WORSE_TRADES.length} exchange decisions, keeping the pieces right in {WORSE_TRADES.filter((t) => t.verdict === 'keep').length}</p>
             {(() => { const m = conceptMastery('practical.inferior', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+        </div>
+      </>)}
+      {(EDGE_SET.length >= 8 || COMP_KEPT_SET.length >= 8) && (<>
+        <h2>Master-level refinement</h2>
+        <p className="muted">The drills of the 2200–2400+ stage, of which the first module is written: evaluation at the margin. The positions are from new games the engine played against itself and have not been used in an earlier stage.</p>
+        <div className="grid cols-4" style={{ marginBottom: 22 }} data-testid="elite-themes">
+          {COMP_KEPT_SET.length >= 8 && <Link to={`/practice/drill?themes=${COMP_KEPT_THEME}&concept=evaluation.unrecovered&n=8`} className="tile" data-testid="theme-kept-comp">
+            <h3>{COMP_KEPT_LABEL}</h3>
+            <p>{COMP_KEPT_BLURB}</p>
+            <p className="tiny muted">{COMP_KEPT_SET.length} positions · a pawn behind in {COMP_KEPT_SET.filter((p) => p.deficit === 1).length}, more in {COMP_KEPT_SET.filter((p) => (p.deficit ?? 0) > 1).length}</p>
+            {(() => { const m = conceptMastery('evaluation.unrecovered', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
+          </Link>}
+          {EDGE_SET.length >= 8 && <Link to={`/practice/drill?themes=${EDGE_THEME}&concept=evaluation.small-edge&n=8`} className="tile" data-testid="theme-small-edge">
+            <h3>{EDGE_LABEL}</h3>
+            <p>{EDGE_BLURB}</p>
+            <p className="tiny muted">{EDGE_SET.length} positions</p>
+            {(() => { const m = conceptMastery('evaluation.small-edge', s.evidence); return <span className={`chip ${m.level === 'mastered' || m.level === 'proficient' ? 'good' : m.level === 'unseen' ? '' : 'key'}`}>{LEVEL_LABEL[m.level]}</span>; })()}
           </Link>}
         </div>
       </>)}

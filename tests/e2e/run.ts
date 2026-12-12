@@ -177,8 +177,8 @@ async function run() {
     const crit = await check.locator('li').count();
     assert(crit === 6, `band 2 should list six criteria (four general, opening lines, endgame positions), found ${crit}`);
     assert(/opening lines/.test((await check.textContent()) ?? '') && /0\/21/.test((await check.textContent()) ?? ''), 'band 2 criteria should count opening lines and the twenty-one endgame positions');
-    const outline = page.locator('[data-testid=band-7]');
-    assert(!(await outline.locator('a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
+    const last = page.locator('[data-testid=band-7]');
+    assert(!(await last.locator('a[href*="#/lesson/b7-m2-"], a[href*="#/lesson/b7-m3-"]').count()), 'the outlined modules of the last band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-band2-desktop.png') });
     await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
     const tiles = await page.locator('[data-testid=lessons-band-2] a[href*="#/lesson/b2-m1-"]').count();
@@ -1550,7 +1550,7 @@ async function run() {
     assert((await band.locator('a[href*="#/lesson/b5-m2-"]').count()) === 5, 'the second module of band 5 has five lessons');
     assert((await band.locator('a[href*="#/lesson/b5-m3-"]').count()) === 4, 'the third module of band 5 has four lessons');
     assert((await band.locator('a[href*="#/lesson/b5-"]').count()) === 17, 'band 5 has seventeen lessons');
-    assert(!(await page.locator('[data-testid=band-7] a[href*="#/lesson/"]').count()), 'an outlined band must not link to lessons');
+    assert(!(await page.locator('[data-testid=band-7] a[href*="#/lesson/b7-m2-"], [data-testid=band-7] a[href*="#/lesson/b7-m3-"]').count()), 'the outlined modules of the last band must not link to lessons');
     await page.screenshot({ path: join(SHOTS, 'path-stage-5-desktop.png') });
     for (const [id, title] of MASTER_LESSONS) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -1792,7 +1792,7 @@ async function run() {
     assert((await band.locator('a[href*="#/lesson/b6-m3-"]').count()) === 4, 'the third module of band 6 has four lessons');
     assert((await band.locator('a[href*="#/lesson/b6-"]').count()) === 9, 'band 6 has nine lessons');
     const seventh = page.locator('[data-testid=band-7]');
-    assert(!(await seventh.locator('a[href*="#/lesson/"]').count()) && !(await seventh.locator('[data-testid=stage-check]').count()), 'the outlined seventh band links to no lessons and has no stage check');
+    assert(!(await seventh.locator('a[href*="#/lesson/b7-m2-"], a[href*="#/lesson/b7-m3-"]').count()) && !(await seventh.locator('[data-testid=stage-check]').count()), 'the partly written seventh band links to no lessons in its outlined modules and has no stage check yet');
     await page.screenshot({ path: join(SHOTS, 'path-stage-6-desktop.png') });
     for (const [id, title] of [['b6-m2-imbalance', 'a pawn on one wing, a break on the other'], ['b6-m2-exchange', 'The strategic exchange sacrifice'], ['b6-m2-prevent', 'Preventing plans and provoking weaknesses'], ['b6-m1-deep', 'see the line to its end'], ['b6-m1-first', 'which move first?']] as const) {
       await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
@@ -2086,6 +2086,116 @@ async function run() {
     assert(/of 20/.test(text), `the stage-6 check should have twenty questions; page says: ${text.slice(0, 160)}`);
     assert(/two turning moves to find, two openings to name after a transposition, and two worse positions to hold/.test(text), 'the note should say what is asked');
     await page.screenshot({ path: join(SHOTS, 'stage-check-6-desktop.png') });
+  });
+
+  interface MarginEntry { id: string; fen: string; solution: string[]; themes: string[]; score: number; altScore: number; gap: number; line: string[]; deficit?: number; deficitEnd?: number }
+  const marginBank = () => (JSON.parse(readFileSync(join(root, 'src', 'content', 'data', 'margin.generated.json'), 'utf8')) as { items: MarginEntry[] }).items;
+
+  await test('seventh stage: partly written; the three lessons of its first module open from the path, the other two modules are outlines, and the practice page lists the two new drills with their counts', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/path`, { waitUntil: 'networkidle' });
+    const band = page.locator('[data-testid=band-7]');
+    await band.scrollIntoViewIfNeeded();
+    const toggle = band.locator('button[aria-expanded]').first();
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    const text = (await band.textContent()) ?? '';
+    assert(/Partly written · 1 of 3 modules/.test(text), `band 7 should be marked as partly written; got: ${text.slice(0, 200)}`);
+    assert((await band.locator('[data-testid=partial-note]').count()) === 1, 'band 7 should carry the partly-written note');
+    assert(!(await band.locator('[data-testid=stage-check]').count()), 'a partly written band has no stage check');
+    assert((await band.locator('a[href*="#/lesson/b7-m1-"]').count()) === 3, 'the first module of band 7 has three lessons');
+    assert((await band.locator('a[href*="#/lesson/"]').count()) === 3, 'only the first module of band 7 links to lessons');
+    assert(/Working with the engine/.test(text) && /Coaching yourself/.test(text) && /Engine-assisted investigation/.test(text), 'the two outlined modules should be listed with their chapters');
+    await page.screenshot({ path: join(SHOTS, 'path-stage-7-desktop.png') });
+    for (const [id, title, first] of [['b7-m1-compensation', 'Compensation that is never cashed in', /Three kinds of compensation/], ['b7-m1-edge', 'The microscopic advantage', /An edge that does not win/], ['b7-m1-compare', 'Comparing two model games', /What two games show that one does not/]] as const) {
+      await page.goto(`${BASE}/#/lesson/${id}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-testid=board]');
+      const body = (await page.locator('body').textContent()) ?? '';
+      assert(body.includes(title) && first.test(body), `${id} should open on its first step`);
+    }
+    await page.screenshot({ path: join(SHOTS, 'lesson-compare-games-desktop.png') });
+    await page.goto(`${BASE}/#/lessons`, { waitUntil: 'networkidle' });
+    assert((await page.locator('[data-testid=lessons-band-7] a[href*="#/lesson/b7-m1-"]').count()) === 3, 'the lessons page lists the three lessons of band 7');
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=elite-themes]').scrollIntoViewIfNeeded();
+    const bank = marginBank(); const edge = bank.filter((p) => p.themes[0] === 'small-edge'), comp = bank.filter((p) => p.themes[0] === 'kept-comp');
+    const eTile = (await page.locator('[data-testid=theme-small-edge]').textContent()) ?? '';
+    assert(new RegExp(`${edge.length} positions`).test(eTile), `the tile should give the size of the small-edge set; got: ${eTile.slice(0, 300)}`);
+    const cTile = (await page.locator('[data-testid=theme-kept-comp]').textContent()) ?? '';
+    assert(new RegExp(`${comp.length} positions · a pawn behind in ${comp.filter((p) => p.deficit === 1).length}, more in ${comp.filter((p) => (p.deficit ?? 0) > 1).length}`).test(cTile), `the tile should give the size of the compensation set; got: ${cTile.slice(0, 300)}`);
+    await page.screenshot({ path: join(SHOTS, 'practice-elite-drills-desktop.png') });
+  });
+
+  await test('a small edge: the question says what kind of position it is, and the answer gives the engine’s count, its line and what the second choice leaves', desktop, true, async (page) => {
+    const bank = marginBank().filter((p) => p.themes[0] === 'small-edge');
+    await page.goto(`${BASE}/#/practice/drill?themes=small-edge&concept=evaluation.small-edge&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry, `position ${id} is not in the small-edge set`);
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/of 8/.test(text) && !/Only \d+ verified/.test(text), 'the round should have eight positions');
+    assert(text.includes('No queens, and material is level. You are a little better, and one quiet move keeps it'), `the question should say what kind of position it is; got: ${text.slice(0, 300)}`);
+    assert(/between 0\.3 and 1\.5 pawns better/.test(text) && /An edge of this size is not a won game/.test(text) && /Ratings are given by rule, not measured/.test(text), 'the note should give the rules of the set and say that the edge is not a win');
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=margin-why]');
+    const why = (await page.locator('[data-testid=margin-why]').textContent()) ?? '';
+    assert((await page.locator('[data-testid=margin-why]').getAttribute('data-kind')) === 'small-edge', 'the answer should be the small-edge kind');
+    assert(why.includes(`better by about ${(entry.score / 100).toFixed(1)} pawns, with material level`), `the answer should give the engine’s count; got: ${why}`);
+    assert(/At the end of that line material is still level/.test(why) && /The second choice/.test(why) && /not a won game/.test(why), `the answer should give the line, the second choice and the caution; got: ${why}`);
+    const left = entry.altScore >= 15 ? `leaves about ${(entry.altScore / 100).toFixed(1)}` : entry.altScore <= -15 ? `leaves you about ${(Math.abs(entry.altScore) / 100).toFixed(1)} pawns worse` : 'leaves nothing';
+    assert(why.includes(left), `the answer should say what the second choice leaves (${left}); got: ${why}`);
+    await noOverflow(page, 'small-edge answer');
+    await page.screenshot({ path: join(SHOTS, 'practice-small-edge-desktop.png') });
+  });
+
+  await test('keep the compensation: the question says how much material is missing, and the answer says that it has not come back', desktop, true, async (page) => {
+    const bank = marginBank().filter((p) => p.themes[0] === 'kept-comp');
+    await page.goto(`${BASE}/#/practice/drill?themes=kept-comp&concept=evaluation.unrecovered&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+    const entry = bank.find((p) => p.id === id);
+    assert(entry, `position ${id} is not in the compensation set`);
+    const text = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+    assert(/of 8/.test(text) && !/Only \d+ verified/.test(text), 'the round should have eight positions');
+    const missing = entry.deficit === 1 ? 'a pawn' : entry.deficit === 2 ? 'two points of material (the exchange, or two pawns)' : `${entry.deficit} points of material`;
+    assert(text.includes(`You are ${missing} behind and have been for several moves. With the right move the engine has ${entry.score >= 15 ? `you better by about ${(entry.score / 100).toFixed(1)} pawns all the same` : entry.score <= -15 ? `you worse by only about ${(Math.abs(entry.score) / 100).toFixed(1)}` : 'the game level'}.`), `the question should say how much is missing (${missing}) and the engine’s count; got: ${text.slice(0, 300)}`);
+    assert(/Do not look for a way to win the material back/.test(text) && /What the compensation consists of is for you to name/.test(text) && /Ratings are given by rule, not measured/.test(text), 'the question and the note should say that the material stays missing and that the program names no reasons');
+    await waitFen(page, entry.fen);
+    const u = entry.solution[0];
+    await move(page, u.slice(0, 2), u.slice(2, 4));
+    await page.waitForSelector('[data-testid=margin-why]');
+    const why = (await page.locator('[data-testid=margin-why]').textContent()) ?? '';
+    assert((await page.locator('[data-testid=margin-why]').getAttribute('data-kind')) === 'kept-comp', 'the answer should be the compensation kind');
+    const has = entry.score >= 15 ? `better by about ${(entry.score / 100).toFixed(1)} pawns` : entry.score <= -15 ? `worse by about ${(Math.abs(entry.score) / 100).toFixed(1)} pawns` : 'level';
+    assert(why.includes(has), `the answer should give the engine’s count (${has}); got: ${why}`);
+    assert(why.includes(`you are still ${entry.deficitEnd === 1 ? 'a pawn' : `${entry.deficitEnd} points`} behind: the material has not come back`), `the answer should say that the material has not come back; got: ${why}`);
+    assert(why.includes(`is about ${(entry.gap / 100).toFixed(1)} pawns worse`) && /name it yourself/.test(why), `the answer should give the second choice and leave the reason to the learner; got: ${why}`);
+    await noOverflow(page, 'compensation answer');
+    await page.screenshot({ path: join(SHOTS, 'practice-kept-comp-desktop.png') });
+  });
+
+  await test('the two drills of the seventh stage on a phone: both open with full rounds, and neither the question nor the answer overflows', phone, true, async (page) => {
+    for (const [theme, concept] of [['small-edge', 'evaluation.small-edge'], ['kept-comp', 'evaluation.unrecovered']] as const) {
+      await page.goto(`${BASE}/#/practice/drill?themes=${theme}&concept=${concept}&n=8`, { waitUntil: 'networkidle' });
+      // the page before may still show the other drill for a moment: wait for a position of this one
+      await page.waitForSelector(`[data-testid=puzzle][data-puzzle-id^="${theme === 'small-edge' ? 'se' : 'kc'}-"]`);
+      await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+      const note = (await page.locator('[data-testid=drill]').textContent()) ?? '';
+      assert(!/Only \d+ verified/.test(note) && /of 8/.test(note), `${theme}: the round should be full`);
+      await noOverflow(page, `stage 7 drill ${theme}`);
+      const id = await page.locator('[data-testid=puzzle]').getAttribute('data-puzzle-id');
+      const p = marginBank().find((x) => x.id === id)!;
+      await waitFen(page, p.fen);
+      // under the long note the board starts below the fold of a phone: bring all of it on screen before tapping
+      await page.locator('[data-testid=drill] [data-testid=board]').evaluate((b) => b.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(150);
+      await move(page, p.solution[0].slice(0, 2), p.solution[0].slice(2, 4));
+      await page.waitForSelector('[data-testid=margin-why]');
+      await noOverflow(page, `stage 7 answer ${theme}`);
+      await page.locator('[data-testid=margin-why]').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(SHOTS, `practice-${theme}-mobile.png`) });
+    }
   });
 
   await test('game analysis: import a PGN and step through it', desktop, true, async (page) => {
@@ -2493,6 +2603,9 @@ async function run() {
     const rec = page.locator('a[href*="#/endgames/train/kp-technique"]');
     assert(await rec.count(), 'after the lesson, the home page should offer its endgame exercise');
     assert(/against the engine/.test((await rec.first().textContent()) ?? ''), 'the recommendation should say the positions are played out against the engine');
+    // the status line counts the modules that are still outlines (the last two of the seventh stage), not every module after the first stage
+    const home = (await page.locator('body').textContent()) ?? '';
+    assert(/\d+ lessons available · 2 later modules outlined, not yet written/.test(home), `the home page should count two outlined modules; got: ${(home.match(/\d+ lessons available[^.]{0,80}/) ?? [''])[0]}`);
   });
 
   await test('model game: step through with notes', desktop, true, async (page) => {

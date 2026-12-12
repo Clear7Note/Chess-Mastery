@@ -54,6 +54,12 @@ const sideName = (fen: string) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White'
  * Solve one practice position. The solution comes from engine search; a different move that the
  * engine rates as equally good is accepted rather than marked wrong.
  */
+/** the engine's count in words, from the mover's side: "leaves about 0.3", "leaves nothing", "leaves you about 0.4 worse" (or, with `has`, "better by about 0.4 pawns", "level", "worse by about 0.2 pawns") */
+function scoreWords(cp: number, has = false): string {
+  const x = (Math.abs(cp) / 100).toFixed(1);
+  if (has) return cp >= 15 ? `better by about ${x} pawns` : cp <= -15 ? `worse by about ${x} pawns` : 'level';
+  return cp >= 15 ? `leaves about ${x}` : cp <= -15 ? `leaves you about ${x} pawns worse` : 'leaves nothing';
+}
 export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, nextLabel = 'Next position' }: {
   puzzle: Puzzle; showTheme: boolean; prompt?: string; onResult: (r: ItemResult) => void; onNext: () => void; nextLabel?: string;
 }) {
@@ -186,6 +192,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const deep = puzzle.kind === 'deep';
   const first = puzzle.kind === 'first';
   const prevent = puzzle.kind === 'prevent';
+  /** the two drills of the first module of the 2200–2400+ stage: a small edge to keep, and compensation to keep */
+  const margin = puzzle.kind === 'margin';
+  const edge = margin && puzzle.themes[0] === 'small-edge';
+  const kept = margin && puzzle.themes[0] === 'kept-comp';
   const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const;
   const planPiece = plan ? ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const)[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p'] : '';
   const HOW: Record<NonNullable<Puzzle['how']>, string> = {
@@ -193,7 +203,15 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     king: 'The saving move is a **king move**: step out of the line of fire.', block: 'The saving move **blocks** the check: put a piece in the way.',
     quiet: 'The saving move is **quiet**: neither a check nor a capture. It defends, blocks or moves the piece in danger.',
   };
-  const hintTexts = resist ? [
+  const hintTexts = edge ? [
+    `Nothing is to be won here, and nothing is threatened that loses at once. Ask what ${solver === 'w' ? 'Black' : 'White'} would like to do with a free move to make the game level: an exchange, a pawn move that frees a piece, a square for the king. The move you want keeps that from working, or improves your worst piece first.`,
+    `The move is **quiet**: it neither takes nor checks. It is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : kept ? [
+    `Do not count the material again: it is not coming back. Name what you have for it (a lead in development, an open line, a king that cannot settle, a piece of his that is shut in) and ask which single move of ${solver === 'w' ? 'Black' : 'White'}’s would take that away.`,
+    `The move is **quiet**: it neither takes nor checks. It is made by a **${PIECE[new Chess(puzzle.fen).get(fromSq as Square)?.type ?? 'p']}**.`,
+    `The piece that moves stands on **${fromSq}** (marked on the board).`,
+  ] : resist ? [
     `Do not look for a win: there is none. Ask what ${solver === 'w' ? 'Black' : 'White'} would do with a free move, and which of your pieces could stop it or make it cost something.`,
     'The move is **quiet**: it neither takes nor checks, and the piece that moves was not under attack.',
     `The piece that moves stands on **${fromSq}** (marked on the board).`,
@@ -273,8 +291,8 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const threat = puzzle.threat ? uciLineToSan(passed, puzzle.threatLine ?? [puzzle.threat]) : [];
     return { name: METHOD_NAME[puzzle.method], text: describeDefence(puzzle.fen, puzzle.line, puzzle.method, puzzle.threat), passed, threat, line: uciLineToSan(puzzle.fen, puzzle.line.slice(0, 6)) };
   }, [done, defence, puzzle]);
-  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock || deep || first || prevent) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
-  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert || deep || first || prevent) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
+  const altLine = useMemo(() => ((defence || momentum || plan || adv || psac || hold || unbal || master || expert || clock || deep || first || prevent || margin) && done && puzzle.alt ? { sans: uciLineToSan(puzzle.fen, [puzzle.alt, ...(puzzle.altLine ?? [])]) } : null), [defence, momentum, plan, adv, psac, hold, unbal, done, puzzle]);
+  const momentumLine = useMemo(() => ((momentum || plan || psac || hold || unbal || master || expert || deep || first || prevent || margin) && done && puzzle.line ? uciLineToSan(puzzle.fen, puzzle.line) : null), [momentum, plan, psac, hold, unbal, done, puzzle]);
   // keep-the-advantage positions: what the opponent would play if the mover passed
   const holdThreat = useMemo(() => {
     if (!(hold && done && puzzle.threat)) return null;
@@ -424,6 +442,18 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
                   </p>
                 )}
                 {defence && altLine && <p className="small" style={{ margin: 0 }} data-testid="defence-why"><b>Why only this move:</b> the engine’s second choice, <span className="san">{altLine.sans[0]}</span>, is {(puzzle.gap ?? 0) >= 1500 ? 'lost by force' : `about ${((puzzle.gap ?? 200) / 100).toFixed(1)} pawns worse`}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. Every other move is worse still.</p>}
+                {edge && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="margin-why" data-kind="small-edge">
+                    <b>What the move keeps:</b> after it the engine has {solver === 'w' ? 'White' : 'Black'} better by about {((puzzle.score ?? 0) / 100).toFixed(1)} pawns, with material level{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. At the end of that line material is still level.
+                    {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, {scoreWords(puzzle.altScore ?? 0)}{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. An edge of this size is not a won game. It is the right to go on asking questions, and it lasts only while the moves are exact.
+                  </p>
+                )}
+                {kept && altLine && (
+                  <p className="small" style={{ margin: 0 }} data-testid="margin-why" data-kind="kept-comp">
+                    <b>What the move keeps:</b> you were {puzzle.deficit === 1 ? 'a pawn' : `${puzzle.deficit ?? 1} points of material`} behind, and after the move the engine has {solver === 'w' ? 'White' : 'Black'} {scoreWords(puzzle.score ?? 0, true)}{momentumLine && momentumLine.length > 1 ? <>: {formatLine(puzzle.fen, momentumLine)}</> : null}. At the end of that line you are still {puzzle.deficitEnd === 1 ? 'a pawn' : `${puzzle.deficitEnd ?? 1} points`} behind: the material has not come back, and the engine does not mind.
+                    {' '}The second choice, <span className="san">{altLine.sans[0]}</span>, is about {((puzzle.gap ?? 60) / 100).toFixed(1)} pawns worse{altLine.sans.length > 1 ? <>: {formatLine(puzzle.fen, altLine.sans)}</> : null}. What the compensation is made of, the program does not say: name it yourself before you go on.
+                  </p>
+                )}
                 {resist && <p className="small" style={{ margin: 0 }} data-testid="resist-why"><b>What the move was for:</b> after it the engine still has you about {(Math.abs(puzzle.score ?? 0) / 100).toFixed(1)} pawns worse. Nothing was won. The game goes on, and the opponent still has to win it.</p>}
                 {defendHow && (
                   <div className="small" data-testid="defence-how">
@@ -470,6 +500,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
               ? 'Position from a game the engine played against itself, started from an opening that reaches this structure. Stockfish searches at depth 12 and depth 16 agree on one move and rate every other move at least half a pawn worse; the move wins no material and does not answer a threat. The plans quoted are textbook generalities, and the engine’s reason for its move is not hand-explained.'
             : puzzle.kind === 'positional'
               ? 'Quiet position from a game simulated by the engine. Stockfish search rates one move clearly above the rest; the reason is not hand-explained, and it can be concrete as well as positional.'
+              : edge
+              ? 'Position from a game the engine played against itself. No queens; each side has a rook or two minor pieces at least; material level by the usual count here and at the end of the engine’s line. Stockfish searches at depths 16 and 18 agree on one move, which neither takes nor checks; after it the mover is between 0.3 and 1.5 pawns better, and every other move is 0.4 of a pawn or more worse and leaves 0.5 or less. Not hand-reviewed.'
+              : kept
+              ? 'Position from a game the engine played against itself. The mover has been a pawn or more behind for six half-moves and is behind by at least as much at the end of the engine’s line; each side has pieces worth ten points or more besides pawns. Stockfish searches at depths 16 and 18 agree on one move, which neither takes nor checks; after it the mover is between 0.3 of a pawn worse and 1.5 better, and every other move is 0.6 of a pawn or more worse. Not hand-reviewed.'
               : resist
               ? 'Position from a game the engine played against itself. Stockfish searches at depths 16 and 18 agree on one move, which neither takes nor checks; after it the mover is between 0.7 and 3.0 pawns worse, and every other move is a pawn and a half or more worse than that. Not hand-reviewed.'
               : defence && puzzle.method
