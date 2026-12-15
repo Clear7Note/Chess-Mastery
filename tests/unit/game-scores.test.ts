@@ -6,6 +6,7 @@ import { compileLesson } from '../../src/content/compile';
 import { ENDGAME_EXERCISES } from '../../src/content/endgames';
 import { LESSONS } from '../../src/content/index';
 import { MODEL_GAMES } from '../../src/content/modelGames';
+import { COURSE_GAMES } from '../../src/content/courseGames';
 
 /**
  * The classical games in the course against their published scores (tests/fixtures/games/published.json, each
@@ -94,6 +95,26 @@ describe('published game scores', () => {
       expect(g.source, g.id).toMatch(/^https:\/\//);
     }
     for (const id of ['opera', 'reti-tartakower', 'greco']) { const c = new Chess(); for (const m of sanList(GAMES.find((g) => g.id === id)!.moves)) c.move(m); expect(c.isCheckmate(), id).toBe(true); }
+  });
+  it('the list of master games on the Model Games page names the published games and exactly the lessons that follow them', () => {
+    const pairs = new Set(FOLLOWS.map(([l, g]) => `${l} ${g}`));
+    const listed = new Set<string>();
+    expect(new Set(COURSE_GAMES.map((g) => g.id)).size).toBe(COURSE_GAMES.length);
+    for (const cg of COURSE_GAMES) {
+      const g = GAMES.find((x) => x.id === cg.id);
+      expect(g, `${cg.id}: not in tests/fixtures/games/published.json`).toBeDefined();
+      expect([cg.white, cg.black], cg.id).toEqual([g!.white, g!.black]);
+      expect(g!.event.toLowerCase().startsWith(cg.event.toLowerCase()), `${cg.id}: "${cg.event}" should be how the published score names the event ("${g!.event.slice(0, 60)}")`).toBe(true);
+      expect(cg.event, cg.id).toContain(String(cg.year));
+      expect(cg.lessons.length, cg.id).toBeGreaterThan(0);
+      for (const l of cg.lessons) {
+        expect(LESSONS.some((x) => x.id === l), `${cg.id}: lesson ${l} does not exist`).toBe(true);
+        expect(pairs.has(`${l} ${cg.id}`), `${cg.id}: lesson ${l} is not checked against this game above`).toBe(true);
+        listed.add(`${l} ${cg.id}`);
+      }
+    }
+    expect([...pairs].filter((p) => !listed.has(p)), 'lessons that follow a published game but are missing from the list').toEqual([]);
+    expect(COURSE_GAMES.map((g) => g.year)).toEqual([...COURSE_GAMES.map((g) => g.year)].sort((a, b) => a - b));
   });
   it('the model games are the published scores, move for move', () => {
     for (const mg of MODEL_GAMES) {

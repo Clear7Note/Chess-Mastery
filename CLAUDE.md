@@ -18,6 +18,7 @@ npm test                    # unit tests (vitest), under a minute
 npm run validate:content    # replays every lesson and checks every claim with Stockfish; about 23 minutes on four cores; rewrites src/content/data/validation.json
 npm run -s validate:content -- --lesson b1-m3-forks   # one lesson, seconds
 npm run check:openings      # opening lines against the Lichess openings list; add -- --write after adding a line
+npm run check:opponents     # plays the Play and Learn opponents against each other; run it after changing src/features/play/personas.ts
 npm run build && npm run test:e2e -- --trace off      # browser tests on the production build, about ten minutes
 E2E_ONLY="step back|stage check" npm run test:e2e     # only the browser tests whose name contains one of the parts
 ```
@@ -45,6 +46,10 @@ E2E_ONLY="step back|stage check" npm run test:e2e     # only the browser tests w
 | `src/features/lesson/` | lesson player and one view per step kind |
 | `src/learning/` | learner store, mastery model, recommendations, leanings |
 | `src/ui/Replay.tsx` | the step-back bar every board uses once moves have been made on it |
+| `src/ui/ErrorBoundary.tsx`, `src/App.tsx` | the recovery panel around every page; routes, page titles, scroll to top on a new page |
+| `src/learning/backup.ts` | reading a backup file before an import, and the rule for the backup reminder |
+| `src/features/play/personas.ts` | the eight opponents of Play and Learn and how one chooses a move |
+| `src/content/courseGames.ts` | the published games the lessons teach from, as listed on the Model Games page |
 | `scripts/validate-content.ts` | the engine validator |
 | `scripts/add-*-practice.ts`, `scripts/authoring/` | builders that mine and verify practice positions; authoring tools |
 | `server/` | Express: coach endpoints, game import, static files |

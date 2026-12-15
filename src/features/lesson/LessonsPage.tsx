@@ -63,7 +63,12 @@ export function LessonsPage() {
           })}
         </div>
       ))}
-      <p className="muted small">{(() => { const o = BANDS.filter((b) => b.status === 'outlined'); return o.length ? `Stages ${o[0].id} to ${o[o.length - 1].id} are` : 'Later stages are'; })()} outlined on the <Link to="/path">learning path</Link>. Their lessons are not written yet.</p>
+      {(() => {
+        const o = BANDS.filter((b) => b.status === 'outlined');
+        return o.length
+          ? <p className="muted small">Stages {o[0].id} to {o[o.length - 1].id} are outlined on the <Link to="/path">learning path</Link>. Their lessons are not written yet.</p>
+          : <p className="muted small" data-testid="lessons-all-written">All {BANDS.length} stages are written. The <Link to="/path">learning path</Link> shows them in order, with what each stage asks of you before the next.</p>;
+      })()}
     </div>
   );
 }

@@ -87,7 +87,7 @@ async function run() {
   const health = await (await fetch(`${BASE}/api/health`)).json() as { tutor: { configured: boolean; reason?: string } };
   const browser = await chromium.launch({ executablePath: chromePath, args: ['--no-sandbox'] });
 
-  async function test(name: string, viewport: { width: number; height: number }, seeded: boolean, fn: (page: Page) => Promise<void>) {
+  async function test(name: string, viewport: { width: number; height: number }, seeded: boolean, fn: (page: Page, errors: string[]) => Promise<void>) {
     // E2E_ONLY="practice" runs the tests whose name contains that text; E2E_ONLY="progress|stage check" runs those that contain either
     if (process.env.E2E_ONLY && !process.env.E2E_ONLY.split('|').some((part) => part && name.includes(part))) return;
     const ctx = await browser.newContext({ viewport });
@@ -98,7 +98,7 @@ async function run() {
     if (seeded) await seedProfile(page);
     const t0 = Date.now();
     try {
-      await fn(page);
+      await fn(page, errors);
       assert(errors.length === 0, errors.join(' | '));
       results.push({ name, ok: true, ms: Date.now() - t0 });
     } catch (err) {
@@ -2661,6 +2661,272 @@ async function run() {
     await page.waitForSelector('[data-testid=replay]');
     await noOverflow(page, 'practice with a replay (phone)');
     await page.screenshot({ path: join(SHOTS, 'replay-practice-phone.png') });
+  });
+
+  await test('a new page opens at its top, and the browser tab names the page', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=hub-finder]');
+    assert((await page.title()) === 'Practice Arena · Chess Mastery', `the tab should name the practice page; got "${await page.title()}"`);
+    await page.evaluate(() => window.scrollTo(0, 2600));
+    await page.waitForTimeout(150);
+    assert((await page.evaluate(() => window.scrollY)) > 2000, 'the practice page should be long enough to scroll');
+    await page.locator('nav.nav a', { hasText: 'Lessons' }).first().click();
+    await page.waitForSelector('[data-testid=lessons-all-written]');
+    await page.waitForTimeout(250);
+    assert((await page.evaluate(() => window.scrollY)) === 0, `a page opened from the menu should start at its top; it is at ${await page.evaluate(() => window.scrollY)}`);
+    assert((await page.title()) === 'Lessons · Chess Mastery', `the tab should name the lessons page; got "${await page.title()}"`);
+    const closing = (await page.locator('[data-testid=lessons-all-written]').textContent()) ?? '';
+    assert(/All 7 stages are written/.test(closing) && !/not written yet/.test((await page.locator('.page').textContent()) ?? ''), `the lessons page should no longer say that later stages are unwritten; it says "${closing}"`);
+    await page.goto(`${BASE}/#/lesson/b1-m3-forks`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    assert(/ · Chess Mastery$/.test(await page.title()) && (await page.title()).length > 'Lesson · Chess Mastery'.length - 6 && !/^Lessons ·/.test(await page.title()), `a lesson's tab should carry the lesson's title; got "${await page.title()}"`);
+    await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=home]');
+    assert((await page.title()) === 'Chess Mastery', `the home page keeps the plain title; got "${await page.title()}"`);
+  });
+
+  await test('a broken screen shows a recovery panel: the menu still works, progress can be exported, and Try again brings the page back', desktop, true, async (page, errors) => {
+    // make the home page fail while it renders, without touching the app: its study-run count formats a date
+    await page.addInitScript(() => {
+      const real = Date.prototype.toISOString;
+      Date.prototype.toISOString = function (this: Date) { if ((window as unknown as { __boom?: boolean }).__boom) throw new Error('test crash in a page'); return real.call(this); };
+    });
+    await page.goto(`${BASE}/#/notebook`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=notebook]');
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = true; });
+    await page.locator('nav.nav a', { hasText: 'Home' }).first().click();
+    await page.waitForSelector('[data-testid=crash]');
+    const panel = (await page.locator('[data-testid=crash]').textContent()) ?? '';
+    assert(/your progress is safe/i.test(panel), 'the panel should say that progress is safe');
+    assert(/test crash in a page/.test((await page.locator('[data-testid=crash-message]').textContent()) ?? ''), 'the panel should carry what the error said');
+    assert(await page.locator('nav.nav a', { hasText: 'Lessons' }).first().isVisible(), 'the menu should still be there beside a broken page');
+    await page.screenshot({ path: join(SHOTS, 'crash-desktop.png') });
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = false; });
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=crash-export]')]);
+    assert(/^chess-mastery-progress-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), `the panel's export should save a progress file; got ${download.suggestedFilename()}`);
+    await page.click('[data-testid=crash-retry]');
+    await page.waitForSelector('[data-testid=home]');
+    assert(!(await page.locator('[data-testid=crash]').count()), 'Try again should bring the page back once the cause is gone');
+    // a second failure, left by going somewhere else
+    await page.locator('nav.nav a', { hasText: 'Chess Notebook' }).first().click();
+    await page.waitForSelector('[data-testid=notebook]');
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = true; });
+    await page.locator('nav.nav a', { hasText: 'Home' }).first().click();
+    await page.waitForSelector('[data-testid=crash]');
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = false; });
+    await page.locator('nav.nav a', { hasText: 'Lessons' }).first().click();
+    await page.waitForSelector('[data-testid=lessons-all-written]');
+    assert(!(await page.locator('[data-testid=crash]').count()), 'going to another page should clear the panel');
+    assert(errors.some((e) => /test crash in a page/.test(e)), 'the failure should have been written to the console for whoever debugs it');
+    errors.length = 0; // the console errors of this test are the ones it caused on purpose
+  });
+
+  await test('play and learn: eight opponents from the casual player to the unrestrained engine, the one matching the profile rating is chosen, and a stronger one answers a move', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/play`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=play-setup]');
+    const ids = await page.locator('[data-testid^=persona-]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('persona-', '')));
+    assert(ids.join(',') === 'casual,beginner,improver,solid,strong,expert,master,engine', `eight opponents in order of strength; got ${ids.join(',')}`);
+    assert((await page.locator('[data-testid=persona-beginner]').getAttribute('aria-pressed')) === 'true', 'a learner rated 1050 should start on the club beginner');
+    const note = (await page.locator('[data-testid=play-note]').textContent()) ?? '';
+    assert(/given by rule, not measured/.test(note), 'the page should say that the rating ranges are not measured');
+    assert(/no human rating/.test((await page.locator('[data-testid=persona-engine]').textContent()) ?? ''), 'the unrestrained engine should carry no rating');
+    await noOverflow(page, 'play setup');
+    await page.screenshot({ path: join(SHOTS, 'play-opponents-desktop.png'), fullPage: true });
+    await page.click('[data-testid=persona-expert]');
+    assert((await page.locator('[data-testid=persona-expert]').getAttribute('aria-pressed')) === 'true', 'a clicked opponent should be the chosen one');
+    await page.click('[data-testid=play-start]');
+    await page.waitForSelector('[data-testid=play] [data-testid=board]');
+    assert(/The expert/.test((await page.locator('[data-testid=play]').textContent()) ?? ''), 'the game should name the chosen opponent');
+    const start = await page.locator('[data-testid=board]').first().getAttribute('data-fen');
+    await move(page, 'e2', 'e4');
+    await page.waitForFunction((s) => { const f = document.querySelector('[data-testid=board]')?.getAttribute('data-fen'); return !!f && f !== s && parseInt(f.split(' ')[5], 10) >= 2; }, start, { timeout: 45000 });
+  });
+
+  await test('play and learn: a learner rated 1700 starts on the strong club player, and one with no rating on the club beginner', desktop, false, async (page) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('chess-mastery-learner')) localStorage.setItem('chess-mastery-learner', JSON.stringify({ state: { profile: { onboarded: true, name: 'Tester', rating: 1700, studyMinutes: 30, goals: [], createdAt: Date.now() } }, version: 1 }));
+    });
+    await page.goto(`${BASE}/#/play`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=play-setup]');
+    assert((await page.locator('[data-testid=persona-strong]').getAttribute('aria-pressed')) === 'true', 'a learner rated 1700 should start on the strong club player');
+    await page.goto(`${BASE}/#/settings`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=settings] label', { hasText: 'Rating' }).locator('input').fill('');
+    await page.goto(`${BASE}/#/play`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=play-setup]');
+    assert((await page.locator('[data-testid=persona-beginner]').getAttribute('aria-pressed')) === 'true', 'with no rating the club beginner is the starting opponent');
+  });
+
+  await test('practice arena: a box finds drills by word or by section, says how many match, and section links jump down the page', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=hub-finder]');
+    const visibleTiles = () => page.locator('.page .tile:visible').count();
+    const all = await visibleTiles();
+    assert(all >= 100, `the practice page should list more than a hundred drills; it lists ${all}`);
+    const chips = await page.locator('[data-testid=hub-jump] .chip').allTextContents();
+    assert(chips.length >= 15 && chips.includes('Pattern drills') && chips.includes('Master-level refinement'), `a link for every section; got ${chips.length}: ${chips.slice(0, 4).join(', ')}…`);
+    const settle = async () => { let last = -1; for (let k = 0; k < 40; k++) { const now = await page.evaluate(() => window.scrollY); if (now === last) return; last = now; await page.waitForTimeout(150); } };
+    await page.locator('[data-testid=hub-jump] .chip', { hasText: 'Calculation' }).first().click();
+    await settle();
+    const y = await page.locator('.page > h2', { hasText: /^Calculation$/ }).evaluate((h) => h.getBoundingClientRect().top);
+    assert(y >= 0 && y < 200, `a section link should bring its heading to the top of the screen; it is at ${Math.round(y)}`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('[data-testid=hub-jump] .chip', { hasText: 'Master-level refinement' }).click();
+    await settle();
+    const yLast = await page.locator('.page > h2', { hasText: 'Master-level refinement' }).evaluate((h) => h.getBoundingClientRect().top);
+    assert(yLast >= 0 && yLast < 800, `the link to the last section should bring its heading onto the screen; it is at ${Math.round(yLast)}`);
+    await page.fill('[data-testid=drill-find]', 'fork');
+    await page.waitForTimeout(200);
+    const some = await visibleTiles();
+    const said = (await page.locator('[data-testid=drill-find-count]').textContent()) ?? '';
+    assert(some >= 1 && some < all / 4, `"fork" should narrow the page to a few drills; ${some} of ${all} are shown`);
+    assert(new RegExp(`^${some} drills? match`).test(said), `the count should say how many are shown (${some}); it says "${said}"`);
+    assert(await page.locator('[data-testid=theme-fork]').isVisible(), 'the fork drill should be shown for "fork"');
+    assert(!(await page.locator('[data-testid=theme-pin]').isVisible()), 'the pin drill should be hidden for "fork"');
+    assert(!(await page.locator('.page > h2', { hasText: 'Defensive chess' }).isVisible()), 'a section with no match should be hidden with its heading');
+    assert(!(await page.locator('[data-testid=hub-jump]').count()), 'the section links step aside while a search is on');
+    await page.screenshot({ path: join(SHOTS, 'practice-find-desktop.png') });
+    await page.fill('[data-testid=drill-find]', 'defensive chess');
+    await page.waitForTimeout(200);
+    const section = await visibleTiles();
+    assert(section >= 3 && section < 30 && await page.locator('.page > h2', { hasText: 'Defensive chess' }).isVisible(), `a section's name should show that whole section; ${section} drills are shown`);
+    await page.fill('[data-testid=drill-find]', 'zzzz');
+    await page.waitForTimeout(200);
+    assert((await visibleTiles()) === 0 && /No drill matches/.test((await page.locator('[data-testid=drill-find-count]').textContent()) ?? ''), 'a word that matches nothing should say so');
+    await page.click('[data-testid=drill-find-clear]');
+    await page.waitForTimeout(200);
+    assert((await visibleTiles()) === all, 'clearing the box should bring every drill back');
+    await page.fill('[data-testid=drill-find]', 'fork');
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid=theme-fork]').click();
+    await page.waitForSelector('[data-testid=drill] [data-testid=board]');
+    assert((await page.evaluate(() => window.scrollY)) === 0, 'a drill opened from a filtered page should start at its top');
+  });
+
+  await test('backups: the home page reminds, Settings shows the last backup, and an import is described and confirmed before it replaces anything', desktop, false, async (page) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('chess-mastery-learner')) return;
+      const t = Date.now() - 3600000;
+      const evidence = Array.from({ length: 25 }, (_, i) => ({ t: t + i, concept: 'tactics.fork', source: 'practice', ok: i % 3 !== 0, firstTry: true, hints: 0, unfamiliar: true }));
+      localStorage.setItem('chess-mastery-learner', JSON.stringify({ state: { profile: { onboarded: true, name: 'Tester', rating: 1050, studyMinutes: 30, goals: [], createdAt: t }, evidence, lessons: { 'b1-m3-forks': { step: 0, done: true, visits: 1, correct: 3, answered: 4, results: {} } } }, version: 1 }));
+    });
+    await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=backup-reminder]');
+    assert(/No backup has been made/.test((await page.locator('[data-testid=backup-reminder]').textContent()) ?? ''), 'with progress and no backup the home page should say so');
+    await page.screenshot({ path: join(SHOTS, 'backup-reminder-desktop.png') });
+    await page.click('[data-testid=backup-later]');
+    assert(!(await page.locator('[data-testid=backup-reminder]').count()), '"Not now" should put the reminder away');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=home]');
+    assert(!(await page.locator('[data-testid=backup-reminder]').count()), 'the reminder should stay away after a reload');
+    await page.goto(`${BASE}/#/settings`, { waitUntil: 'networkidle' });
+    const status = () => page.locator('[data-testid=backup-status]').textContent().then((t) => t ?? '');
+    assert(/never from this browser/.test(await status()) && /1 lesson finished, 25 answers recorded/.test(await status()), `Settings should say that no backup exists and what is here; it says "${await status()}"`);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export]')]);
+    const saved = JSON.parse(readFileSync((await download.path())!, 'utf8')) as { evidence: unknown[]; profile: { name: string }; exportedAt: number };
+    assert(saved.evidence.length === 25 && saved.exportedAt > 0, 'the exported file should hold the answers and say when it was written');
+    assert(/\(today\)/.test(await status()), `after an export Settings should show today's backup; it says "${await status()}"`);
+    // a damaged file is refused and changes nothing
+    await page.locator('[data-testid=import-file]').setInputFiles({ name: 'damaged.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, profile: {}, evidence: 'oops' })) });
+    await page.waitForSelector('[data-testid=data-msg]');
+    assert(/damaged/.test((await page.locator('[data-testid=data-msg]').textContent()) ?? '') && !(await page.locator('[data-testid=import-confirm]').count()), 'a damaged file should be refused with a reason');
+    assert(/25 answers recorded/.test(await status()), 'a refused file should change nothing');
+    // a smaller file: described, warned about, and applied only on the second click
+    const smaller = { ...saved, profile: { ...saved.profile, name: 'From File' }, evidence: saved.evidence.slice(0, 3) };
+    const file = { name: 'older-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(smaller)) };
+    await page.locator('[data-testid=import-file]').setInputFiles(file);
+    await page.waitForSelector('[data-testid=import-confirm]');
+    const ask = (await page.locator('[data-testid=import-confirm]').textContent()) ?? '';
+    assert(/older-backup\.json/.test(ask) && /3 answers recorded/.test(ask) && /25 answers recorded/.test(ask), `the confirmation should describe the file and what is here; it says "${ask.slice(0, 200)}"`);
+    assert(/holds more than the file/.test(ask), 'the confirmation should warn when this browser holds more than the file');
+    await page.screenshot({ path: join(SHOTS, 'import-confirm-desktop.png') });
+    await page.click('[data-testid=import-cancel]');
+    assert(!(await page.locator('[data-testid=import-confirm]').count()) && /25 answers recorded/.test(await status()), 'Cancel should leave everything as it was');
+    await page.locator('[data-testid=import-file]').setInputFiles(file);
+    await page.waitForSelector('[data-testid=import-confirm]');
+    await page.click('[data-testid=import-apply]');
+    await page.waitForSelector('[data-testid=data-msg]');
+    assert(/Progress imported/.test((await page.locator('[data-testid=data-msg]').textContent()) ?? ''), 'the import should be confirmed in words');
+    assert(/3 answers recorded/.test(await status()), `after the import the file's progress should be here; Settings says "${await status()}"`);
+    assert((await page.locator('[data-testid=settings] label', { hasText: 'Name' }).locator('input').inputValue()) === 'From File', 'the profile should come from the file');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert(/3 answers recorded/.test(await status()), 'the imported progress should survive a reload');
+  });
+
+  await test('improvements on a phone: the drill finder, the opponents, the import confirmation and the recovery panel all fit the screen', phone, true, async (page, errors) => {
+    await page.addInitScript(() => {
+      const real = Date.prototype.toISOString;
+      Date.prototype.toISOString = function (this: Date) { if ((window as unknown as { __boom?: boolean }).__boom) throw new Error('test crash in a page'); return real.call(this); };
+    });
+    await page.goto(`${BASE}/#/practice`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=hub-jump]');
+    await noOverflow(page, 'practice page with the finder (phone)');
+    const row = await page.locator('[data-testid=hub-jump]').evaluate((n) => ({ scroll: n.scrollWidth, client: n.clientWidth, height: n.getBoundingClientRect().height }));
+    assert(row.scroll > row.client && row.height < 60, `on a phone the section links should be one row that scrolls sideways; ${JSON.stringify(row)}`);
+    await page.locator('[data-testid=hub-finder]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'practice-find-phone.png') });
+    await page.fill('[data-testid=drill-find]', 'rook');
+    await page.waitForTimeout(200);
+    assert(/^\d+ drills? match/.test((await page.locator('[data-testid=drill-find-count]').textContent()) ?? ''), 'the finder should count its matches on a phone too');
+    await noOverflow(page, 'practice page while searching (phone)');
+    await page.goto(`${BASE}/#/play`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=play-setup]');
+    assert((await page.locator('[data-testid^=persona-]').count()) === 8, 'eight opponents on a phone');
+    await noOverflow(page, 'play setup (phone)');
+    await page.locator('[data-testid=play-start]').scrollIntoViewIfNeeded();
+    assert(await page.locator('[data-testid=play-start]').isVisible(), 'the start button should be reachable under eight opponents');
+    await page.screenshot({ path: join(SHOTS, 'play-opponents-phone.png') });
+    await page.goto(`${BASE}/#/settings`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid=import-file]').setInputFiles({ name: 'a-backup-file-with-a-rather-long-name-2026-12-15.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 1, profile: { name: 'Someone', onboarded: true }, evidence: [], exportedAt: Date.now() })) });
+    await page.waitForSelector('[data-testid=import-confirm]');
+    await page.locator('[data-testid=import-confirm]').scrollIntoViewIfNeeded();
+    await noOverflow(page, 'settings with the import confirmation (phone)');
+    await page.screenshot({ path: join(SHOTS, 'import-confirm-phone.png') });
+    await page.click('[data-testid=import-cancel]');
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = true; location.hash = '#/'; });
+    await page.waitForSelector('[data-testid=crash]');
+    await noOverflow(page, 'recovery panel (phone)');
+    await page.screenshot({ path: join(SHOTS, 'crash-phone.png') });
+    await page.evaluate(() => { (window as unknown as { __boom?: boolean }).__boom = false; });
+    await page.click('[data-testid=crash-retry]');
+    await page.waitForSelector('[data-testid=home]');
+    errors.length = 0; // the console errors of this test are the ones it caused on purpose
+  });
+
+  await test('model games: the page lists the thirty published games the lessons teach from, finds one by player or lesson, and opens its lesson', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/games`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=course-games]');
+    assert((await page.locator('[data-testid^=game-]').count()) === 3, 'the three miniatures to guess through should still be there');
+    const rows = () => page.locator('[data-testid^=course-game-]:not([data-testid=course-games-find]):not([data-testid=course-games-count])').count();
+    assert((await rows()) === 30, `thirty published games should be listed; got ${await rows()}`);
+    assert(/Guess the moves/.test((await page.locator('[data-testid=course-game-opera]').textContent()) ?? ''), 'a game that is also a miniature should link to its guess-the-move page');
+    assert(!/Guess the moves/.test((await page.locator('[data-testid=course-game-karpov-unzicker-1974]').textContent()) ?? ''), 'a game without a guess-the-move page should not offer one');
+    assert(!/not built yet\.$/.test(((await page.locator('[data-testid=games] .note').textContent()) ?? '').trim()), 'the scope note should describe the page as it is now');
+    await noOverflow(page, 'model games');
+    await page.screenshot({ path: join(SHOTS, 'games-course-desktop.png'), fullPage: true });
+    await page.fill('[data-testid=course-games-find]', 'kramnik 2004');
+    await page.waitForTimeout(150);
+    assert((await rows()) === 2 && /^2 games$/.test((await page.locator('[data-testid=course-games-count]').textContent()) ?? ''), `"kramnik 2004" should find the two games of that match; got ${await rows()}`);
+    await page.fill('[data-testid=course-games-find]', 'zzzz');
+    await page.waitForTimeout(150);
+    assert((await rows()) === 0 && /No game matches/.test((await page.locator('[data-testid=course-games-count]').textContent()) ?? ''), 'a word that matches nothing should say so');
+    await page.fill('[data-testid=course-games-find]', 'nice 1974');
+    await page.waitForTimeout(150);
+    assert((await rows()) === 1, 'a place and a year should find one game');
+    await page.locator('[data-testid=course-game-karpov-unzicker-1974] a').first().click();
+    await page.waitForSelector('[data-testid=lesson]');
+    assert(page.url().includes('/lesson/b5-m1-stages'), `the lesson of the game should open; the address is ${page.url()}`);
+  });
+
+  await test('model games on a phone: the list of published games fits the screen', phone, true, async (page) => {
+    await page.goto(`${BASE}/#/games`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=course-games]');
+    await noOverflow(page, 'model games (phone)');
+    await page.locator('[data-testid=course-games]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(SHOTS, 'games-course-phone.png') });
+    await page.fill('[data-testid=course-games-find]', 'carlsen');
+    await page.waitForTimeout(150);
+    assert(/^2 games$/.test((await page.locator('[data-testid=course-games-count]').textContent()) ?? ''), 'the finder should work on a phone');
+    await noOverflow(page, 'model games while searching (phone)');
   });
 
   await test('notebook entry survives a reload', desktop, true, async (page) => {

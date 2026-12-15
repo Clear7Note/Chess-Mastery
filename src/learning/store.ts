@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CategoryId, MistakeTag } from '../content/schema';
 import { schedule, updateSkill, type ConceptState, type Evidence, type SkillEstimate } from './mastery';
+import { readBackup } from './backup';
 
 export const STORE_VERSION = 1;
 
@@ -68,6 +69,10 @@ export interface LearnerState {
   diagnostic: DiagnosticResult | null;
   mistakes: { t: number; tag: MistakeTag; fen: string; played?: string; best?: string; source: string }[];
   coachLog: { t: number; fen: string; q: string; a: string }[];
+  /** when a backup file was last exported from, or imported into, this browser; null: never */
+  backupAt: number | null;
+  /** the backup reminder stays quiet until this time */
+  backupSnooze: number;
 
   setProfile(p: Partial<Profile>): void;
   setSettings(s: Partial<Settings>): void;
@@ -86,6 +91,8 @@ export interface LearnerState {
   logCoach(fen: string, q: string, a: string): void;
   setDiagnostic(d: DiagnosticResult, skills: Partial<Record<CategoryId, SkillEstimate>>): void;
   importState(json: string): boolean;
+  markBackup(): void;
+  snoozeBackup(days: number): void;
   reset(): void;
 }
 
@@ -93,7 +100,7 @@ const defaultProfile = (): Profile => ({ name: '', rating: null, platform: '', t
 const defaultSettings = (): Settings => ({ theme: 'system', depth: 'full', overlays: true, coords: true, engineInLessons: true, coaching: 'full', sessionMinutes: 30 });
 const initial = () => ({
   version: STORE_VERSION, profile: defaultProfile(), settings: defaultSettings(), evidence: [] as Evidence[], concepts: {}, skill: {}, lessons: {}, items: {},
-  notebook: [] as NotebookEntry[], games: [] as SavedGame[], ratings: [], time: {}, diagnostic: null, mistakes: [], coachLog: [],
+  notebook: [] as NotebookEntry[], games: [] as SavedGame[], ratings: [], time: {}, diagnostic: null, mistakes: [], coachLog: [], backupAt: null as number | null, backupSnooze: 0,
 });
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -129,13 +136,15 @@ export const useLearner = create<LearnerState>()(
       logCoach: (fen, q, a) => set((s) => ({ coachLog: [...s.coachLog, { t: Date.now(), fen, q, a }].slice(-100) })),
       setDiagnostic: (d, skills) => set((s) => ({ diagnostic: d, skill: { ...s.skill, ...skills } })),
       importState: (json) => {
-        try {
-          const data = JSON.parse(json);
-          if (typeof data !== 'object' || !data || typeof data.version !== 'number' || !data.profile) return false;
-          set({ ...(initial() as unknown as LearnerState), ...migrate(data, data.version) });
-          return true;
-        } catch { return false; }
+        const r = readBackup(json);
+        if (!r.ok) return false;
+        const { exportedAt: _when, ...data } = r.data;
+        // the file just read is itself a backup of what is now here
+        set({ ...(initial() as unknown as LearnerState), ...migrate(data, data.version as number), backupAt: Date.now(), backupSnooze: 0 });
+        return true;
       },
+      markBackup: () => set({ backupAt: Date.now(), backupSnooze: 0 }),
+      snoozeBackup: (days) => set({ backupSnooze: Date.now() + days * 86400000 }),
       reset: () => set(initial() as unknown as LearnerState),
     }),
     {
@@ -158,5 +167,5 @@ export function migrate(state: Record<string, unknown>, _from: number): Record<s
 
 export function exportState(): string {
   const s = useLearner.getState();
-  return JSON.stringify(Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== 'function')), null, 2);
+  return JSON.stringify({ ...Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== 'function')), exportedAt: Date.now() }, null, 2);
 }

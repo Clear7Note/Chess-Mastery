@@ -15,6 +15,7 @@
     "test:e2e": "tsx tests/e2e/run.ts",
     "test:endgames": "tsx tests/e2e/endgames.ts",
     "check:openings": "tsx scripts/check-openings.ts",
+    "check:opponents": "tsx scripts/check-opponents.ts",
     "validate:content": "tsx scripts/validate-content.ts",
     "generate:practice": "tsx scripts/gen-practice.ts",
     "import:lichess": "tsx scripts/import-lichess-puzzles.ts",

@@ -9,39 +9,18 @@ import { getEngine, getOpponentEngine } from '../../engine/browser';
 import { judgeMove, type Judgement } from '../../engine/judge';
 import { formatScore, scoreFor } from '../../engine/uci';
 import { useLearner } from '../../learning/store';
+import { PERSONAS, defaultPersona, personaMove, type Persona } from './personas';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, Seg } from '../../ui/kit';
 import { ReplayBar, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 
-interface Persona { id: string; name: string; about: string; band: string; skill: number; depth: number; slip: number }
-const PERSONAS: Persona[] = [
-  { id: 'casual', name: 'The casual player', band: 'roughly 800–1000', about: 'Develops loosely, often misses simple threats, and will take material you leave hanging.', skill: 0, depth: 2, slip: 0.28 },
-  { id: 'beginner', name: 'The club beginner', band: 'roughly 1000–1200', about: 'Knows the opening principles, punishes one-move blunders, but overlooks two-move tactics.', skill: 1, depth: 4, slip: 0.14 },
-  { id: 'improver', name: 'The improver', band: 'roughly 1200–1400', about: 'Solid development and basic tactics. You have to play with a purpose to beat this one.', skill: 4, depth: 6, slip: 0.06 },
-  { id: 'solid', name: 'The solid club player', band: 'roughly 1400–1600', about: 'Rarely gives anything away. A real test for the end of this stage.', skill: 8, depth: 9, slip: 0 },
-];
 const ROUTINE = ['What did the last move change? What does it threaten?', 'Is anything of mine undefended or attacked?', 'Checks, captures and threats: for both sides.', 'If nothing forcing works: which piece is doing the least?', 'Choose a move. Then picture the reply.', 'Blunder check: what does this move stop defending?'];
 type Coaching = 'full' | 'minimal' | 'independent';
-
-async function personaMove(p: Persona, fen: string): Promise<string | null> {
-  const e = await getOpponentEngine();
-  const a = await e.analyze(fen, { depth: p.depth, multipv: 5, skill: p.skill });
-  if (!a.lines.length) return a.bestmove;
-  const stm = fen.split(' ')[1] as 'w' | 'b';
-  const top = scoreFor(a.lines[0], stm);
-  // never "slip" past a mate in one or into one: weak players still take a free mate
-  if (a.lines[0].mate !== undefined && Math.abs(a.lines[0].mate) <= 1) return a.lines[0].pv[0];
-  if (Math.random() < p.slip) {
-    const pool = a.lines.filter((l) => top - scoreFor(l, stm) <= 350 && scoreFor(l, stm) > -90000);
-    return (pool[Math.floor(Math.random() * pool.length)] ?? a.lines[0]).pv[0];
-  }
-  return a.bestmove ?? a.lines[0].pv[0];
-}
 
 export function PlayPage() {
   useTimeLog('play');
   const s = useLearner();
-  const [persona, setPersona] = useState(PERSONAS[1].id);
+  const [persona, setPersona] = useState(() => defaultPersona(s.profile.rating).id);
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w');
   const [coaching, setCoaching] = useState<Coaching>(s.settings.coaching);
   const [game, setGame] = useState<{ me: 'w' | 'b'; persona: Persona } | null>(null);
@@ -84,7 +63,7 @@ export function PlayPage() {
     const ticket = live.current;
     setStatus('opp');
     try {
-      const uci = await personaMove(p, from);
+      const uci = await personaMove(await getOpponentEngine(), p, from);
       if (ticket !== live.current) return;
       const c = new Chess(from); const m = uci ? tryMove(c, uci) : null;
       if (!m) throw new Error('no move');
@@ -152,7 +131,7 @@ export function PlayPage() {
     return (
       <div className="page" data-testid="play-setup">
         <PageHead eyebrow="Play and Learn" title="Play a full game, with as much coaching as you want">
-          Choose an opponent near your level. The coaching setting decides how much the app says while you play; every game is saved so you can review it afterwards.
+          Choose an opponent near your level; the one that matches the rating in your profile is picked to begin with. The coaching setting decides how much the app says while you play; every game is saved so you can review it afterwards.
         </PageHead>
         <div className="grid cols-2" style={{ marginBottom: 16 }}>
           {PERSONAS.map((p) => (
@@ -173,7 +152,7 @@ export function PlayPage() {
             <li><b>None:</b> a normal game. Feedback comes in the review afterwards.</li>
           </ul>
         </div>
-        <p className="tiny faint">The opponents are Stockfish with reduced search depth and deliberate slips. The rating ranges are rough targets, not measured ratings.</p>
+        <p className="tiny faint" data-testid="play-note">The opponents are Stockfish held back by its own skill setting, a shallow search and, for the weaker ones, deliberate slips. The rating ranges are rough targets given by rule, not measured against players, and a held-back engine does not make a person’s kind of mistakes. Games played between the opponents confirm one thing only: each outscored the one before it.</p>
       </div>
     );
   }

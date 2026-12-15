@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useLearner } from './learning/store';
 import { Icon } from './ui/kit';
+import { ErrorBoundary } from './ui/ErrorBoundary';
+import { getLesson } from './content/index';
 import { HomePage } from './features/home/Home';
 import { OnboardingPage } from './features/onboarding/Onboarding';
 import { PathPage } from './features/path/PathPage';
@@ -47,8 +49,25 @@ function useTheme() {
   }, [theme]);
 }
 
+/** The browser tab says where you are, and a new page starts at its top (going back keeps the place the browser remembers). */
+export function pageTitle(pathname: string): string {
+  const base = 'Chess Mastery';
+  if (pathname.startsWith('/lesson/')) { const l = getLesson(decodeURIComponent(pathname.slice('/lesson/'.length))); return l ? `${l.title} · ${base}` : base; }
+  const extra: Record<string, string> = { '/settings': 'Settings', '/studio': 'Content Studio', '/welcome': 'Welcome' };
+  const hit = NAV.find((n) => n.to !== '/' && (pathname === n.to || pathname.startsWith(n.to + '/')));
+  const label = hit?.label ?? Object.entries(extra).find(([k]) => pathname.startsWith(k))?.[1];
+  return label ? `${label} · ${base}` : base;
+}
+function useRouteChrome() {
+  const { pathname } = useLocation();
+  const type = useNavigationType();
+  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
+  useEffect(() => { if (type !== 'POP') window.scrollTo(0, 0); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export function App() {
   useTheme();
+  useRouteChrome();
   const onboarded = useLearner((s) => s.profile.onboarded);
   const theme = useLearner((s) => s.settings.theme);
   const setSettings = useLearner((s) => s.setSettings);
@@ -60,7 +79,7 @@ export function App() {
   const compact = loc.pathname.startsWith('/lesson/');
 
   if (!onboarded && !bare && !loc.pathname.startsWith('/studio')) return <Navigate to="/welcome" replace />;
-  if (bare) return <Routes><Route path="/welcome" element={<OnboardingPage />} /></Routes>;
+  if (bare) return <ErrorBoundary resetKey={loc.pathname} bare><Routes><Route path="/welcome" element={<OnboardingPage />} /></Routes></ErrorBoundary>;
 
   return (
     <div className={`shell${compact ? ' compact' : ''}`}>
@@ -83,6 +102,7 @@ export function App() {
           <NavLink to="/" className="brand" style={{ padding: 0 }}><span className="brand-mark" aria-hidden="true">♞</span>Chess Mastery</NavLink>
           <button className="btn ghost icon-only" onClick={() => setMenu(true)} aria-label="Open menu"><Icon name="menu" /></button>
         </div>
+        <ErrorBoundary resetKey={loc.pathname}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/path" element={<PathPage />} />
@@ -102,6 +122,7 @@ export function App() {
           <Route path="/studio" element={<StudioPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ErrorBoundary>
       </div>
     </div>
   );

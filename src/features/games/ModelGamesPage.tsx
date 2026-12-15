@@ -3,7 +3,8 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { AnnBoard } from '../../board/AnnBoard';
 import type { BoardMove } from '../../board/Board';
 import { Chess, START_FEN, normSan, playLine, sanTokens, tryMove, uciOf, type Square } from '../../chess/core';
-import { conceptName } from '../../content/index';
+import { COURSE_GAMES } from '../../content/courseGames';
+import { conceptName, getLesson } from '../../content/index';
 import { MODEL_GAMES, type GameNote, type ModelGame } from '../../content/modelGames';
 import { getEngine } from '../../engine/browser';
 import { judgeMove } from '../../engine/judge';
@@ -157,6 +158,36 @@ function Viewer({ game }: { game: ModelGame }) {
 
 function ViewerRoute() { const { id } = useParams(); const g = MODEL_GAMES.find((x) => x.id === id); return g ? <Viewer key={g.id} game={g} /> : <Hub />; }
 
+/** The published games the lessons are built on, in order of year, with the lessons that teach from each. */
+function CourseGames() {
+  const [q, setQ] = useState('');
+  const progress = useLearner((s) => s.lessons);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = COURSE_GAMES.map((g) => ({ g, lessons: g.lessons.map((id) => getLesson(id)).filter((l) => !!l) }))
+    .filter(({ g, lessons }) => { const text = `${g.white} ${g.black} ${g.event} ${lessons.map((l) => `${l!.title} stage ${l!.band}`).join(' ')}`.toLowerCase(); return words.every((w) => text.includes(w)); });
+  return (
+    <section style={{ marginTop: 28 }} data-testid="course-games">
+      <h2>Master games inside the lessons</h2>
+      <p className="muted">{COURSE_GAMES.length} published games, from {COURSE_GAMES[0].year} to {COURSE_GAMES[COURSE_GAMES.length - 1].year}, are taught from in the course. Each lesson named here teaches from positions of its game, taken from the score as its source prints it, and every judgement in a lesson is checked with the engine. Some lessons follow a game from start to finish; others take one moment from it.</p>
+      <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+        <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a game: a player, a place, a year, a lesson…" aria-label="Find a game" data-testid="course-games-find" style={{ flex: '1 1 260px', maxWidth: 420 }} />
+        <span className="small muted" role="status" data-testid="course-games-count">{words.length ? (rows.length ? `${rows.length} game${rows.length === 1 ? '' : 's'}` : 'No game matches.') : ''}</span>
+      </div>
+      <ul className="list-plain course-games">
+        {rows.map(({ g, lessons }) => (
+          <li key={g.id} className="card flat" data-testid={`course-game-${g.id}`}>
+            <div className="course-game-who"><b>{g.white} – {g.black}</b><span className="small muted">{g.event}</span></div>
+            <div className="course-game-lessons">
+              {lessons.map((l) => <Link key={l!.id} to={`/lesson/${l!.id}`} className="chip" title={`Stage ${l!.band}: ${l!.title}`}>{progress[l!.id]?.done ? '✓ ' : ''}Stage {l!.band} · {l!.title}</Link>)}
+              {MODEL_GAMES.some((m) => m.id === g.id) && <Link to={`/games/${g.id}`} className="chip accent">Guess the moves</Link>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Hub() {
   const items = useLearner((s) => s.items);
   return (
@@ -172,8 +203,9 @@ function Hub() {
             <span className="tiny muted">{stops.length} moments to find · {done ? `${done} attempted` : 'not started'}</span>
           </Link>); })}
       </div>
+      <CourseGames />
       <div className="note" style={{ marginTop: 20 }}>
-        <b>Scope today.</b> Three fully annotated miniatures chosen for the 1000–1200 themes: development, the exposed king and double check. Longer strategic games, endgame classics and a searchable collection by theme belong to the later stages and are not built yet.
+        <b>Scope today.</b> Three fully annotated miniatures to guess through, chosen for the 1000–1200 themes: development, the exposed king and double check. The longer games of the later stages are taught inside their lessons, which the list above opens; a guess-the-move viewer for those games is not built.
       </div>
     </div>
   );

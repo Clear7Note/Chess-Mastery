@@ -45,8 +45,8 @@ Standing wishes the owner added during the work, which still apply:
 | Other validated content | 45 sets: 12 opening studies, 3 model games, the starting assessment, 29 endgame exercises |
 | Practice bank | about 13,500 stored positions and decisions in `practice.generated.json`, plus ten smaller files for the later stages; more than a hundred themes |
 | Stage checks | one per stage from the second on (stage 1 uses the mixed assessment) |
-| Unit tests | 735 in 39 files |
-| Browser tests | 133 in one script, desktop and phone sizes |
+| Unit tests | 752 in 40 files |
+| Browser tests | 142 in one script, desktop and phone sizes |
 | Published games used | entered in `tests/fixtures/games/published.json`, each with its source |
 | Opening lines | 12 Opening Academy studies and 272 lesson lines compared with 3,865 named lines of the Lichess openings list |
 
@@ -60,7 +60,7 @@ The exact, current numbers and the runs they come from are at the end of [STATUS
 - The Lichess puzzle importer has been run on sample rows only, never on the full database file.
 - No learner has used the stage checks; no pass mark was measured on players. Ratings attached to mined positions are "given by rule, not measured".
 
-**Branches.** `main` is the released state. Feature work has been done on branches named for the stage (`band-6-analysis`, `band-7-mastery`) and merged by fast-forward after the owner approved. The branch `band-7-mastery` contains nothing that `main` lacks once its last merge is done; check with `git log main..origin/band-7-mastery` before relying on that.
+**Branches.** `main` is the released state. Feature work has been done on branches named for the stage (`band-6-analysis`, `band-7-mastery`) and merged by fast-forward after the owner approved. The branch `band-7-mastery` contains nothing that `main` lacks once its last merge is done; check with `git log main..origin/band-7-mastery` before relying on that. The two later branches, `step-back-and-handover` and `improvements`, were merged the same way; the owner gave standing approval for the improvements to be merged once all their tests passed. That approval covered that piece of work only: ask again for anything new.
 
 ## 3. Running, testing, and how long things take
 
@@ -203,17 +203,17 @@ Section 8.
 | `onboarding` | `/welcome` | first visit, optional starting assessment |
 | `path` | `/path` | the seven stages with their modules, and the stage-check card with its criteria |
 | `lesson` | `/lessons`, `/lesson/:id` | `LessonPlayer.tsx` owns the board; `StepViews.tsx` has one component per step kind; `common.tsx` has the contract between them |
-| `practice` | `/practice`, `/practice/drill?...` | `PracticePage.tsx` builds sessions; `PuzzlePlayer.tsx` is "find the move"; the `*Items.tsx` files are the decision drills |
+| `practice` | `/practice`, `/practice/drill?...` | `PracticePage.tsx` builds sessions; `PuzzlePlayer.tsx` is "find the move"; the `*Items.tsx` files are the decision drills; `HubFinder.tsx` is the find-a-drill box and the section links |
 | `openings` | `/openings` | study a line, then play it from memory |
 | `middlegame` | `/middlegame` | the evaluation worksheet and the X-ray views |
 | `endgames` | `/endgames` | play a position out against the engine |
-| `play` | `/play` | a game against a weakened engine, with optional coaching |
+| `play` | `/play` | a game against a weakened engine, with optional coaching; the eight opponents and the way one picks a move are in `personas.ts` |
 | `analysis` | `/analysis` | board with engine, depth ladder, PGN import, game import by username, game review |
-| `games` | `/games` | annotated model games with guess-the-move |
+| `games` | `/games` | annotated model games with guess-the-move, and the list of published games the lessons teach from (`src/content/courseGames.ts`) |
 | `coach` | `/coach` | the AI coach page; `CoachDock.tsx` is the coach inside a lesson |
 | `explore` | (no route) | `useExplorer` and `ExplorePanel`: play a side line on any teaching board and get an engine-backed account of it |
 | `progress` | `/progress` | mastery by concept, mistake types, leanings, calibration, time |
-| `notebook`, `settings`, `studio` | | saved positions; preferences and export; a lesson previewer for authors |
+| `notebook`, `settings`, `studio` | | saved positions; preferences, export, and import with a confirmation (`src/learning/backup.ts` reads and describes the file); a lesson previewer for authors |
 
 ### `server`
 
@@ -326,6 +326,9 @@ If the stored shape changes, raise `STORE_VERSION`, extend `migrate` so that old
 - **Engine hidden while solving.** In a `move` step the engine panel and the coach's answers are held back until the step is solved.
 - **Layout.** One stylesheet, `src/styles/app.css`, with CSS variables for the light and dark themes. Breakpoints at 1180, 900, 860 and 720 pixels. No page may scroll sideways at 390 pixels wide; the browser tests assert it (`noOverflow`). Buttons are at least 38 pixels high on phones.
 - **Text.** Plain sentences. The house style avoids exclamation marks and praise words; feedback says what the move did. Rich text supports `**bold**` and inline SAN.
+- **The app shell** (`src/App.tsx`). `pageTitle(pathname)` names the browser tab from the menu's own labels (a lesson's tab carries the lesson title); add a route's label there when you add a route outside the menu. A change of path that is not a Back or Forward step scrolls the window to the top; a change of the query string alone does not, so tabs and filters kept in the query do not jump. Every page renders inside `<ErrorBoundary resetKey={pathname}>` (`src/ui/ErrorBoundary.tsx`), which shows a recovery panel for a render error and clears itself when the path changes.
+- **Finding things on long pages.** The practice page's finder (`HubFinder.tsx`) reads the page as rendered: every `.tile` is a drill and every `h2` directly under `.page` starts a section, so a new section or drill needs no registration. It hides with a `data-drill-hidden` attribute, because `.tile` sets `display` and the `hidden` attribute would lose to it.
+- **Backups.** `exportState()` adds `exportedAt`; `importState` goes through `readBackup` (shape checks, no change on refusal), drops `exportedAt`, and sets `backupAt`. Settings never imports on file choice: it shows the summary and waits for the second click. `backupAdvice` decides when the home page reminds. A new top-level field of the store needs a default in `initial()` only; a new field inside `settings` or `profile` is absent for existing learners until a version bump, so read it with a fallback.
 - **Accessibility.** The board is operable from the keyboard; feedback areas have `role="status"`; icons that are the only content of a button have an `aria-label`.
 
 ## 10. Tests
@@ -338,7 +341,7 @@ A test that expects a count (lessons in a module, positions in a set) is right t
 
 ### Browser (`tests/e2e/run.ts`, playwright-core)
 
-One script, one `test(name, viewport, seeded, fn)` per test, run in order against the production build. Helpers at the top: `move(page, from, to)`, `squareXY`, `seedProfile` (skips onboarding), `noOverflow`, `drillFen`, and helpers that read the bank so a test knows the stored answer. Viewports: `desktop` 1440×900, `phone` 390×844. A test fails on any page error or console error.
+One script, one `test(name, viewport, seeded, fn)` per test, run in order against the production build. `fn` receives the page and the list of console and page errors collected so far; a test fails if that list is not empty at its end, so a test that causes an error on purpose (the recovery panel's) checks the list and then empties it. Helpers at the top: `move(page, from, to)`, `squareXY`, `seedProfile` (skips onboarding), `noOverflow`, `drillFen`, and helpers that read the bank so a test knows the stored answer. Viewports: `desktop` 1440×900, `phone` 390×844. A test fails on any page error or console error.
 
 Write a browser test for every new screen or interaction, in two sizes when layout is involved, and look at the screenshot it saves.
 
@@ -381,6 +384,9 @@ Section 8, last paragraph.
 ## 12. Traps that have already cost time
 
 - **`page.evaluate` in the browser tests** runs its function in the page. The test runner (tsx) rewrites named inner functions in a way that needs a helper the page does not have, and the call fails with `__name is not defined`. Do not define named arrow functions inside `page.evaluate`; build the data in Node and pass it as the argument.
+- **The same rewrite hits `page.addInitScript`.** A named function expression inside it (`function patched() {…}`) makes the whole init script fail silently in the page, and whatever it was meant to install is simply absent. Assign an anonymous function.
+- **Two engines in one Node process do not work.** The second `createNodeEngine()` fails to find its `.wasm` file, because the first changed how files are fetched. Use one engine and call `newGame()` to clear its memory between searches that must not share it (`scripts/check-opponents.ts` does).
+- **The full unit run under load.** Two content tests have five-second limits and time out when other heavy processes share the machine. Re-run the named files on their own before reading anything into it.
 - **`misconceptions` take `{ myth, reality }`**, not `{ wrong, right }`.
 - **A scratch script outside the repository cannot import chess.js.** Put temporary scripts under `scripts/authoring/` and delete them afterwards.
 - **The validator prints at the end.** A silent log for twenty minutes is normal.
@@ -389,7 +395,7 @@ Section 8, last paragraph.
 - **Timers in items.** Some decision items play a short line by timer after the answer. If you add state that the timer writes, guard it so that a learner who has started stepping through the line is not moved by the timer.
 - **Hooks and early returns.** Several item components return early for one case. A new hook must go above the early return.
 - **Network in hosted build environments.** `lichess.org`, `api.chess.com` and `database.lichess.org` were not reachable from the environment the app was built in. That is why game import and the puzzle import are tested against stand-ins only. On the owner's machine they are reachable.
-- **Bundle size.** The lesson content and the practice bank are bundled into one JavaScript file of about 5.4 MB (1.4 MB gzipped). It works; it is listed under known limits.
+- **Bundle size.** The lesson content and the practice bank are bundled into one JavaScript file of 8.2 MB (2.1 MB gzipped). Served from the same machine the home page was ready in about 0.4 seconds in headless Chromium, so splitting it was looked at and left alone; it is listed under known limits.
 
 ## 13. Open items and what to do next
 
@@ -403,12 +409,13 @@ Section 8, last paragraph.
 ### Worth doing, in rough order of value
 
 1. **A review of the lessons by a strong player or coach.** The single most valuable step; no code can replace it. The Studio page previews any lesson for a reviewer.
-2. **Split the bundle** so that the practice bank and the lessons of later stages load on demand.
-3. **Real-game positions for the second-stage tactical sets** (they are mostly constructed); the importer exists.
-4. **Tablebase lookups** for the theoretical endings, so that "engine-backed" can become "tablebase-backed".
-5. **Accounts and sync.** The store is one serialisable, versioned object, already exportable as JSON from Settings; that is the seam.
-6. **An opening explorer** with statistics from a games database.
-7. **More positions in the smallest sets** (STATUS names them in the limits of each row), so that stage checks can be repeated more often before positions recur.
+2. **A guess-the-move viewer for the thirty published games** listed on the Model Games page (today only the three miniatures have one). The scores are in `tests/fixtures/games/published.json`; they would have to move into `src/content` and the notes would have to be written and engine-checked.
+3. **Split the bundle** so that the practice bank and the lessons of later stages load on demand. Worth it only if the app is ever served over the internet; measured locally it starts in under half a second.
+4. **Real-game positions for the second-stage tactical sets** (they are mostly constructed); the importer exists.
+5. **Tablebase lookups** for the theoretical endings, so that "engine-backed" can become "tablebase-backed".
+6. **Accounts and sync.** The store is one serialisable, versioned object, already exportable as JSON from Settings; that is the seam.
+7. **An opening explorer** with statistics from a games database.
+8. **More positions in the smallest sets** (STATUS names them in the limits of each row), so that stage checks can be repeated more often before positions recur.
 
 ### Not planned, and listed so nobody assumes otherwise
 
@@ -426,6 +433,7 @@ The repository history is linear and each commit message describes a unit of wor
 6. Stage 6 (2000–2200): calculation at depth, imbalance and transformation, analysis and preparation.
 7. Stage 7 (2200–2400+): evaluation at the margin, working with the engine (with a depth ladder on the analysis board), coaching yourself (with the leanings table), and the final stage check.
 8. After the course was complete: the replay bar on every board that takes moves, and this handover.
+9. Six improvements across the app, chosen from a walk through every screen on a desktop and a phone, and then a deliberate stop: pages open at their top and the tab names them; a recovery panel for a broken screen; eight opponents in Play and Learn; a finder and section links on the practice page; backups that are shown, reminded about and confirmed before an import; the list of published games on the Model Games page. Looked at and left out on purpose: move sounds, a search across the whole app, a link from the replay bar to the analysis board, and splitting the bundle.
 
 ## 15. Glossary
 

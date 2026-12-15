@@ -43,10 +43,11 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 735 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
+npm test                  # 752 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (23 minutes on four cores when last measured)
 npm run check:openings    # compares every opening line and book position with the Lichess openings list (a few seconds; part of npm test as well)
-npm run build && npm run test:e2e   # 133 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run check:opponents   # plays each Play and Learn opponent against the one before it; confirms the order of strength, not a rating (about half an hour)
+npm run build && npm run test:e2e   # 142 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 80 endgame positions of stages two to four in the app, engine as the learner (about fifteen minutes; ENDGAME_BAND=4 for one stage)
 npm run typecheck
 ```
@@ -64,7 +65,7 @@ src/
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio
-  ui/           shared pieces: icons and buttons, charts, and the replay bar that steps through the moves made on a board
+  ui/           shared pieces: icons and buttons, charts, and the replay bar that steps through the moves made on a board, and the recovery panel shown in place of a page that fails
 server/         Express API: health, AI coach, written-answer assessment, game import by username. Holds the credentials.
 scripts/        content validator, practice-bank generator, Lichess puzzle importer
 tests/          unit tests (vitest) and browser tests (playwright-core)

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { HubFinder } from './HubFinder';
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { CONCEPT_BY_ID } from '../../content/concepts';
 import { LESSONS, conceptName, lessonsForConcept } from '../../content/index';
@@ -897,6 +898,7 @@ function Hub() {
           </div>
         </div>
       )}
+      <HubFinder />
       <div className="grid cols-3" style={{ marginBottom: 22 }}>
         {MODES.map((m) => (
           <Link key={m.id} to={m.to} className="tile" data-testid={`mode-${m.id}`}>

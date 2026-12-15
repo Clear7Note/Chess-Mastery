@@ -5,6 +5,7 @@ import { useCoachHealth, checkCoach } from '../coach/api';
 import { useEngineStatus } from '../../engine/browser';
 import { LEVEL_LABEL, type MasteryLevel } from '../../learning/mastery';
 import { bandProgress, categorySummary, dailyPlan, dueConcepts, masteryMap, nextLesson, recommendations, weakConcepts } from '../../learning/recommend';
+import { BACKUP_SNOOZE_DAYS, backupAdvice } from '../../learning/backup';
 import { dayKey, useLearner } from '../../learning/store';
 import { Icon, PageHead, Progress, fmtDur, pct } from '../../ui/kit';
 import { useEffect } from 'react';
@@ -36,6 +37,7 @@ export function HomePage() {
   const stageIdeas = CONCEPTS.filter((c) => c.band === stage.id);
   const today = Object.values(s.time[dayKey()] ?? {}).reduce((a: number, b) => a + (b ?? 0), 0);
   const st = streak(s.time);
+  const advice = backupAdvice(s as unknown as Record<string, unknown>, Date.now());
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const planFor = s.settings.sessionMinutes || 30;
@@ -45,6 +47,15 @@ export function HomePage() {
       <PageHead eyebrow="Your training" title={`${hello}${s.profile.name ? `, ${s.profile.name}` : ''}`}>
         {s.evidence.length === 0 ? 'Your plan starts below. Each item says why it was chosen.' : `You have studied ${fmtDur(today)} today${st > 1 ? `, on a ${st}-day run` : ''}.`}
       </PageHead>
+
+      {advice.remind && (
+        <div className="note" style={{ marginBottom: 16 }} data-testid="backup-reminder">
+          <div className="row between" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <span style={{ flex: '1 1 320px' }}><b>Your progress exists only in this browser.</b> {advice.days === null ? 'No backup has been made from it yet' : `The last backup was ${advice.days} days ago`}, and clearing the browser’s data would lose it. A backup is one click and one small file.</span>
+            <span className="row"><Link className="btn sm primary" to="/settings" data-testid="backup-now">Back up now</Link><button className="btn sm ghost" onClick={() => s.snoozeBackup(BACKUP_SNOOZE_DAYS)} data-testid="backup-later">Not now</button></span>
+          </div>
+        </div>
+      )}
 
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', alignItems: 'start' }} data-layout="home-main">
         <div className="card" data-testid="daily-plan">

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { restartEngine, useEngineStatus } from '../../engine/browser';
+import { describeSummary, readBackup, summarise, type BackupSummary } from '../../learning/backup';
 import { exportState, useLearner } from '../../learning/store';
-import { PageHead, Seg } from '../../ui/kit';
+import { PageHead, Seg, fmtDate } from '../../ui/kit';
 
 export function SettingsPage() {
   const s = useLearner();
@@ -11,8 +12,20 @@ export function SettingsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
   const set = s.setSettings;
-  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportState()], { type: 'application/json' })); a.download = `chess-mastery-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href); };
-  const onFile = async (f: File | undefined) => { if (!f) return; const ok = s.importState(await f.text()); setMsg(ok ? 'Progress imported.' : 'That file is not a Chess Mastery export.'); };
+  // an import replaces everything, so the file is read and described first and only a second click applies it
+  const [pending, setPending] = useState<{ json: string; name: string; summary: BackupSummary } | null>(null);
+  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportState()], { type: 'application/json' })); a.download = `chess-mastery-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href); s.markBackup(); setMsg('Backup file saved to your downloads. Keep it somewhere outside this browser.'); };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    const json = await f.text();
+    const r = readBackup(json);
+    if (file.current) file.current.value = '';
+    if (!r.ok) { setPending(null); setMsg(r.reason); return; }
+    setMsg(null); setPending({ json, name: f.name, summary: r.summary });
+  };
+  const applyImport = () => { if (!pending) return; const ok = s.importState(pending.json); setPending(null); setMsg(ok ? 'Progress imported from the file.' : 'That file could not be imported. Nothing was changed.'); };
+  const mine = summarise(s as unknown as Record<string, unknown>);
+  const backupDays = s.backupAt ? Math.max(0, Math.floor((Date.now() - s.backupAt) / 86400000)) : null;
   const Row = ({ title, text, children }: { title: string; text: string; children: React.ReactNode }) => (
     <div className="row between" style={{ padding: '12px 0', borderBottom: '1px solid var(--line)', alignItems: 'flex-start', flexWrap: 'wrap' }}><div style={{ maxWidth: '60ch' }}><b>{title}</b><br /><span className="small muted">{text}</span></div><div>{children}</div></div>
   );
@@ -48,8 +61,20 @@ export function SettingsPage() {
       <div className="card" style={{ marginTop: 16 }}>
         <h3>Your data</h3>
         <p className="small muted">Progress is stored in this browser only (local storage). There are no accounts and no server copy, so export a backup before clearing browser data or moving to another device.</p>
-        <div className="row"><button className="btn" onClick={download} data-testid="export">Export progress</button><button className="btn" onClick={() => file.current?.click()}>Import progress</button><input ref={file} type="file" accept="application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} /></div>
-        {msg && <p className="small" role="status">{msg}</p>}
+        <p className="small" data-testid="backup-status"><b>Last backup:</b> {s.backupAt ? `${fmtDate(s.backupAt)} (${backupDays === 0 ? 'today' : backupDays === 1 ? 'yesterday' : `${backupDays} days ago`})` : 'never from this browser'}. <span className="muted">Here now: {describeSummary(mine)}.</span></p>
+        <div className="row"><button className="btn" onClick={download} data-testid="export">Export progress</button><button className="btn" onClick={() => file.current?.click()} data-testid="import">Import progress</button><input ref={file} type="file" accept="application/json,.json" hidden data-testid="import-file" onChange={(e) => onFile(e.target.files?.[0])} /></div>
+        {pending && (
+          <div className="note" style={{ marginTop: 12 }} data-testid="import-confirm" role="alertdialog" aria-label="Confirm import">
+            <b>Replace what is here with this file?</b>
+            <ul className="bullets small" style={{ margin: '6px 0' }}>
+              <li><b>The file</b> ({pending.name}{pending.summary.exportedAt ? `, saved ${fmtDate(pending.summary.exportedAt)}` : ''}{pending.summary.name ? `, profile “${pending.summary.name}”` : ''}): {describeSummary(pending.summary)}.</li>
+              <li><b>This browser now:</b> {describeSummary(mine)}.</li>
+            </ul>
+            <p className="small" style={{ margin: '0 0 8px' }}>Importing replaces everything in this browser with the file; the two are not merged. {mine.answers > pending.summary.answers || mine.lessonsDone > pending.summary.lessonsDone ? <b>This browser holds more than the file does. Export a backup first if you might want it back.</b> : 'If you are not sure, export a backup first.'}</p>
+            <div className="row"><button className="btn primary" onClick={applyImport} data-testid="import-apply">Replace my progress with this file</button><button className="btn" onClick={() => setPending(null)} data-testid="import-cancel">Cancel</button></div>
+          </div>
+        )}
+        {msg && <p className="small" role="status" data-testid="data-msg">{msg}</p>}
         <hr className="divider" />
         <b>Reset everything</b><p className="small muted">Deletes progress, notes and saved games in this browser. Type RESET to confirm.</p>
         <div className="row"><input className="input" style={{ width: 140 }} value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Type RESET" /><button className="btn" disabled={confirm !== 'RESET'} onClick={() => { s.reset(); setConfirm(''); setMsg('All local data was deleted.'); }}>Delete my data</button></div>
