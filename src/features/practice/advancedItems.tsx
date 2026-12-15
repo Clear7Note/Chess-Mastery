@@ -5,6 +5,7 @@ import { Chess, formatLine, tryMove, uciLineToSan, type Square } from '../../che
 import type { TemptPosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -31,10 +32,11 @@ export function TemptItem({ pos, onResult, onNext }: Common & { pos: TemptPositi
   };
   const ok = picked === pos.sound;
   const same = pos.best === pos.move;
-  const view = show ? fenAfterUci(pos.fen, show === 'move' ? pos.line : show === 'natural' ? pos.naturalLine ?? pos.line : pos.bestLine) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'move' ? pos.line : show === 'natural' ? pos.naturalLine ?? pos.line : pos.bestLine) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="tempt-item" data-sound={pos.sound ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Does it work?</span></div>

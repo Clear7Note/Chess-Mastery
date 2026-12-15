@@ -11,6 +11,7 @@ import { formatScore, scoreFor } from '../../engine/uci';
 import { useLearner } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, Seg } from '../../ui/kit';
+import { ReplayBar, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 
 interface Persona { id: string; name: string; about: string; band: string; skill: number; depth: number; slip: number }
 const PERSONAS: Persona[] = [
@@ -55,6 +56,9 @@ export function PlayPage() {
   const [stats, setStats] = useState({ blunders: 0, guarded: 0, hints: 0 });
   const [savedId, setSavedId] = useState<string | null>(null);
   const live = useRef(0);
+  // looking back through the game: the entry shown (null: the position the game has reached)
+  const [at, setAt] = useState<number | null>(null);
+  useEffect(() => { setAt(null); }, [moves.length]);
 
   const start = () => {
     const me = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
@@ -174,6 +178,10 @@ export function PlayPage() {
     );
   }
 
+  const plies: ReplayPly[] = [{ fen: START_FEN, label: 'Start' }, ...moves.map((m) => plyOf(m))];
+  const canLook = moves.length > 0 && (status === 'me' || status === 'over');
+  const looking = canLook && at !== null && at < plies.length - 1 ? plies[at] : null;
+
   return (
     <div className="page page-wide" data-testid="play">
       <div className="row between" style={{ marginBottom: 12 }}>
@@ -184,9 +192,10 @@ export function PlayPage() {
       </div>
       <div className="trainer">
         <div className="trainer-board"><div className="board-box">
-          <AnnBoard fen={guard ? (() => { const c = new Chess(guard.before); c.move(guard.move.san); return c.fen(); })() : fen} orientation={game.me} interactive={status === 'me'} onMove={onMove}
-            lastMove={guard ? { from: guard.move.from, to: guard.move.to } : last ? { from: last.from, to: last.to } : null} ann={status === 'me' ? hint?.ann : undefined} allowDraw ariaLabel="Game board" />
-        </div></div>
+          <AnnBoard fen={looking ? looking.fen : guard ? (() => { const c = new Chess(guard.before); c.move(guard.move.san); return c.fen(); })() : fen} orientation={game.me} interactive={status === 'me' && !looking} onMove={onMove}
+            lastMove={looking ? plyLast(looking) : guard ? { from: guard.move.from, to: guard.move.to } : last ? { from: last.from, to: last.to } : null} ann={status === 'me' && !looking ? hint?.ann : undefined} allowDraw ariaLabel="Game board" />
+        </div>
+          {canLook && <ReplayBar plies={plies} index={at ?? plies.length - 1} onIndex={setAt} title="The game, move by move" hint={looking && status === 'me' ? 'You are looking at an earlier position. Step forward to the last move to play on.' : undefined} />}</div>
         <div className="trainer-side">
           <div className="card">
             <div className="step-kind"><span className="chip">{status === 'opp' ? 'Opponent is thinking…' : status === 'guard' && !guard ? 'Checking your move…' : status === 'me' ? 'Your move' : status === 'over' ? 'Game over' : status === 'guard' ? 'Paused' : 'Engine unavailable'}</span><span className="tiny muted">Move {Math.floor(moves.length / 2) + 1}</span></div>

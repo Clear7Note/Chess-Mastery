@@ -7,6 +7,7 @@ import { deficitText } from '../../chess/materialText';
 import type { CompPosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -40,10 +41,11 @@ export function CompItem({ pos, onResult, onNext }: Common & { pos: CompPosition
   };
   const ok = picked === pos.verdict;
   const mine = sheet.filter((r) => r.edge === pos.behind).map((r) => r.label);
-  const view = showLine ? end : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, showLine ? pos.line : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="comp-item" data-verdict={pos.verdict}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{NAME[turn(pos.fen)]} to move</span><span className="chip">Is there enough for the material?</span></div>

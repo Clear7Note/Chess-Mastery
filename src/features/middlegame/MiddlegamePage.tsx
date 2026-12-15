@@ -13,6 +13,7 @@ import { conceptCategory } from '../../learning/selectors';
 import { useLearner } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, Seg } from '../../ui/kit';
+import { ReplayBar, plyLabel } from '../../ui/Replay';
 import { CoachDock } from '../coach/CoachDock';
 
 const fullmove = (fen: string) => parseInt(fen.split(' ')[5] ?? '1', 10) || 1;
@@ -57,6 +58,8 @@ function Worksheet() {
   const [engine, setEngine] = useState<EngineLine | null>(null);
   const [engineFailed, setEngineFailed] = useState(false);
   const [played, setPlayed] = useState<{ san: string; fen: string; from: Square; to: Square } | null>(null);
+  // after the move: 0 shows the position before it again, 1 the position after it
+  const [viewAt, setViewAt] = useState(1);
   const [judged, setJudged] = useState<Judgement | null>(null);
   const t0 = useRef(Date.now());
 
@@ -89,7 +92,7 @@ function Worksheet() {
   const onMove = async (bm: BoardMove) => {
     if (step !== 4 || played) return;
     const t = new Chess(pos.fen); const m = tryMove(t, bm); if (!m) return;
-    setPlayed({ san: m.san, fen: t.fen(), from: m.from, to: m.to });
+    setViewAt(1); setPlayed({ san: m.san, fen: t.fen(), from: m.from, to: m.to });
     let ok = false;
     try { const j = await judgeMove(await getEngine(), pos.fen, uciOf(m), 13); setJudged(j); ok = j.loss <= 50; } catch { setEngineFailed(true); }
     finishStep(ok);
@@ -117,9 +120,10 @@ function Worksheet() {
       <div className="row" style={{ marginBottom: 12 }}><button className="btn sm ghost" onClick={() => nav('/middlegame')}><Icon name="left" size={14} /> Middlegame Laboratory</button><b>Evaluation worksheet</b><span className="chip accent">{sideName(me)} to move</span></div>
       <div className="trainer">
         <div className="trainer-board"><div className="board-box">
-          <Board fen={played && step === 4 ? played.fen : pos.fen} orientation={me} interactive={step === 4 && !played} onMove={onMove} lastMove={played && step === 4 ? { from: played.from, to: played.to } : null}
+          <Board fen={played && step === 4 && viewAt === 1 ? played.fen : pos.fen} orientation={me} interactive={step === 4 && !played} onMove={onMove} lastMove={played && step === 4 && viewAt === 1 ? { from: played.from, to: played.to } : null}
             annotations={prims} select={selecting ? { chosen, onToggle: toggle, tone: 'key' } : null} ariaLabel="Worksheet position" />
-        </div></div>
+        </div>
+          {played && step === 4 && <ReplayBar plies={[{ fen: pos.fen, label: 'Position' }, { fen: played.fen, label: plyLabel(pos.fen, played.san), from: played.from, to: played.to, who: 'You' }]} index={viewAt} onIndex={setViewAt} />}</div>
         <div className="trainer-side">
           <div className="session-dots" aria-label="Worksheet steps">{STEPS.map((s, i) => <span key={s} className={`chip ${i === step ? 'accent' : done[i] === true ? 'good' : done[i] === false ? 'danger' : ''}`}>{i + 1}. {s}{done[i] === true ? ' ✓' : done[i] === false ? ' ✗' : ''}</span>)}</div>
           <div className="card">

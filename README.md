@@ -43,10 +43,10 @@ Restart the server, open **AI Coach**, and press **Test the connection**. Detail
 ## Test it
 
 ```bash
-npm test                  # 730 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
+npm test                  # 735 unit tests: rules, PGN, annotations, keyboard moves, game import, mastery, content, practice drills, opening lines and game scores against published sources, coach guard rails
 npm run validate:content  # replays every lesson and checks every claim with Stockfish (23 minutes on four cores when last measured)
 npm run check:openings    # compares every opening line and book position with the Lichess openings list (a few seconds; part of npm test as well)
-npm run build && npm run test:e2e   # 129 browser tests on desktop and phone sizes (needs Chrome or Chromium)
+npm run build && npm run test:e2e   # 133 browser tests on desktop and phone sizes (needs Chrome or Chromium)
 npm run test:endgames     # plays all 80 endgame positions of stages two to four in the app, engine as the learner (about fifteen minutes; ENDGAME_BAND=4 for one stage)
 npm run typecheck
 ```
@@ -64,10 +64,12 @@ src/
   learning/     learner state (saved in the browser), mastery model, spaced revision, recommendations
   features/     one folder per screen: lesson player, practice, openings, middlegame, endgames,
                 play, analysis, coach, model games, progress, notebook, settings, content studio
+  ui/           shared pieces: icons and buttons, charts, and the replay bar that steps through the moves made on a board
 server/         Express API: health, AI coach, written-answer assessment, game import by username. Holds the credentials.
 scripts/        content validator, practice-bank generator, Lichess puzzle importer
 tests/          unit tests (vitest) and browser tests (playwright-core)
-docs/           status, architecture, content guide, AI coach, licences
+docs/           status, architecture, content guide, AI coach, licences, handover
+CLAUDE.md       the short rule sheet for an AI assistant working in this repository
 ```
 
 ## Extend it
@@ -76,6 +78,7 @@ docs/           status, architecture, content guide, AI coach, licences
 - **Add a lesson to a stage:** the modules and chapters of all seven bands are in `src/content/bands.ts`. A chapter becomes playable when a lesson file with its id exists; add the chapter there and the lesson file, and nothing else needs to change.
 - **Add real-game puzzles:** `npm run import:lichess -- path/to/lichess_db_puzzle.csv` imports from the free Lichess puzzle database. See the header of `scripts/import-lichess-puzzles.ts`. For the 1200–1400 tactical ideas: `npm run import:lichess -- lichess_db_puzzle.csv --min 1100 --max 1900 --count 1400 --themes decoy,interference,clearance,zwischenzug,smothered-mate,greek-gift,exchange-sacrifice`. This reads the whole file and can take a while; it has been tested on sample rows only.
 - **How the parts fit:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Taking the project over:** [docs/HANDOVER.md](docs/HANDOVER.md) has the brief, the state of the work, the working method, a map of the code, recipes for the common changes, the traps that have already cost time, and what is still open. [CLAUDE.md](CLAUDE.md) is the one-page version for an AI assistant.
 
 ## Licences
 

@@ -30,7 +30,9 @@ Everything except the AI coach runs in the browser. The server exists for one re
 
 **`src/features`** has one folder per screen. Screens read content and the store; they do not hold curriculum logic.
 
-**`server`** has four files. `tutorCore.ts` is pure: it builds the position facts given to the model and checks what the model returns. `tutor.ts` runs the conversation with Claude, including the tool loop. `engine.ts` shares one Stockfish instance. `index.ts` is routing, rate limiting and static files.
+**`src/ui`** has the shared components. `Replay.tsx` is the bar that steps through the moves made on a board: a board that accepts a move and then shows the result gives its moves to a `ReplayBar`, so that the position before the move can always be shown again. Lesson steps pass their moves to the lesson player in the board view (`replay`); decision drills that show the end of a stored line use `useLineReplay`.
+
+**`server`** has six files. `gameImport.ts` and `net.ts` fetch a player's recent games from Lichess or Chess.com by username. `tutorCore.ts` is pure: it builds the position facts given to the model and checks what the model returns. `tutor.ts` runs the conversation with Claude, including the tool loop. `engine.ts` shares one Stockfish instance. `index.ts` is routing, rate limiting and static files.
 
 ## Design decisions
 

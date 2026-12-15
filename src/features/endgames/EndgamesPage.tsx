@@ -12,6 +12,7 @@ import { conceptCategory } from '../../learning/selectors';
 import { useLearner } from '../../learning/store';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, PageHead, Rich } from '../../ui/kit';
+import { ReplayBar, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 
 function randomStart(kind: 'kqk' | 'krk'): string {
   for (let i = 0; i < 400; i++) {
@@ -73,6 +74,9 @@ function Trainer({ ex }: { ex: Exercise }) {
   /** set when a move threw the result away: the position before it, so that the move can be taken back */
   const [undo, setUndo] = useState<{ fen: string; moves: number } | null>(null);
   const [tookBack, setTookBack] = useState(false);
+  // every move of this attempt, so that a finished attempt can be stepped through; `at` is the entry looked at (null: the last)
+  const [hist, setHist] = useState<ReplayPly[]>([]);
+  const [at, setAt] = useState<number | null>(null);
   const reported = useRef(false);
   const t0 = useRef(Date.now());
   const run = useRef(0); // an engine answer that arrives after a restart is ignored
@@ -104,7 +108,7 @@ function Trainer({ ex }: { ex: Exercise }) {
       }
       const c = new Chess(from); const m = tryMove(c, a.bestmove ?? a.lines[0]?.pv[0] ?? '');
       if (!m) throw new Error('no move');
-      setFen(c.fen()); setLast({ from: m.from, to: m.to });
+      setFen(c.fen()); setLast({ from: m.from, to: m.to }); setHist((h) => [...h, plyOf(m)]);
       if (c.isCheckmate()) return finish(false, 'You have been checkmated.');
       if (c.isStalemate() || c.isDraw()) return finish(goal === 'draw', goal === 'draw' ? 'Drawn. The half point is saved.' : 'The game is drawn.');
       const lead = materialLead(c.fen(), you);
@@ -138,17 +142,17 @@ function Trainer({ ex }: { ex: Exercise }) {
 
   const begin = (s: Start, fresh: boolean) => {
     run.current++; reported.current = false; t0.current = Date.now();
-    setAttempt((a) => (fresh ? 1 : a + 1)); setHints(0); setHintAnn(undefined); setMoves(0); setLast(null); setMsg(''); setUndo(null); setTookBack(false); setState('playing'); setFen(s.fen);
+    setAttempt((a) => (fresh ? 1 : a + 1)); setHints(0); setHintAnn(undefined); setMoves(0); setLast(null); setMsg(''); setUndo(null); setTookBack(false); setHist([]); setAt(null); setState('playing'); setFen(s.fen);
     setStart({ ...s }); // a new object, so the effect above runs even for the same position
   };
-  const takeBack = () => { if (!undo) return; run.current++; setFen(undo.fen); setMoves(undo.moves); setLast(null); setHintAnn(undefined); setMsg(''); setUndo(null); setTookBack(true); setState('playing'); };
+  const takeBack = () => { if (!undo) return; run.current++; setAt(null); setHist((h) => { const k = h.map((x) => x.fen).lastIndexOf(undo.fen); return k >= 0 ? h.slice(0, k + 1) : []; }); setFen(undo.fen); setMoves(undo.moves); setLast(null); setHintAnn(undefined); setMsg(''); setUndo(null); setTookBack(true); setState('playing'); };
 
   const onMove = (bm: BoardMove) => {
     if (state !== 'playing') return;
     const c = new Chess(fen); const m = tryMove(c, bm); if (!m) return;
     setHintAnn(undefined);
     const after = c.fen(); const n = moves + 1;
-    setFen(after); setLast({ from: m.from, to: m.to }); setMoves(n);
+    setFen(after); setLast({ from: m.from, to: m.to }); setMoves(n); setHist((h) => [...h, plyOf(m)]);
     if (c.isCheckmate()) return finish(true, goal === 'mate' ? `Checkmate in ${n} moves.` : 'Checkmate.');
     if (c.isStalemate()) return finish(goal === 'draw', goal === 'draw' ? 'Stalemate: a draw, which is what you needed.' : 'Stalemate. The king has no legal move and is not in check, so the game is a draw. Always leave it one square, or give check.', goal === 'draw' ? undefined : { fen, moves });
     if (c.isDraw()) return finish(goal === 'draw', goal === 'draw' ? 'Drawn. The half point is saved.' : 'The game is drawn.');
@@ -162,11 +166,15 @@ function Trainer({ ex }: { ex: Exercise }) {
   const m = useMemo(() => conceptMastery(ex.concept, evidence), [ex.concept, evidence]);
   const progress = ex.starts ? endgameSolved(ex, evidence) : null;
   const several = !!ex.random || fixed.length > 1;
+  const over = state === 'won' || state === 'failed';
+  const plies: ReplayPly[] = [{ fen: start.fen, label: 'Position' }, ...hist];
+  const looking = over && at !== null && at < plies.length - 1 ? plies[at] : null;
   return (
     <div className="page page-wide" data-testid="endgame-trainer">
       <div className="row" style={{ marginBottom: 12 }}><button className="btn sm ghost" onClick={() => nav('/endgames')}><Icon name="left" size={14} /> Endgame Academy</button><b>{ex.title}</b><span className="chip">{conceptName(ex.concept)}: {LEVEL_LABEL[m.level]}</span></div>
       <div className="trainer">
-        <div className="trainer-board"><div className="board-box"><AnnBoard fen={fen} orientation={you} interactive={state === 'playing'} onMove={onMove} lastMove={last} ann={hintAnn} allowDraw ariaLabel="Endgame board" /></div></div>
+        <div className="trainer-board"><div className="board-box"><AnnBoard fen={looking ? looking.fen : fen} orientation={you} interactive={state === 'playing'} onMove={onMove} lastMove={looking ? plyLast(looking) : last} ann={looking ? undefined : hintAnn} allowDraw ariaLabel="Endgame board" /></div>
+          {over && <ReplayBar plies={plies} index={at ?? plies.length - 1} onIndex={setAt} title="The game, move by move" />}</div>
         <div className="trainer-side">
           <div className="card">
             <div className="step-kind"><span className="chip accent" data-testid="endgame-side">You play {you === 'w' ? 'White' : 'Black'}</span>{ex.starts && <span className="chip" data-testid="endgame-position">Position {start.index + 1} of {fixed.length}{solvedAt(start.index) ? ' · solved before' : ''}</span>}<span className="chip">{state === 'thinking' ? 'Engine is thinking…' : state === 'playing' ? 'Your move' : state === 'won' ? 'Done' : 'Stopped'}</span></div>

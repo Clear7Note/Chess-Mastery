@@ -15,6 +15,7 @@ import { judgeMove } from '../../engine/judge';
 import { formatScore, scoreFor } from '../../engine/uci';
 import { useLearner } from '../../learning/store';
 import { Icon, Rich } from '../../ui/kit';
+import { ReplayBar, plyLabel, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 import { ExplorePanel, useExplorer } from '../explore/Explore';
 import { HintBar } from '../lesson/common';
 
@@ -77,6 +78,9 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const [fb, setFb] = useState<{ type: 'ok' | 'no' | 'alt' | 'info'; title: string; text: string; line?: string[]; lineFen?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  // every move made on the board, in order, so that a finished position can be stepped through; `at` is the entry looked at (null: the last)
+  const [played, setPlayed] = useState<ReplayPly[]>([]);
+  const [at, setAt] = useState<number | null>(null);
   const ex = useExplorer();
   const t0 = useRef(Date.now());
   // clock drill: seconds shown while solving, and the time of the first move
@@ -89,6 +93,16 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
   const concept = CONCEPT_BY_ID[conceptOf(puzzle)];
   const solutionSan = useMemo(() => uciLineToSan(puzzle.fen, puzzle.solution), [puzzle]);
   const firstMove = puzzle.solution[0];
+
+  // the replay: the position before the opponent's last move when it is known, the position asked about, then the moves made
+  const plies = useMemo<ReplayPly[]>(() => {
+    const base: ReplayPly[] = lead && leadSan
+      ? [{ fen: lead.fen, label: 'Before' }, { fen: puzzle.fen, label: plyLabel(lead.fen, leadSan), from: lead.move.slice(0, 2) as Square, to: lead.move.slice(2, 4) as Square }]
+      : [{ fen: puzzle.fen, label: 'Position' }];
+    return [...base, ...played];
+  }, [lead, leadSan, puzzle, played]);
+  const finished = status === 'solved' || status === 'shown';
+  const shown = finished && at !== null && plies[at] ? { fen: plies[at].fen, last: plyLast(plies[at]) } : { fen, last };
 
   // show the opponent's last move first: "what changed?" is the first question of every position
   useEffect(() => {
@@ -118,11 +132,14 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     const c = new Chess(from);
     const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
     setFen(c.fen()); setLast({ from: m.from, to: m.to });
+    setPlayed((list) => [...list, plyOf(m)]);
     return c.fen();
   };
 
   const onMove = (bm: BoardMove) => {
     if (ex.active) { ex.play(bm); return; }
+    // a finished position stays open: a move from whichever position is shown starts a side line
+    if (status === 'solved' || status === 'shown') { ex.start(shown.fen, bm); return; }
     if (status !== 'solving' || busy) return;
     const c = tryChess(fen)!;
     const m = tryMove(c, bm);
@@ -328,9 +345,10 @@ export function PuzzlePlayer({ puzzle, showTheme, prompt, onResult, onNext, next
     <div className="trainer" data-testid="puzzle" data-puzzle-id={puzzle.id}>
       <div className="trainer-board">
         <div className="board-box">
-          <AnnBoard fen={ex.active && ex.fen ? ex.fen : fen} orientation={solver} interactive={ex.active || (status === 'solving' && !busy)} onMove={onMove}
-            lastMove={ex.active ? (ex.lastMove as { from: Square; to: Square } | null) : last} ann={ex.active ? undefined : ann} allowDraw ariaLabel="Practice board" />
+          <AnnBoard fen={ex.active && ex.fen ? ex.fen : shown.fen} orientation={solver} interactive={ex.active || finished || (status === 'solving' && !busy)} onMove={onMove}
+            lastMove={ex.active ? (ex.lastMove as { from: Square; to: Square } | null) : shown.last} ann={ex.active ? undefined : ann} allowDraw ariaLabel="Practice board" />
         </div>
+        {finished && !ex.active && <ReplayBar plies={plies} index={at ?? plies.length - 1} onIndex={setAt} hint="Step back to see each position again. A move you make on the board from any of them opens a side line." />}
       </div>
       <div className="trainer-side">
         {ex.active ? (

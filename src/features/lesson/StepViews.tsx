@@ -7,6 +7,7 @@ import { judgeMove } from '../../engine/judge';
 import { formatScore, scoreFor } from '../../engine/uci';
 import type { CalcStep, CandidatesStep, ChoiceStep, DemoStep, MoveStep, PlayStep, ReasonStep, ReviewStep, SequenceStep, SquaresStep } from '../../content/schema';
 import { Icon, Rich } from '../../ui/kit';
+import { plyLabel, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 import { checkCoach, gradeExplanation, useCoachHealth, type GradeReply } from '../coach/api';
 import { useLearner } from '../../learning/store';
 import { Beats, HintBar, MoveExplain, VERDICT, lineTokens, useBeats, type StepProps } from './common';
@@ -32,12 +33,24 @@ export function DemoStepView(p: StepProps) {
   const [phase, setPhase] = useState<'pre' | 'moved' | 'reply'>(p.done ? (step.reply ? 'reply' : 'moved') : 'pre');
   const after = useBeats(step.after, p.done);
   const rep = useBeats(step.reply?.beats, p.done);
+  // stepping back: null follows the step, a number shows that entry of the moves made so far
+  const [at, setAt] = useState<number | null>(null);
+  const plies = useMemo<ReplayPly[]>(() => {
+    const out: ReplayPly[] = [{ fen: p.cs.fen, label: 'Position' }];
+    if (phase !== 'pre' && p.cs.main) out.push(plyOf(p.cs.main));
+    if (phase === 'reply' && p.cs.reply) out.push(plyOf(p.cs.reply));
+    return out;
+  }, [phase, p.cs]);
+  useEffect(() => { setAt(null); }, [phase]);
 
   useEffect(() => {
+    const live = plies.length - 1;
+    const replay = plies.length > 1 ? { plies, index: at ?? live, go: setAt } : null;
+    if (at !== null && at < live) { p.setView({ fen: plies[at].fen, lastMove: plyLast(plies[at]), ann: [], replay }); return; }
     if (phase === 'pre') p.setView({ fen: p.cs.fen, ann: p.overlays ? pre.ann : [] });
-    else if (phase === 'moved') p.setView({ fen: p.cs.fenAfterMain!, lastMove: sqPair(p.cs.main), ann: p.overlays ? after.ann : [] });
-    else p.setView({ fen: p.cs.fenEnd, lastMove: sqPair(p.cs.reply), ann: p.overlays ? rep.ann : [] });
-  }, [phase, pre.active, after.active, rep.active, p.overlays]); // eslint-disable-line
+    else if (phase === 'moved') p.setView({ fen: p.cs.fenAfterMain!, lastMove: sqPair(p.cs.main), ann: p.overlays ? after.ann : [], replay });
+    else p.setView({ fen: p.cs.fenEnd, lastMove: sqPair(p.cs.reply), ann: p.overlays ? rep.ann : [], replay });
+  }, [phase, at, plies, pre.active, after.active, rep.active, p.overlays]); // eslint-disable-line
 
   useEffect(() => {
     p.setMoveHandler(null);
@@ -124,14 +137,31 @@ export function MoveStepView(p: StepProps) {
   const seqRef = useRef(0);
   const asking = status === 'asking';
   const showAnn = p.overlays && !step.bare;
+  // the move the learner made, when it was accepted and is not the lesson's own move: the board goes on from the lesson's move, and the learner's stays in the replay
+  const [own, setOwn] = useState<Move | null>(null);
+  // stepping back: null follows the step, a number shows that entry of the moves made so far
+  const [at, setAt] = useState<number | null>(null);
+  const plies = useMemo<ReplayPly[]>(() => {
+    const out: ReplayPly[] = [{ fen: p.cs.fen, label: 'Position' }];
+    if (asking || !p.cs.main) return out;
+    if (own) out.push(plyOf(own, 'You'));
+    out.push(plyOf(p.cs.main, own ? 'Lesson' : undefined));
+    if (replyShown && p.cs.reply) out.push(plyOf(p.cs.reply));
+    return out;
+  }, [asking, own, replyShown, p.cs]);
+  useEffect(() => { setAt(null); }, [status, replyShown]);
 
   useEffect(() => {
-    if (asking) p.setView({ fen: p.cs.fen, ann: showAnn ? lead.ann : [] });
-    else if (replyShown && p.cs.reply) p.setView({ fen: p.cs.fenEnd, lastMove: sqPair(p.cs.reply), ann: p.overlays ? rep.ann : [] });
-    else p.setView({ fen: p.cs.fenAfterMain ?? p.cs.fen, lastMove: sqPair(p.cs.main) });
-  }, [status, replyShown, lead.active, rep.active, p.overlays]); // eslint-disable-line
+    if (asking) { p.setView({ fen: p.cs.fen, ann: showAnn ? lead.ann : [] }); return; }
+    const live = plies.length - 1;
+    const replay = plies.length > 1 ? { plies, index: at ?? live, go: setAt, hint: 'Step back to see the position before the move. A move you make on the board from any of these positions opens a side line.' } : null;
+    if (at !== null && at < live) p.setView({ fen: plies[at].fen, lastMove: plyLast(plies[at]), ann: [], replay });
+    else if (replyShown && p.cs.reply) p.setView({ fen: p.cs.fenEnd, lastMove: sqPair(p.cs.reply), ann: p.overlays ? rep.ann : [], replay });
+    else p.setView({ fen: p.cs.fenAfterMain ?? p.cs.fen, lastMove: sqPair(p.cs.main), replay });
+  }, [status, replyShown, at, plies, lead.active, rep.active, p.overlays]); // eslint-disable-line
 
-  const finish = (ok: boolean, title: string, text: string, type: Fb['type'] = 'ok') => {
+  const finish = (ok: boolean, title: string, text: string, type: Fb['type'] = 'ok', played?: Move) => {
+    if (played && p.cs.main && normSan(played.san) !== normSan(p.cs.main.san)) setOwn(played);
     setStatus(ok ? 'solved' : 'revealed');
     setFb({ type, title, text });
     p.complete({ ok, firstTry: attempts === 0, hints });
@@ -142,7 +172,7 @@ export function MoveStepView(p: StepProps) {
     const m = tryMove(c, bm);
     if (!m) return;
     const hit = step.accept.find((a) => normSan(a.san) === normSan(m.san));
-    if (hit) { finish(true, hit.grade === 'good' ? `${m.san} — a strong move` : `${m.san} — correct`, hit.text); return; }
+    if (hit) { finish(true, hit.grade === 'good' ? `${m.san} — a strong move` : `${m.san} — correct`, hit.text, 'ok', m); return; }
     const bad = step.wrong?.find((w) => normSan(w.san) === normSan(m.san));
     setAttempts((a) => a + 1);
     if (bad) { setFb({ type: 'no', title: bad.soft ? `${m.san} — playable, but it misses the point here` : `${m.san} — not this time`, text: bad.text, line: bad.line ? lineTokens(bad.line) : [m.san] }); return; }
@@ -154,6 +184,7 @@ export function MoveStepView(p: StepProps) {
       const tol = step.check === 'unique' ? 20 : 45;
       if (j.loss <= tol && step.check !== 'none') {
         setAttempts((a) => Math.max(0, a - 1));
+        setOwn(m);
         setStatus('solved');
         setFb({ type: 'alt', title: `${m.san} is also sound`, text: `The engine rates your move about as highly as the lesson's ${p.cs.main?.san} (${formatScore(j.played)} vs ${formatScore(j.best)} at depth ${j.depth}). It counts as correct. Compare it with the lesson move below — the reasoning there is what this lesson wants you to take away.` });
         p.complete({ ok: true, firstTry: attempts === 0, hints });
@@ -394,18 +425,23 @@ export function CalcStepView(p: StepProps) {
   const reveal = useBeats(step.reveal, p.done);
   const moves = p.cs.calcMoves ?? [];
   const q = step.question;
+  const [at, setAt] = useState<number | null>(null);
+  const calcPlies = useMemo<ReplayPly[]>(() => [{ fen: p.cs.fen, label: 'Position' }, ...moves.map((m) => plyOf(m))], [p.cs]); // eslint-disable-line
 
   useEffect(() => { p.setMoveHandler(null); }, []); // eslint-disable-line
   useEffect(() => {
     if (answered === null) {
       p.setView({ fen: p.cs.fen, locked: true, ann: [], select: q.type === 'squares' ? { chosen, onToggle: (s) => setChosen((c) => (c.includes(s) ? c.filter((x) => x !== s) : [...c, s])) } : null });
     } else {
+      // once the whole line has been shown it can be stepped through; until then it plays by itself
+      const shown = played >= moves.length && at !== null ? Math.min(at, moves.length) : played;
       const c = new Chess(p.cs.fen);
       let last: Move | null = null;
-      for (let k = 0; k < played; k++) last = c.move(moves[k].san);
-      p.setView({ fen: c.fen(), lastMove: sqPair(last), ann: played >= moves.length && p.overlays ? reveal.ann : [], locked: played < moves.length });
+      for (let k = 0; k < shown; k++) last = c.move(moves[k].san);
+      const replay = played >= moves.length && moves.length > 0 ? { plies: calcPlies, index: shown, go: setAt } : null;
+      p.setView({ fen: c.fen(), lastMove: sqPair(last), ann: shown >= moves.length && p.overlays ? reveal.ann : [], locked: played < moves.length, replay });
     }
-  }, [answered, played, chosen, reveal.active, p.overlays]); // eslint-disable-line
+  }, [answered, played, at, chosen, reveal.active, p.overlays]); // eslint-disable-line
   useEffect(() => {
     if (answered === null || played >= moves.length) return;
     const t = setTimeout(() => setPlayed((x) => x + 1), 900);
@@ -453,6 +489,9 @@ export function PlayStepView(p: StepProps) {
   const step = p.cs.step as PlayStep;
   const lead = useBeats(step.beats, true);
   const [fens, setFens] = useState<string[]>([p.cs.fen]);
+  // the moves of the game so far, one for each position after the first, and the entry being looked at (null follows the game)
+  const [hist, setHist] = useState<ReplayPly[]>([]);
+  const [at, setAt] = useState<number | null>(null);
   const [last, setLast] = useState<Move | null>(null);
   const [state, setState] = useState<'playing' | 'thinking' | 'won' | 'failed' | 'noengine'>(p.done ? 'won' : 'playing');
   const [msg, setMsg] = useState('');
@@ -463,11 +502,18 @@ export function PlayStepView(p: StepProps) {
   const myMoves = Math.floor(fens.length / 2);
 
   useEffect(() => { p.setAdvance(null); }, []); // eslint-disable-line
-  useEffect(() => { p.setView({ fen, lastMove: sqPair(last), ann: fens.length === 1 && p.overlays ? lead.ann : [], locked: state !== 'playing' }); }, [fen, state, lead.active, p.overlays]); // eslint-disable-line
+  useEffect(() => { setAt(null); }, [fens.length]);
+  useEffect(() => {
+    const plies: ReplayPly[] = [{ fen: p.cs.fen, label: 'Position' }, ...hist];
+    const live = plies.length - 1;
+    const replay = plies.length > 1 && state !== 'thinking' ? { plies, index: at ?? live, go: setAt, hint: state === 'playing' ? 'The game goes on from the last move. Step forward to the end to play.' : undefined } : null;
+    if (replay && at !== null && at < live) { p.setView({ fen: plies[at].fen, lastMove: plyLast(plies[at]), ann: [], locked: true, replay }); return; }
+    p.setView({ fen, lastMove: sqPair(last), ann: fens.length === 1 && p.overlays ? lead.ann : [], locked: state !== 'playing', replay });
+  }, [fen, state, at, hist, lead.active, p.overlays]); // eslint-disable-line
 
   const fail = (text: string) => { setState('failed'); setMsg(text); setTries((t) => t + 1); };
   const win = (text: string) => { setState('won'); setMsg(text); p.complete({ ok: true, firstTry: tries === 0, hints: 0 }); };
-  const restart = () => { setFens([p.cs.fen]); setLast(null); setState('playing'); setMsg(''); };
+  const restart = () => { setFens([p.cs.fen]); setHist([]); setAt(null); setLast(null); setState('playing'); setMsg(''); };
 
   const onUserMove = (bm: BoardMove) => {
     const c = new Chess(fen);
@@ -475,6 +521,7 @@ export function PlayStepView(p: StepProps) {
     if (!m) return;
     const g = step.goal;
     setLast(m);
+    setHist((h) => [...h, plyOf(m)]);
     const after = c.fen();
     if (c.isCheckmate()) { setFens((f) => [...f, after]); return g.type === 'mate' || g.type === 'win-material' || g.type === 'promote' ? win('Checkmate.') : win('Checkmate — more than was asked.'); }
     if (c.isStalemate()) { setFens((f) => [...f, after]); return g.type === 'draw' || g.type === 'hold' ? win('Stalemate — the draw is secured.') : fail('Stalemate: the opponent has no legal move but is not in check, so the game is drawn. Always leave the king a square — or give check.'); }
@@ -492,6 +539,7 @@ export function PlayStepView(p: StepProps) {
       const r = tryMove(c, choice.pv[0]);
       if (!r) throw new Error('engine move illegal');
       setLast(r);
+      setHist((h) => [...h, plyOf(r)]);
       const now = c.fen();
       setFens((f) => [...f, now]);
       if (c.isCheckmate()) return fail('You have been checkmated.');

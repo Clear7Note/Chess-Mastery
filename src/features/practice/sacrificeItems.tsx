@@ -6,6 +6,7 @@ import { PIECE_WORD, safeMoves } from '../../chess/restricted';
 import type { PsacDecision, ShutPosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -36,10 +37,11 @@ export function PsacItem({ pos, onResult, onNext }: Common & { pos: PsacDecision
     onResult({ ok: sound === pos.sound, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.sound;
-  const view = show ? fenAfterUci(pos.fen, show === 'move' ? pos.line : pos.bestLine) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'move' ? pos.line : pos.bestLine) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="psac-item" data-sound={pos.sound ? 'yes' : 'no'} data-what={pos.what}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">{pos.what === 'pawn' ? 'Pawn sacrifice' : 'Exchange sacrifice'}</span></div>
@@ -105,12 +107,13 @@ export function ShutItem({ pos, onResult, onNext }: Common & { pos: ShutPosition
     const n = tries + 1; setTries(n);
     if (n >= 2) finish(false, n);
   };
-  const view = showLine ? end : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, showLine ? pos.line : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="shut-item" data-square={pos.square}>
       <div className="trainer-board"><div className="board-box">
         <AnnBoard fen={view.fen} orientation={col} lastMove={view.last} select={done === null ? { chosen: picked ? [picked] : [], onToggle: toggle } : null} ann={done !== null && !showLine ? [`G:${pos.square}`] : undefined} ariaLabel="Practice board" allowDraw />
-      </div></div>
+      </div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{NAME[col]} to move</span><span className="chip">No safe move</span></div>

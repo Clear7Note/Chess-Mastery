@@ -2509,6 +2509,160 @@ async function run() {
     await page.screenshot({ path: join(SHOTS, 'path-stage-7-mobile.png') });
   });
 
+  /* ---------------------------------------------------------------- stepping back through the moves made on a board */
+  const boardFenOf = (page: Page) => page.locator('[data-testid=board]').first().getAttribute('data-fen');
+  const replayAt = async (page: Page) => ({ index: Number(await page.locator('[data-testid=replay]').first().getAttribute('data-index')), count: Number(await page.locator('[data-testid=replay]').first().getAttribute('data-count')) });
+
+  await test('step back in a lesson: after the right move the position before it is shown again, and a move from there opens a side line', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b1-m5-krk`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 40 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    assert(!(await page.locator('[data-testid=replay]').count()), 'nothing to replay before a move has been made');
+    const before = await boardFenOf(page);
+    await move(page, 'a1', 'a4');
+    await page.waitForSelector('[data-testid=move-explain]');
+    await page.waitForSelector('[data-testid=replay]');
+    const after = await boardFenOf(page);
+    assert(before && after && before !== after, 'the right move should change the board');
+    let r = await replayAt(page);
+    assert(r.count >= 2 && r.index === r.count - 1, `the replay should stand on the last move; got ${r.index} of ${r.count}`);
+    assert(/1\.Ra4/.test((await page.locator('[data-testid=replay]').textContent()) ?? ''), 'the replay should name the move with its number');
+    await page.locator('[data-testid=replay-prev]').click();
+    await page.waitForTimeout(200);
+    assert((await boardFenOf(page)) === before, 'one step back should show the position before the move');
+    assert(await page.locator('[data-testid=replay-prev]').isDisabled(), 'there is nothing before the starting position');
+    await page.locator('[data-testid=replay-next]').click();
+    await page.waitForTimeout(200);
+    assert((await boardFenOf(page)) === after, 'one step forward should show the move again');
+    // the arrow keys step through the moves while the bar has the focus, and do not turn the lesson's page
+    const stepText = await page.locator('[data-testid=step-card] .tiny.muted').first().textContent();
+    await page.locator('[data-testid=replay-move-1]').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(200);
+    assert((await boardFenOf(page)) === before, 'the left arrow key should step back a move while the replay has the focus');
+    assert((await page.locator('[data-testid=step-card] .tiny.muted').first().textContent()) === stepText, 'the arrow key must not leave the step while the replay has the focus');
+    // the opponent's reply, when the step has one, joins the replay
+    if ((await page.locator('[data-testid=advance-btn]').count()) && /reply/i.test((await page.locator('[data-testid=advance-btn]').first().textContent()) ?? '')) {
+      await page.locator('[data-testid=advance-btn]').first().click();
+      await page.waitForTimeout(300);
+      r = await replayAt(page);
+      assert(r.count === 3 && r.index === 2, `the reply should be the third entry and the one shown; got ${r.index} of ${r.count}`);
+      await page.locator('[data-testid=replay-first]').click();
+      await page.waitForTimeout(200);
+      assert((await boardFenOf(page)) === before, 'the first button should go back to the starting position');
+    }
+    assert((await replayAt(page)).index === 0, 'the replay should now stand on the starting position');
+    await page.screenshot({ path: join(SHOTS, 'replay-lesson-desktop.png') });
+    // a different move from the earlier position opens a side line, and the lesson can be returned to
+    await move(page, 'a1', 'a8');
+    await page.waitForSelector('[data-testid=return-btn]');
+    assert(!(await page.locator('[data-testid=replay]').count()), 'the replay gives way to the side line');
+    await page.locator('[data-testid=return-btn]').click();
+    await page.waitForSelector('[data-testid=replay]');
+  });
+
+  await test('step back in practice: a finished position is replayed from the start, and a move from an earlier position opens a side line', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?mode=themes&themes=fork&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    await page.waitForTimeout(1200); // the opponent's last move is shown first
+    assert(!(await page.locator('[data-testid=replay]').count()), 'nothing to replay while the position is being solved');
+    const asked = await boardFenOf(page);
+    for (let i = 0; i < 3; i++) { await page.locator('[data-testid=hint-btn]').click(); await page.waitForTimeout(120); }
+    await page.getByRole('button', { name: 'Show me the answer' }).click();
+    await page.waitForSelector('[data-testid=replay]');
+    const end = await boardFenOf(page);
+    assert(asked && end && asked !== end, 'showing the answer should play it on the board');
+    const r = await replayAt(page);
+    assert(r.count >= 2 && r.index === r.count - 1, `the replay should stand on the last move; got ${r.index} of ${r.count}`);
+    // every entry shows a position, and the entries differ from their neighbours
+    const seen: string[] = [];
+    for (let k = 0; k < r.count; k++) { await page.locator(`[data-testid=replay-move-${k}]`).click(); await page.waitForTimeout(150); seen.push((await boardFenOf(page)) ?? ''); }
+    assert(seen.every((f, k) => f && (k === 0 || f !== seen[k - 1])), 'each entry of the replay should show its own position');
+    assert(seen.includes(asked), 'the position that was asked about should be one of the entries');
+    assert(seen[seen.length - 1] === end, 'the last entry should be the final position');
+    await page.locator('[data-testid=replay-first]').click();
+    await page.waitForTimeout(150);
+    assert((await boardFenOf(page)) === seen[0], 'the first button should go back to the first entry');
+    await page.screenshot({ path: join(SHOTS, 'replay-practice-desktop.png') });
+    // the board of a finished position stays open: a legal move from the shown position starts a side line
+    await page.locator(`[data-testid=replay-move-${seen.indexOf(asked)}]`).click();
+    await page.waitForTimeout(150);
+    const turn = asked.split(' ')[1];
+    const piece = page.locator(`[data-testid=board] .piece[data-piece^="${turn}"]`);
+    let moved = false;
+    for (let i = 0; i < await piece.count() && !moved; i++) {
+      const sq = await piece.nth(i).getAttribute('data-square');
+      const p = await squareXY(page, sq!); await page.mouse.click(p.x, p.y); await page.waitForTimeout(100);
+      const target = page.locator('[data-testid=board] circle.legal-dot, [data-testid=board] circle.legal-capture').first();
+      if (await target.count()) { const b = await target.boundingBox(); if (b) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); moved = true; } }
+    }
+    assert(moved, 'a piece of the side to move should be movable on the finished board');
+    await page.getByRole('button', { name: 'Back to the puzzle' }).waitFor();
+    await page.getByRole('button', { name: 'Back to the puzzle' }).click();
+    await page.waitForSelector('[data-testid=replay]');
+  });
+
+  await test('step back in a decision drill: the line that is shown can be stepped through move by move', desktop, true, async (page) => {
+    await page.goto(`${BASE}/#/practice/drill?themes=sac-or-not&concept=attack.premature&n=8`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=sac-opt-works]:not([disabled])');
+    const start = await drillFen(page);
+    await page.locator('[data-testid=sac-opt-works]').click();
+    await page.waitForSelector('[data-testid=sac-feedback]');
+    assert(!(await page.locator('[data-testid=replay]').count()), 'no replay until a line is shown');
+    await page.locator('[data-testid=sac-show-move]').click();
+    await page.waitForSelector('[data-testid=replay]');
+    const end = await drillFen(page);
+    const r = await replayAt(page);
+    assert(r.count >= 2 && r.index === r.count - 1 && end !== start, `the line should be shown at its end; got ${r.index} of ${r.count}`);
+    await page.locator('[data-testid=replay-first]').click();
+    await page.waitForTimeout(150);
+    assert((await drillFen(page)) === start, 'the first button should show the position the line starts from');
+    await page.locator('[data-testid=replay-next]').click();
+    await page.waitForTimeout(150);
+    const one = await drillFen(page);
+    assert(one !== start && (r.count === 2 || one !== end), 'one step forward should show the first move of the line');
+    await page.locator('[data-testid=replay-last]').click();
+    await page.waitForTimeout(150);
+    assert((await drillFen(page)) === end, 'the last button should show the end of the line again');
+    await page.locator('[data-testid=sac-show-move]').click();
+    await page.waitForTimeout(150);
+    assert(!(await page.locator('[data-testid=replay]').count()) && (await drillFen(page)) === start, 'back to the position: the replay goes away');
+  });
+
+  await test('step back on a phone: the replay under a lesson board and under a practice board fits the screen', phone, true, async (page) => {
+    await page.goto(`${BASE}/#/lesson/b1-m5-krk`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=lesson]');
+    for (let guard = 0; guard < 40 && !(await page.locator('[data-testid=prompt]').count()); guard++) {
+      for (const sel of ['[data-testid=advance-btn]', '[data-testid=next-btn]']) if (await page.locator(sel).count()) { await page.locator(sel).first().click(); break; }
+      await page.waitForTimeout(150);
+    }
+    await page.waitForSelector('[data-testid=prompt]');
+    await page.locator('[data-testid=board]').first().scrollIntoViewIfNeeded();
+    const before = await boardFenOf(page);
+    await move(page, 'a1', 'a4');
+    await page.waitForSelector('[data-testid=replay]');
+    await page.locator('[data-testid=replay]').scrollIntoViewIfNeeded();
+    const tap = await page.locator('[data-testid=replay-prev]').boundingBox();
+    assert(tap && tap.width >= 32 && tap.height >= 32, `the step-back button should be large enough to tap; got ${tap?.width}x${tap?.height}`);
+    await page.locator('[data-testid=replay-prev]').click();
+    await page.waitForTimeout(200);
+    assert((await boardFenOf(page)) === before, 'one step back should show the position before the move');
+    await noOverflow(page, 'lesson with a replay (phone)');
+    await page.screenshot({ path: join(SHOTS, 'replay-lesson-phone.png') });
+    await page.goto(`${BASE}/#/practice/drill?mode=themes&themes=fork&n=3`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid=puzzle]');
+    await page.waitForTimeout(1200);
+    for (let i = 0; i < 3; i++) { await page.locator('[data-testid=hint-btn]').click(); await page.waitForTimeout(120); }
+    await page.getByRole('button', { name: 'Show me the answer' }).click();
+    await page.waitForSelector('[data-testid=replay]');
+    await noOverflow(page, 'practice with a replay (phone)');
+    await page.screenshot({ path: join(SHOTS, 'replay-practice-phone.png') });
+  });
+
   await test('notebook entry survives a reload', desktop, true, async (page) => {
     await page.goto(`${BASE}/#/notebook`, { waitUntil: 'networkidle' });
     await page.click('[data-testid=note-new]');

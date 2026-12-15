@@ -4,6 +4,7 @@ import { describeMove, moveNature, type Move, type Square } from '../../chess/co
 import type { CompiledStep } from '../../content/compile';
 import type { Beat, Lesson, MoveExplanation, Verdict } from '../../content/schema';
 import { Rich } from '../../ui/kit';
+import type { ReplayPly } from '../../ui/Replay';
 
 export interface BoardView {
   fen: string;
@@ -12,6 +13,8 @@ export interface BoardView {
   locked?: boolean;
   hidePieces?: boolean;
   select?: { chosen: Square[]; onToggle: (s: Square) => void } | null;
+  /** the moves made on the board in this step, so that they can be stepped through under the board; `index` is the entry shown now */
+  replay?: { plies: ReplayPly[]; index: number; go: (i: number | null) => void; hint?: string } | null;
 }
 export interface StepResult { ok: boolean; firstTry: boolean; hints: number }
 export interface Advance { label: string; fn: () => void }

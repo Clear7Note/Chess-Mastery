@@ -7,6 +7,7 @@ import type { CentrePosition, FormBreakPosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
 import { BreakItem } from './strategyItems';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -38,14 +39,15 @@ export function CentreItem({ pos, onResult, onNext }: Common & { pos: CentrePosi
     onResult({ ok: t === pos.type, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.type;
-  const view = showLine ? end : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, showLine ? pos.line : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   const why = pos.type === 'open' ? 'Neither side has a pawn on the d-file or the e-file.'
     : pos.type === 'closed' ? 'On the d-file and on the e-file a white pawn stands directly in front of a black one, so none of the four can move.'
       : `${NAME[pos.side ?? 'w']} has one centre pawn, on the fourth rank, and ${NAME[pos.side === 'b' ? 'w' : 'b']} has none beyond the third; no pawn is blocked by another.`;
   const score = Math.abs(pos.score) <= 30 ? 'about level' : `better for ${pos.score > 0 ? 'White' : 'Black'} by about ${(Math.abs(pos.score) / 100).toFixed(1)}`;
   return (
     <div className="trainer" data-testid="centre-item" data-type={pos.type}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={picked && !showLine ? centrePawns.map((s) => `Y:${s}`) : undefined} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={picked && !showLine ? centrePawns.map((s) => `Y:${s}`) : undefined} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{NAME[col]} to move</span><span className="chip">What kind of centre?</span></div>

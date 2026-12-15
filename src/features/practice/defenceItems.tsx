@@ -6,6 +6,7 @@ import { Chess, PIECE_NAME, formatLine, tryMove, uciLineToSan, type Placed, type
 import type { TakePosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -32,10 +33,11 @@ export function TakeItem({ pos, onResult, onNext }: Common & { pos: TakePosition
     onResult({ ok: v === pos.verdict, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.verdict;
-  const view = show ? fenAfterUci(pos.fen, show === 'take' ? pos.takeLine : pos.declineLine) : { fen: pos.fen, last: { from: pos.last.move.slice(0, 2) as Square, to: pos.last.move.slice(2, 4) as Square } };
+  const lr = useLineReplay(pos.fen, show ? (show === 'take' ? pos.takeLine : pos.declineLine) : null);
+  const view = lr.view ?? { fen: pos.fen, last: { from: pos.last.move.slice(0, 2) as Square, to: pos.last.move.slice(2, 4) as Square } };
   return (
     <div className="trainer" data-testid="take-item" data-verdict={pos.verdict}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`R@${pos.square}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`R@${pos.square}`]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Take it, or leave it?</span></div>

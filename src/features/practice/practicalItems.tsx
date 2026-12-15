@@ -6,6 +6,7 @@ import type { AsksPosition, CashPosition, CritPosition } from '../../content/pra
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
 import { standing } from './sacrificeItems';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -34,11 +35,12 @@ export function CritItem({ pos, onResult, onNext }: Common & { pos: CritPosition
     onResult({ ok: one === pos.one, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.one;
-  const view = show ? fenAfterUci(pos.fen, show === 'best' ? pos.line : [pos.second!, ...(pos.secondLine ?? [])]) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'best' ? pos.line : [pos.second!, ...(pos.secondLine ?? [])]) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   const ann = picked === null || show ? undefined : pos.one ? [arrow(pos.best, 'G'), ...(pos.second ? [arrow(pos.second, 'R')] : [])] : (pos.good ?? []).map((g) => arrow(g.move, 'G'));
   return (
     <div className="trainer" data-testid="crit-item" data-one={pos.one ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={ann} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={ann} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Critical or not?</span></div>
@@ -89,10 +91,11 @@ export function CashItem({ pos, onResult, onNext }: Common & { pos: CashPosition
     onResult({ ok: cash === pos.cash, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.cash;
-  const view = show ? fenAfterUci(pos.fen, show === 'move' ? pos.line : pos.bestLine) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'move' ? pos.line : pos.bestLine) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="cash-item" data-cash={pos.cash ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [arrow(pos.move)]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [arrow(pos.move)]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Convert now?</span></div>
@@ -147,11 +150,12 @@ export function AsksItem({ pos, onResult, onNext }: Common & { pos: AsksPosition
     onResult({ ok: u === pos.ask, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === pos.ask;
-  const view = show ? fenAfterUci(pos.fen, show === 'only' ? [pos.ask, pos.only, ...pos.onlyLine] : [pos.ask, pos.next, ...pos.nextLine]) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'only' ? [pos.ask, pos.only, ...pos.onlyLine] : [pos.ask, pos.next, ...pos.nextLine]) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   const mean = Math.round((pos.scoreAsk + pos.scoreWide) / 2);
   return (
     <div className="trainer" data-testid="asks-item" data-ask={pos.ask} data-stand={pos.stand}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [arrow(order[0]), arrow(order[1], 'Y')]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [arrow(order[0]), arrow(order[1], 'Y')]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">{pos.stand === 'worse' ? 'Set a problem' : 'Which asks more?'}</span></div>

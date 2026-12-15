@@ -15,6 +15,7 @@ import { describeScore, formatScore } from '../../engine/uci';
 import { useLearner } from '../../learning/store';
 import { Icon, Rich } from '../../ui/kit';
 import { PuzzlePlayer, type ItemResult } from './PuzzlePlayer';
+import { ReplayBar, plyLast, uciPlies, useLineReplay } from '../../ui/Replay';
 
 const side = (fen: string) => (fen.split(' ')[1] === 'b' ? 'Black' : 'White');
 const turn = (fen: string) => (fen.split(' ')[1] === 'b' ? 'b' : 'w') as 'w' | 'b';
@@ -77,7 +78,12 @@ export function DetectItem({ puzzle, quiet, onResult, onNext }: Common & { puzzl
 export function BlunderItem({ puzzle, deep, onResult, onNext }: Common & { puzzle: Puzzle; /** the punishment is at least two moves long */ deep?: boolean }) {
   const pre = puzzle.pre!;
   const [picked, setPicked] = useState<string | null>(null);
-  const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen: pre.fen, last: null });
+  // after the answer the board shows the blunder and then its punishment; `at` is the entry of that line being shown
+  const plies = useMemo(() => uciPlies(pre.fen, [pre.blunder, ...puzzle.solution]), [puzzle, pre]);
+  const [at, setAt] = useState(0);
+  const view = { fen: plies[at]?.fen ?? pre.fen, last: plyLast(plies[at]) };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const t0 = useRef(Date.now());
   const opts = useMemo(() => {
     const o = [{ uci: pre.blunder, safe: false }, { uci: pre.safe, safe: true }].map((x) => ({ ...x, san: uciLineToSan(pre.fen, [x.uci])[0] }));
@@ -89,15 +95,15 @@ export function BlunderItem({ puzzle, deep, onResult, onNext }: Common & { puzzl
     setPicked(uci);
     onResult({ ok: safe, firstTry: true, hints: 0, ms: Date.now() - t0.current });
     // show the blunder and its punishment on the board
-    const c = new Chess(pre.fen); const m = c.move({ from: pre.blunder.slice(0, 2), to: pre.blunder.slice(2, 4), promotion: pre.blunder[4] });
-    setView({ fen: c.fen(), last: { from: m.from, to: m.to } });
-    setTimeout(() => { const d = new Chess(puzzle.fen); const r = d.move({ from: puzzle.solution[0].slice(0, 2), to: puzzle.solution[0].slice(2, 4), promotion: puzzle.solution[0][4] }); setView({ fen: d.fen(), last: { from: r.from, to: r.to } }); }, 1100);
+    setAt(Math.min(1, plies.length - 1));
+    timer.current = setTimeout(() => setAt((i) => (i === 1 ? Math.min(2, plies.length - 1) : i)), 1100);
   };
   const ann = picked ? undefined : opts.map((o) => `B:${o.uci.slice(0, 2)}>${o.uci.slice(2, 4)}`);
   const blunderSan = opts.find((o) => !o.safe)!.san;
   return (
     <div className="trainer">
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pre.fen)} lastMove={view.last} ann={ann} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pre.fen)} lastMove={view.last} ann={ann} ariaLabel="Practice board" allowDraw /></div>
+        {picked && <ReplayBar plies={plies} index={at} onIndex={(i) => { if (timer.current) clearTimeout(timer.current); setAt(i); }} title="The line, move by move" />}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{side(pre.fen)} to move</span><span className="chip">Blunder check</span></div>
@@ -133,7 +139,8 @@ export function TradeItem({ trade, worse, onResult, onNext }: Common & { trade: 
   const lines = useMemo(() => ({ trade: uciLineToSan(trade.fen, trade.lineTrade), keep: uciLineToSan(trade.fen, trade.lineKeep) }), [trade]);
   const mat = useMemo(() => { const m = material(new Chess(trade.fen)); return turn(trade.fen) === 'w' ? { own: m.w, opp: m.b } : { own: m.b, opp: m.w }; }, [trade]);
   const facts = useMemo(() => tradeFacts(trade.fen, trade.trade, trade.lineTrade), [trade]);
-  const view = show ? fenAfterUci(trade.fen, show === 'trade' ? trade.lineTrade : trade.lineKeep) : { fen: trade.fen, last: null };
+  const lr = useLineReplay(trade.fen, show ? (show === 'trade' ? trade.lineTrade : trade.lineKeep) : null);
+  const view = lr.view ?? { fen: trade.fen, last: null };
   const choose = (a: 'trade' | 'keep') => {
     if (picked) return;
     setPicked(a);
@@ -143,7 +150,7 @@ export function TradeItem({ trade, worse, onResult, onNext }: Common & { trade: 
   const ok = picked === trade.verdict;
   return (
     <div className="trainer" data-testid="trade-item" data-verdict={trade.verdict}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(trade.fen)} lastMove={view.last} ann={show ? undefined : [`B:${trade.trade.slice(0, 2)}>${trade.trade.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(trade.fen)} lastMove={view.last} ann={show ? undefined : [`B:${trade.trade.slice(0, 2)}>${trade.trade.slice(2, 4)}`]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">{worse ? 'Worse: exchange or keep?' : 'Trade or keep?'}</span><span className="chip">{balance}</span></div>
@@ -183,7 +190,10 @@ export function TradeItem({ trade, worse, onResult, onNext }: Common & { trade: 
 /** Is this pawn move safe? Half of the moves lose something the pawn was guarding or a line it was closing. */
 export function PawnMoveItem({ pos, onResult, onNext }: Common & { pos: PawnMovePosition }) {
   const [picked, setPicked] = useState<null | boolean>(null);
-  const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen: pos.fen, last: null });
+  // after the answer the board shows the pawn move and, when it was unsafe, what follows; `at` is the entry of that line being shown
+  const plies = useMemo(() => uciPlies(pos.fen, [pos.move, ...(pos.safe ? [] : pos.refutation)]), [pos]);
+  const [at, setAt] = useState(0);
+  const view = { fen: plies[at]?.fen ?? pos.fen, last: plyLast(plies[at]) };
   const t0 = useRef(Date.now());
   const who = side(pos.fen);
   const pv = useMemo(() => pawnMoveView(pos.fen, pos.move), [pos]);
@@ -197,13 +207,14 @@ export function PawnMoveItem({ pos, onResult, onNext }: Common & { pos: PawnMove
     if (picked !== null) return;
     setPicked(saysSafe);
     onResult({ ok: saysSafe === pos.safe, firstTry: true, hints: 0, ms: Date.now() - t0.current });
-    setView(afterFen);
-    if (!pos.safe && pos.refutation.length) timer.current = setTimeout(() => setView(fenAfterUci(pos.fen, [pos.move, pos.refutation[0]])), 1100);
+    setAt(Math.min(1, plies.length - 1));
+    if (!pos.safe && pos.refutation.length) timer.current = setTimeout(() => setAt((i) => (i === 1 ? Math.min(2, plies.length - 1) : i)), 1100);
   };
   const ok = picked === pos.safe;
   return (
     <div className="trainer" data-testid="pawn-item" data-safe={pos.safe ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ann={picked === null ? [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ann={picked === null ? [`B:${pos.move.slice(0, 2)}>${pos.move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div>
+        {picked !== null && <ReplayBar plies={plies} index={at} onIndex={(i) => { if (timer.current) clearTimeout(timer.current); setAt(i); }} title="The line, move by move" />}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Is this pawn move safe?</span></div>
@@ -299,11 +310,12 @@ export function EvaluateItem({ puzzle, onResult, onNext }: Common & { puzzle: Pu
     onResult({ ok: id === q.bucket, firstTry: true, hints: 0, ms: Date.now() - t0.current });
   };
   const ok = picked === q.bucket;
-  const view = picked && atEnd ? q.end : { fen: puzzle.fen, last: null };
+  const lr = useLineReplay(puzzle.fen, picked && atEnd ? puzzle.solution : null);
+  const view = lr.view ?? { fen: puzzle.fen, last: null };
   const promo = q.ledger.promoted.reduce((a, x) => a + (POINTS[x] ?? 0) - 1, 0);
   return (
     <div className="trainer" data-testid="evaluate-item" data-answer={q.bucket}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(puzzle.fen)} lastMove={view.last} ariaLabel="Calculation board" allowDraw={!!picked} /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(puzzle.fen)} lastMove={view.last} ariaLabel="Calculation board" allowDraw={!!picked} /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Count the end of the line</span><span className="chip">{q.sans.length} moves deep</span></div>
@@ -344,11 +356,13 @@ export function CaptureItem({ puzzle, safe, onResult, onNext }: Common & { puzzl
   const fen = safe ? puzzle.fen : puzzle.pre!.fen;
   const move = safe ? puzzle.solution[0] : puzzle.pre!.blunder;
   const [picked, setPicked] = useState<null | boolean>(null);
-  const [view, setView] = useState<{ fen: string; last: { from: Square; to: Square } | null }>({ fen, last: null });
+  // after the answer the board shows the capture and what follows it; `at` is the entry of that line being shown
+  const plies = useMemo(() => uciPlies(fen, safe ? puzzle.solution : [move, ...puzzle.solution]), [fen, move, puzzle, safe]);
+  const [at, setAt] = useState(0);
+  const view = { fen: plies[at]?.fen ?? fen, last: plyLast(plies[at]) };
   const t0 = useRef(Date.now());
   const who = side(fen), other = who === 'White' ? 'Black' : 'White';
   const san = useMemo(() => uciLineToSan(fen, [move])[0], [fen, move]);
-  const after = useMemo(() => fenAfterUci(fen, [move]), [fen, move]);
   // sound: the solution, which starts with the capture. unsound: the solution of the position the capture leads to, which is the other side's.
   const line = useMemo(() => uciLineToSan(puzzle.fen, puzzle.solution), [puzzle]);
   const better = useMemo(() => (safe ? null : uciLineToSan(puzzle.pre!.fen, [puzzle.pre!.safe])[0]), [puzzle, safe]);
@@ -359,13 +373,14 @@ export function CaptureItem({ puzzle, safe, onResult, onNext }: Common & { puzzl
     if (picked !== null) return;
     setPicked(saysSafe);
     onResult({ ok: saysSafe === safe, firstTry: true, hints: 0, ms: Date.now() - t0.current });
-    setView(after);
-    if (!safe) timer.current = setTimeout(() => setView(fenAfterUci(puzzle.fen, [puzzle.solution[0]])), 1100);
+    setAt(Math.min(1, plies.length - 1));
+    if (!safe) timer.current = setTimeout(() => setAt((i) => (i === 1 ? Math.min(2, plies.length - 1) : i)), 1100);
   };
   const ok = picked === safe;
   return (
     <div className="trainer" data-testid="capture-item" data-safe={safe ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(fen)} lastMove={view.last} ann={picked === null ? [`B:${move.slice(0, 2)}>${move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(fen)} lastMove={view.last} ann={picked === null ? [`B:${move.slice(0, 2)}>${move.slice(2, 4)}`] : undefined} ariaLabel="Practice board" allowDraw /></div>
+        {picked !== null && <ReplayBar plies={plies} index={at} onIndex={(i) => { if (timer.current) clearTimeout(timer.current); setAt(i); }} title="The line, move by move" />}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Is this capture safe?</span></div>

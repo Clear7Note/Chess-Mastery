@@ -11,6 +11,7 @@ import { uciLineToSan, formatLine } from '../../chess/core';
 import { useLearner } from '../../learning/store';
 import { conceptCategory } from '../../learning/selectors';
 import { Icon, Legend, Progress, Rich, Seg } from '../../ui/kit';
+import { ReplayBar } from '../../ui/Replay';
 import { EngineBadge, ExplorePanel, useExplorer } from '../explore/Explore';
 import { useTimeLog } from '../../learning/useTimeLog';
 import { CoachDock } from '../coach/CoachDock';
@@ -138,6 +139,7 @@ export function LessonPlayer({ lesson, preview = false }: { lesson: Lesson; prev
             <Board fen={boardFen} orientation={orient} interactive={!view.locked || ex.active} onMove={onBoardMove} lastMove={ex.active ? (ex.lastMove as never) : view.lastMove}
               annotations={prims} select={ex.active ? null : view.select ?? null} showCoords={settings.coords} hidePieces={view.hidePieces} />
           </div>
+          {view.replay && !ex.active && <ReplayBar plies={view.replay.plies} index={view.replay.index} onIndex={view.replay.go} hint={view.replay.hint} />}
           <div className="toolbar">
             <button className="btn sm" onClick={() => setFlip((f) => !f)} title="Flip board (f)"><Icon name="flip" size={14} /> Flip</button>
             <button className="btn sm" onClick={() => setSettings({ overlays: !settings.overlays })} aria-pressed={settings.overlays} title="Show or hide teaching overlays"><Icon name={settings.overlays ? 'eye' : 'eyeoff'} size={14} /> Overlays {settings.overlays ? 'on' : 'off'}</button>

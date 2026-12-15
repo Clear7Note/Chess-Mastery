@@ -14,6 +14,7 @@ import { useTimeLog } from '../../learning/useTimeLog';
 import { Icon, Legend, PageHead, Rich } from '../../ui/kit';
 import { CoachDock } from '../coach/CoachDock';
 import { ExplorePanel, useExplorer } from '../explore/Explore';
+import { ReplayBar, plyLast, plyOf, type ReplayPly } from '../../ui/Replay';
 
 type Mode = { kind: 'study' } | { kind: 'mistake'; i: number; ply: number } | { kind: 'quiz'; side: 'w' | 'b' };
 const side = (c: 'w' | 'b') => (c === 'w' ? 'White' : 'Black');
@@ -33,9 +34,15 @@ function Quiz({ study, you, onExit }: { study: OpeningStudy; you: 'w' | 'b'; onE
   const t0 = useRef(Date.now());
   const mine = study.moves.filter((_, i) => i % 2 === firstMine).length;
   const target = study.moves[ply];
-  const fen = shownFen ?? (state === 'right' || state === 'done' ? line.fens[Math.min(ply + 1, line.fens.length - 1)] : line.fens[ply]);
-  const lastIdx = state === 'right' || state === 'done' ? ply : ply - 1;
-  const last = !shownFen && lastIdx >= 0 && line.moves[lastIdx] ? { from: line.moves[lastIdx].from, to: line.moves[lastIdx].to } : null;
+  // once a move has been found, the line so far can be stepped through; `at` is the entry looked at (null: the last)
+  const [at, setAt] = useState<number | null>(null);
+  const settled = state === 'right' || state === 'done';
+  const plies = useMemo<ReplayPly[]>(() => [{ fen: START_FEN, label: 'Start' }, ...line.moves.slice(0, Math.min(ply + 1, line.moves.length)).map((m) => plyOf(m))], [line, ply]);
+  const looking = settled && !shownFen && at !== null && at < plies.length - 1 ? plies[at] : null;
+  useEffect(() => { setAt(null); }, [ply, state]);
+  const fen = shownFen ?? (looking ? looking.fen : settled ? line.fens[Math.min(ply + 1, line.fens.length - 1)] : line.fens[ply]);
+  const lastIdx = settled ? ply : ply - 1;
+  const last = looking ? plyLast(looking) : !shownFen && lastIdx >= 0 && line.moves[lastIdx] ? { from: line.moves[lastIdx].from, to: line.moves[lastIdx].to } : null;
 
   const onMove = async (bm: BoardMove) => {
     if (state !== 'ask' && state !== 'alt' && state !== 'wrong') return;
@@ -68,7 +75,8 @@ function Quiz({ study, you, onExit }: { study: OpeningStudy; you: 'w' | 'b'; onE
   const reply = study.moves[ply + 1];
   return (
     <div className="trainer" data-testid="opening-quiz">
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={fen} orientation={you} interactive={state === 'ask' || state === 'alt' || state === 'wrong'} onMove={onMove} lastMove={last} ann={state === 'right' ? target.ann : undefined} ariaLabel="Opening practice board" /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={fen} orientation={you} interactive={state === 'ask' || state === 'alt' || state === 'wrong'} onMove={onMove} lastMove={last} ann={state === 'right' && !looking ? target.ann : undefined} ariaLabel="Opening practice board" /></div>
+        {settled && <ReplayBar plies={plies} index={at ?? plies.length - 1} onIndex={setAt} title="The line so far" />}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">You play {side(you)}</span><span className="chip">Move {Math.min(score.total + (state === 'ask' || state === 'alt' || state === 'wrong' || state === 'checking' ? 1 : 0), mine)} of {mine}</span></div>

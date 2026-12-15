@@ -7,6 +7,7 @@ import { structuresOf, type StructureFact, type StructureId } from '../../chess/
 import { STRUCTURE_NAME, type BreakPosition, type JudgePosition } from '../../content/practice';
 import { Icon } from '../../ui/kit';
 import type { ItemResult } from './PuzzlePlayer';
+import { useLineReplay } from '../../ui/Replay';
 
 interface Common { onResult: (r: ItemResult) => void; onNext: () => void }
 const NextBtn = ({ onNext }: { onNext: () => void }) => <button className="btn primary" onClick={onNext} data-testid="next-item">Next <Icon name="right" size={16} /></button>;
@@ -51,10 +52,11 @@ export function JudgeItem({ pos, structures, lead, onResult, onNext }: Common & 
   const ok = picked === pos.verdict;
   const favours = (c: 'w' | 'b') => sheet.filter((r) => r.edge === c).map((r) => r.label);
   const fw = favours('w'), fb = favours('b');
-  const view = showLine ? end : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, showLine ? pos.line : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   return (
     <div className="trainer" data-testid="judge-item" data-verdict={pos.verdict}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ann={showLine ? undefined : facts.flatMap((f) => f.squares.map((s) => `Y:${s}`))} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={turn(pos.fen)} lastMove={view.last} ann={showLine ? undefined : facts.flatMap((f) => f.squares.map((s) => `Y:${s}`))} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Who stands better?</span><span className="chip">Material is level</span></div>
@@ -130,11 +132,12 @@ export function BreakItem({ pos, lead, onResult, onNext }: Common & { pos: Omit<
   };
   const ok = picked === pos.now;
   const same = pos.best === pos.move;
-  const view = show ? fenAfterUci(pos.fen, show === 'move' ? pos.line : pos.bestLine) : { fen: pos.fen, last: null };
+  const lr = useLineReplay(pos.fen, show ? (show === 'move' ? pos.line : pos.bestLine) : null);
+  const view = lr.view ?? { fen: pos.fen, last: null };
   const plural = (n: number) => `${n} piece${n === 1 ? '' : 's'} or pawn${n === 1 ? '' : 's'}`;
   return (
     <div className="trainer" data-testid="break-item" data-now={pos.now ? 'yes' : 'no'}>
-      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${to}`]} ariaLabel="Practice board" allowDraw /></div></div>
+      <div className="trainer-board"><div className="board-box"><AnnBoard fen={view.fen} orientation={col} lastMove={view.last} ann={show ? undefined : [`B:${pos.move.slice(0, 2)}>${to}`]} ariaLabel="Practice board" allowDraw /></div>{lr.bar}</div>
       <div className="trainer-side">
         <div className="card">
           <div className="step-kind"><span className="chip accent">{who} to move</span><span className="chip">Break now, or prepare?</span></div>
